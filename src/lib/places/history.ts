@@ -12,6 +12,7 @@ import { applyEdits, type AddedStop, type StopEdit } from "@/lib/places/day-edit
 import { shortAddress } from "@/lib/places/geo";
 import type { DayData, DayItem, DayRemovedStop } from "@/lib/places/history-types";
 import { withWorkouts, type TrackedWorkout } from "@/lib/places/workout-legs";
+import { trackFix, type TrackFix } from "@/lib/places/track-fix";
 import { tripDaysFor } from "@/lib/workouts/backpacking-trips";
 
 /**
@@ -47,7 +48,11 @@ async function knownPlaces(userId: string): Promise<KnownPlace[]> {
 }
 
 /** `snap: false` (v0.795, the visit snapshot) skips Google road-snapping. */
-export async function loadDay(userId: string, dateISO: string, opts: { names: boolean; snap?: boolean }): Promise<DayData> {
+export async function loadDay(
+  userId: string,
+  dateISO: string,
+  opts: { names: boolean; snap?: boolean; fixes?: Map<string, TrackFix> },
+): Promise<DayData> {
   const tz = householdTz();
   const start = dayStart(dateISO, tz);
   const end = dayEnd(dateISO, tz);
@@ -189,13 +194,26 @@ export async function loadDay(userId: string, dateISO: string, opts: { names: bo
   const tracked = (await prisma.workoutTrack.findMany({
     where: { userId, startAt: { lt: end }, endAt: { gt: start } },
     orderBy: { startAt: "asc" },
-    select: { activity: true, startAt: true, endAt: true, distanceM: true, path: true },
-  })) as { activity: string; startAt: Date; endAt: Date; distanceM: number; path: unknown }[];
-  const workouts: TrackedWorkout[] = tracked.map((w) => ({
+    select: { id: true, activity: true, startAt: true, endAt: true, distanceM: true, path: true },
+  })) as { id: string; activity: string; startAt: Date; endAt: Date; distanceM: number; path: unknown }[];
+  const workouts: (TrackedWorkout & { id: string })[] = tracked.map((w) => ({
     ...w,
     path: Array.isArray(w.path) ? (w.path as [number, number, number][]) : [],
   }));
+  // Start or Stop pressed late (v0.818): judged against Home Assistant's own
+  // stops, before the workout trims them.
+  const fixStops = items.flatMap((it) => (it.kind === "stop" ? [{ start: it.start, end: it.end, lat: it.lat, lng: it.lng, editId: it.editId ?? undefined }] : []));
+  const fixes = opts.fixes ?? new Map<string, TrackFix>();
+  for (const w of workouts) fixes.set(w.id, trackFix(w, fixStops, points));
   const shown = withWorkouts(items, workouts);
+  for (const it of shown) {
+    if (it.kind === "stop" || it.motion !== "workout") continue;
+    const w = workouts.find((x) => x.startAt.toISOString() === it.start);
+    if (!w) continue;
+    const f = fixes.get(w.id);
+    it.trackId = w.id;
+    it.fix = f && (f.start || f.end) ? { start: f.start ? { fromISO: f.start.fromISO, addMin: f.start.addMin, addM: f.start.addM } : null, end: f.end } : null;
+  }
 
   let stopNo = 0;
   for (const it of shown) if (it.kind === "stop") it.n = ++stopNo;

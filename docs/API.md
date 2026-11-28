@@ -1515,7 +1515,10 @@ POST /api/v1/workouts/cardio         { "date","activity":row|run|ruck|hike|walk|
 POST /api/v1/workouts/cardio/remove  { "date","sessionId" } → { "date","cardio" }   // a Concept2 row stays out
 POST /api/v1/workouts/track          { "clientId","activity":walk|run|ruck|hike,"startAt","endAt" (ISO),
                                        "movingSec","distanceM","load"? (ruck),"path":[[lat,lng,ms]…] }
-                                       → { "sessionId","date","cardio" }   // v0.777; same clientId again = no change
+                                       → { "sessionId","date","trackId","cardio" }   // v0.777; same clientId again = no change; trackId v0.818
+GET  /api/v1/workouts/track/fix?id=  → { "fix": { "start": { "fromISO","addMin","addM" }|null,
+                                                  "end": { "toISO","cutMin","cutM" }|null }|null }   // v0.818: Start/Stop pressed late, per Home Assistant
+POST /api/v1/workouts/track/fix      { "id","start"?:bool,"end"?:bool } → { "status":"ok" }   // the walk's start/end, minutes, distance, route and cardio log change; walker or parent
 GET  /api/v1/workouts/backpacking    → { "today": { "date","day","of","status":asked|hiking|skip|null,"miles","eventId","title" }|null,   // eventId, title v0.787
                                          "lastTrip": { "from","to","days","miles","minutes","gainFt","lossFt" }|null }   // v0.778; lastTrip v0.779
 POST /api/v1/places/phone-points     { "points":[{ "t" (ms),"lat","lng","acc"?,"speed"?,"alt"? }] } → { "stored" }   // v0.779, a trip's GPS
@@ -1980,6 +1983,9 @@ map. Web sign-in is for parents, so the device hands itself over:
   (put it back / take an added stop away) or `{ op: "add", personId, from, to, lat, lng, name?, address? }`
   (a stop on the trip between from and to, at the time it passed nearest the spot). A day's
   `items[]` stops carry `editId` when added; `removed[]` lists removed stops `{ editId, start, end, place }`.
+  v0.818: a tracked workout's leg carries `trackId` and `fix` ({ start: { fromISO, addMin, addM } | null,
+  end: { toISO, cutMin, cutM } | null } | null); `{ op: "fix", trackId, start?, end? }` takes it — the
+  walker as well as a parent.
 - Places page (v0.795), Kairos's own visit records (no Google calls):
   `GET /api/v1/places/view/visits?q=&users=a,b&since=YYYY-MM-DD&until=YYYY-MM-DD&place=<key>&offset=` →
   `{ visits: [{ id, arrivedAt, leftAt, lat, lng, person: { id, name, color, avatarPath, avatarPosition },

@@ -41,6 +41,15 @@ export type DayLegItem = {
   /** The raw points and their times (ms), for replay. */
   raw: [number, number][];
   times: number[];
+  /** A tracked workout (v0.818): its id, and an offer to begin it earlier or
+   *  end it earlier when Home Assistant saw Start or Stop pressed late. */
+  trackId?: string;
+  fix?: DayTrackFix | null;
+};
+
+export type DayTrackFix = {
+  start: { fromISO: string; addMin: number; addM: number } | null;
+  end: { toISO: string; cutMin: number; cutM: number } | null;
 };
 
 export type DayItem = DayStopItem | DayLegItem;

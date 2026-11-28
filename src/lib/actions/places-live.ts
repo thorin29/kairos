@@ -6,6 +6,7 @@ import { loadDay } from "@/lib/places/history";
 import { nearbyChoices, saveFamilyName, searchChoices, type PlaceChoice } from "@/lib/places/naming";
 import { addStop, canEditHistory, removeStop, undoStopEdit } from "@/lib/places/stop-edits";
 import { currentUser } from "@/lib/user-session";
+import { applyTrackFix, mayFixTrack } from "@/lib/workouts/track-fix-run";
 import { takeMapLoad } from "@/lib/places/usage";
 import type { LiveData } from "@/lib/places/live-types";
 import type { DayData } from "@/lib/places/history-types";
@@ -99,4 +100,12 @@ export async function addStopAction(input: {
   const by = await editor();
   if (by === false) return { error: "Only parents can change history." };
   return addStop({ ...input, byId: by });
+}
+
+/** Begin a tracked walk earlier or end it earlier (v0.818), from the map:
+ *  the walker or a parent. */
+export async function fixTrackAction(trackId: string, which: { start: boolean; end: boolean }): Promise<{ error: string | null }> {
+  const me = await currentUser();
+  if (!me || !(await mayFixTrack(me.id, trackId))) return { error: "Only the walker or a parent can change this." };
+  return applyTrackFix(trackId, which);
 }

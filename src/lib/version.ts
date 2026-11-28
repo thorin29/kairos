@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.817.1";
+export const APP_VERSION = "0.818.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -201,6 +201,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.818.0",
+    summary: [
+      "Tracked walks: pressed Start late or Stop late? Kairos offers to add the minutes Home Assistant saw, or end the walk where you got back.",
+      "Asked when you save the walk, and on the walk in the Family map; yes changes its time, distance and route.",
+    ],
+  },
   {
     version: "0.817.1",
     summary: ["Home: the Reading tile keeps to pages a day; how far behind is on the Reading page, so tiles stay even."],

@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  * { clientId, activity: walk|run|ruck|hike, startAt, endAt (ISO), movingSec,
  * distanceM, load? (ruck), path: [[lat, lng, ms], …] }. Logged as its own
  * cardio session; a resend with the same clientId changes nothing. Returns
- * { sessionId, date, cardio }.
+ * { sessionId, date, trackId (v0.818), cardio }.
  */
 export async function POST(req: NextRequest) {
   const authed = await requireDevice(req);

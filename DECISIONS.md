@@ -1,5 +1,26 @@
 # Decisions
 
+## 2026-11 — Start or Stop pressed late on a tracked walk (v0.818.0, app 0.592.0)
+
+- Seen: left home at 11:21, remembered to press Start at 11:24; the walk on
+  the map began up the road. Home Assistant reported every minute, so it
+  had the missing part.
+- `trackFix` (pure, tested) against Home Assistant's own stops, before a
+  workout trims them, and its points:
+  - started earlier — a stop ended 1–30 min before Start and the way from it
+    to the walk's first point is 40 m+: begin the walk when the stop ended,
+    with those points on its route;
+  - ended earlier — a stop began 1–30 min before Stop and the route after it
+    stays within 120 m: end the walk there, dropping the rest.
+  Added stops don't count.
+- Asked twice: on Save in the app (`GET /workouts/track/fix`, trackId now
+  in the save response), and as a link on the walk in Family map History
+  ("Started at 11:21? Add 3 min" / "Back at 12:20? End it there"). Yes
+  (`applyTrackFix`) changes the walk itself: start/end, moving time,
+  distance, route, the session's minutes and the cardio log's time and
+  distance. The walker or a parent; once taken, the offer is gone (the
+  stop now meets the walk).
+
 ## 2026-11 — Book goals as pages a day (v0.817.0, app 0.591.0)
 
 - The % was progress through the goal in play's stretch; once a goal's date

@@ -16,12 +16,12 @@ import { elevationNote } from "@/lib/places/elevation-calc";
 export async function saveTrackedWorkout(
   userId: string,
   t: TrackIn,
-): Promise<{ sessionId: string; date: string } | null> {
+): Promise<{ sessionId: string; date: string; trackId: string } | null> {
   const seen = (await prisma.workoutTrack.findUnique({
     where: { clientId: t.clientId },
-    select: { userId: true, sessionId: true, startAt: true },
-  })) as { userId: string; sessionId: string; startAt: Date } | null;
-  if (seen) return seen.userId === userId ? { sessionId: seen.sessionId, date: todayISO(seen.startAt) } : null;
+    select: { id: true, userId: true, sessionId: true, startAt: true },
+  })) as { id: string; userId: string; sessionId: string; startAt: Date } | null;
+  if (seen) return seen.userId === userId ? { sessionId: seen.sessionId, date: todayISO(seen.startAt), trackId: seen.id } : null;
 
   const date = todayISO(t.startAt);
   const system = await loadWorkoutUnitSystem();
@@ -42,7 +42,8 @@ export async function saveTrackedWorkout(
       ...(elev ? { notes: elevationNote(elev.gainM, elev.lossM) } : {}),
     },
   });
-  await prisma.workoutTrack.create({
+  const made = await prisma.workoutTrack.create({
+    select: { id: true },
     data: {
       sessionId,
       userId,
@@ -57,5 +58,6 @@ export async function saveTrackedWorkout(
       lossM: elev?.lossM ?? null,
     },
   });
-  return { sessionId, date };
+  // v0.818: its id, so the app can ask whether Start or Stop was late.
+  return { sessionId, date, trackId: made.id };
 }

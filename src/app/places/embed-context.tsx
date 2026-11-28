@@ -8,6 +8,7 @@ import {
   placeChoices,
   placesTracks,
   refreshPlacesLive,
+  fixTrackAction,
   removeStopAction,
   searchPlaceChoices,
   undoStopEditAction,
@@ -110,13 +111,15 @@ export async function saveNameNow(
 export type StopChange =
   | { op: "remove"; personId: string; start: string }
   | { op: "undo"; editId: string }
-  | { op: "add"; personId: string; from: string; to: string; lat: number; lng: number; name: string | null; address: string | null };
+  | { op: "add"; personId: string; from: string; to: string; lat: number; lng: number; name: string | null; address: string | null }
+  | { op: "fix"; trackId: string; start: boolean; end: boolean };
 
 /** A correction to a day (parents only; the server checks). */
 export async function changeStopNow(embed: boolean, c: StopChange): Promise<{ error: string | null }> {
   if (!embed) {
     if (c.op === "remove") return removeStopAction(c.personId, c.start);
     if (c.op === "undo") return undoStopEditAction(c.editId);
+    if (c.op === "fix") return fixTrackAction(c.trackId, { start: c.start, end: c.end });
     return addStopAction({ personId: c.personId, fromISO: c.from, toISO: c.to, lat: c.lat, lng: c.lng, name: c.name, address: c.address });
   }
   const res = await fetch("/api/v1/places/view/stops", {
@@ -125,7 +128,7 @@ export async function changeStopNow(embed: boolean, c: StopChange): Promise<{ er
     headers: { "Content-Type": "application/json", "x-kairos-embed": "1" },
     body: JSON.stringify(c),
   });
-  if (!res.ok) return { error: res.status === 403 ? "Only parents can change history." : "Couldn't save. Try again." };
+  if (!res.ok) return { error: res.status === 403 ? (c.op === "fix" ? "Only the walker or a parent can change this." : "Only parents can change history.") : "Couldn't save. Try again." };
   return (await res.json()) as { error: string | null };
 }
 

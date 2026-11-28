@@ -592,6 +592,26 @@ export function HistoryView({
                 <span className="block font-mono text-xs text-muted">
                   {time(it.start)} – {time(it.end)}
                 </span>
+                {/* Start or Stop pressed late (v0.818): Home Assistant saw the
+                    walk begin or end a few minutes off; take it into the walk. */}
+                {it.trackId && it.fix?.start && (
+                  <button
+                    type="button"
+                    onClick={() => void change({ op: "fix", trackId: it.trackId!, start: true, end: false })}
+                    className="mt-1 block text-left text-xs font-semibold text-accent hover:underline"
+                  >
+                    Started at {time(it.fix.start.fromISO)}? Add {it.fix.start.addMin} min
+                  </button>
+                )}
+                {it.trackId && it.fix?.end && (
+                  <button
+                    type="button"
+                    onClick={() => void change({ op: "fix", trackId: it.trackId!, start: false, end: true })}
+                    className="mt-1 block text-left text-xs font-semibold text-accent hover:underline"
+                  >
+                    Back at {time(it.fix.end.toISO)}? End it there
+                  </button>
+                )}
                 {canEdit && (
                   // On the dashed line between the two stops: a small + and pin
                   // in the person's colour, softer until hovered or tapped; the
