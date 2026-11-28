@@ -797,6 +797,12 @@ POST /api/v1/reading/plan/add      { "scope","readings":[ "Luke 2", … ],"start
          last); family needs an admin. tag: "new" | "added" | "moved" | "".
          Readings are extras (v0.724): rows carry isExtra / extra. A plan that
          ends when done (endKind "DONE") always pushes back
+         v0.816 — at a pace: send "passages":[ "Ruth","Jonah 1-2" ] and
+         "pace": { "kind":"weekly","perWeekday":{ "0":1,"1":2,… } } or
+         { "kind":"finish","endISO","weekdays":[0-6] }, plus "byVerses"?: bool
+         (days even out by verse count; chapters never split). "readings" is
+         then ignored. 200 adds "added":[ { "iso","passage","verses" } ],
+         "planWeekdays":[0-6] (the plan's reading days), "chapters","verses"
 
 POST /api/v1/reading/plan/import   { "scope","text","startISO"?,"weekdays"?:[0-6],"preview"? }
 200:     { "name","dated","count","firstISO","lastISO","days":[ { "iso","passage" } ],

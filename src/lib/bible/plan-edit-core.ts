@@ -3,8 +3,11 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { fromDateColumn, toDateColumn } from "@/lib/dates";
 import { generateReadingTasks } from "@/lib/bible/generate";
+import type { Pace } from "@/lib/bible/plan-builder";
 import {
+  addPaced,
   addReadings,
+  planWeekdays,
   exportFileName,
   formatPlanText,
   parsePlanText,
@@ -105,15 +108,44 @@ async function afterChange(plan: PlanRef): Promise<void> {
 }
 
 export type AddInput = {
+  /** One reading per day (before v0.816; still how older apps send it). */
   readings: string[];
   startISO: string;
   mode: AddMode;
+  /** v0.816: what to read and at what pace; when set, `readings` is ignored. */
+  paced?: { passages: string[]; pace: Pace; byVerses: boolean };
   preview?: boolean;
 };
 
-export async function addReadingsCore(plan: PlanRef, input: AddInput): Promise<AddResult> {
+/** A pace from a request body, or null if it doesn't make sense. */
+export function paceFrom(raw: unknown): Pace | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (r.kind === "finish" && typeof r.endISO === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.endISO)) {
+    const weekdays = Array.isArray(r.weekdays) ? [...new Set(r.weekdays.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))] : [];
+    return weekdays.length ? { kind: "finish", endISO: r.endISO, weekdays } : null;
+  }
+  if (r.kind === "weekly" && r.perWeekday && typeof r.perWeekday === "object") {
+    const perWeekday: Record<number, number> = {};
+    for (let d = 0; d <= 6; d++) {
+      const n = Number((r.perWeekday as Record<string, unknown>)[d]);
+      if (Number.isFinite(n) && n > 0) perWeekday[d] = Math.min(20, Math.round(n));
+    }
+    return Object.keys(perWeekday).length ? { kind: "weekly", perWeekday } : null;
+  }
+  return null;
+}
+
+export async function addReadingsCore(
+  plan: PlanRef,
+  input: AddInput,
+): Promise<AddResult & { dated?: { iso: string; passage: string; verses: number }[]; planWeekdays: number[] }> {
   const days = await planDays(plan.id);
-  const res = addReadings(days, input.readings, input.startISO, input.mode);
+  const weekdays = planWeekdays(days);
+  const res0 = input.paced
+    ? addPaced(days, { ...input.paced, startISO: input.startISO, mode: input.mode })
+    : addReadings(days, input.readings, input.startISO, input.mode);
+  const res = { ...res0, planWeekdays: weekdays };
   if (res.error || input.preview) return res;
   await replaceFrom(plan, input.startISO, res.days);
   // Inserting readings into a finished plan means it isn't finished after all.

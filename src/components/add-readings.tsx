@@ -1,27 +1,36 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BOOKS, parsePassage } from "@/lib/bible/books";
 import { SECTIONS, SECTION_LABEL } from "@/lib/bible/tracker";
-import { addReadings, joinChapters, type AddMode, type PlanDay } from "@/lib/bible/plan-edit";
+import { addPaced, joinChapters, passageSize, planWeekdays, type AddMode, type PlanDay } from "@/lib/bible/plan-edit";
+import type { Pace } from "@/lib/bible/plan-builder";
 import { addReadingsAction } from "@/lib/actions/reading-edit";
 import { formatShortYear, formatWeekday } from "@/lib/dates";
 import { Card } from "@/components/ui";
 
-type Item = { id: number; refs: { book: string; chapter: number }[] } | { id: number; text: string };
+/** A pick: a whole book, some of a book's chapters, or typed passages. */
+type Item = { id: number; book: string; chapters: number[] | null } | { id: number; text: string };
 
-const label = (item: Item) => ("text" in item ? item.text : joinChapters(item.refs));
+const label = (item: Item) =>
+  "text" in item
+    ? item.text
+    : item.chapters === null
+      ? item.book
+      : joinChapters(item.chapters.map((chapter) => ({ book: item.book, chapter })));
 
 const med = (iso: string) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(
     new Date(`${iso}T00:00:00.000Z`),
   );
+const WD = ["S", "M", "T", "W", "T", "F", "S"];
 
 /**
- * Add readings in three steps: what (pick chapters, a level at a time, or type
- * passages), how (additional readings on the same days, or inserted into the
- * plan), and a review of the days that change. The preview is worked out here
+ * Add readings in three steps (v0.816): what (whole books, chapters, or typed
+ * passages), the pace (chapters a day, different on some days, or finish by a
+ * date, either evened out by verses), and where (alongside the plan, or
+ * inserted so the plan waits) with a review. The preview is worked out here
  * with the same function the server saves with.
  */
 export function AddReadings({
@@ -36,37 +45,58 @@ export function AddReadings({
   backHref: string;
 }) {
   const router = useRouter();
+  const planDays = useMemo(() => planWeekdays(days), [days]);
   const [step, setStep] = useState(0);
   const [tab, setTab] = useState<"pick" | "type">("pick");
   const [testament, setTestament] = useState<"OT" | "NT" | null>(null);
   const [section, setSection] = useState<string | null>(null);
   const [book, setBook] = useState<string | null>(null);
   const [items, setItems] = useState<Item[]>([]);
+  const [nextId, setNextId] = useState(1);
   const [typed, setTyped] = useState("");
   const [startISO, setStartISO] = useState(defaultStartISO);
+  const [paceKind, setPaceKind] = useState<"weekly" | "finish">("weekly");
+  const [perDay, setPerDay] = useState(1);
+  const [different, setDifferent] = useState(false);
+  const [counts, setCounts] = useState<number[]>(() => WD.map((_, d) => (planDays.includes(d) ? 1 : 0)));
+  const [readDays, setReadDays] = useState<number[]>(planDays);
+  const [finishISO, setFinishISO] = useState(defaultStartISO);
+  const [byVerses, setByVerses] = useState(false);
+  const [versesTouched, setVersesTouched] = useState(false);
   const [mode, setMode] = useState<AddMode>("add");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const nextId = useRef(1);
-  const pressTimer = useRef<number | null>(null);
-  const longPressed = useRef(false);
 
-  const readings = items.map(label);
-  const key = readings.join("\n");
-  const insert = useMemo(() => (readings.length ? addReadings(days, readings, startISO, "push") : null), [days, key, startISO]); // eslint-disable-line react-hooks/exhaustive-deps
-  const additional = useMemo(() => (readings.length ? addReadings(days, readings, startISO, "add") : null), [days, key, startISO]); // eslint-disable-line react-hooks/exhaustive-deps
-  const chosen = mode === "push" ? insert : additional;
+  const passages = items.map(label);
+  const size = useMemo(() => passageSize(passages), [passages.join("\n")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pace: Pace =
+    paceKind === "finish"
+      ? { kind: "finish", endISO: finishISO, weekdays: readDays }
+      : { kind: "weekly", perWeekday: Object.fromEntries(WD.map((_, d) => [d, different ? counts[d] : readDays.includes(d) ? perDay : 0])) };
+  const paceKey = JSON.stringify(pace);
+  const result = useMemo(
+    () => (passages.length ? addPaced(days, { passages, startISO, pace, byVerses, mode }) : null),
+    [days, passages.join("\n"), startISO, paceKey, byVerses, mode], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const dated = result?.dated ?? [];
 
-  const addChapter = (chapter: number, sameDay: boolean) => {
-    if (!book) return;
-    setItems((cur) => {
-      const last = cur[cur.length - 1];
-      if (sameDay && last && "refs" in last) {
-        return [...cur.slice(0, -1), { ...last, refs: [...last.refs, { book, chapter }] }];
-      }
-      return [...cur, { id: nextId.current++, refs: [{ book, chapter }] }];
-    });
+  const add = (item: Omit<Item, "id">) => {
+    setItems((cur) => [...cur, { ...item, id: nextId } as Item]);
+    setNextId((n) => n + 1);
   };
+  const wholePicked = (name: string) => items.some((it) => "book" in it && it.book === name && it.chapters === null);
+  const toggleWhole = (name: string) =>
+    wholePicked(name) ? setItems((cur) => cur.filter((it) => !("book" in it && it.book === name))) : add({ book: name, chapters: null });
+  const toggleChapter = (c: number) => {
+    if (!book) return;
+    const it = items.find((x) => "book" in x && x.book === book && x.chapters !== null) as Extract<Item, { book: string }> | undefined;
+    if (!it) return add({ book, chapters: [c] });
+    const has = it.chapters!.includes(c);
+    const next = has ? it.chapters!.filter((x) => x !== c) : [...it.chapters!, c].sort((a, b) => a - b);
+    setItems((cur) => (next.length ? cur.map((x) => (x.id === it.id ? { ...it, chapters: next } : x)) : cur.filter((x) => x.id !== it.id)));
+  };
+  const chapterPicked = (c: number) =>
+    items.some((it) => "book" in it && it.book === book && (it.chapters === null || it.chapters.includes(c)));
 
   const addTyped = () => {
     const lines = typed.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -76,32 +106,68 @@ export function AddReadings({
       return;
     }
     setError(null);
-    setItems((cur) => [...cur, ...lines.map((text) => ({ id: nextId.current++, text }))]);
+    lines.forEach((text) => add({ text }));
     setTyped("");
+  };
+
+  const choosePace = (k: "weekly" | "finish") => {
+    setPaceKind(k);
+    // Even by verses starts on for a finish date, off for a count (it's an
+    // option either way).
+    if (!versesTouched) setByVerses(k === "finish");
   };
 
   const save = () =>
     start(async () => {
-      const res = await addReadingsAction(planId, { readings, startISO, mode });
+      const res = await addReadingsAction(planId, { readings: [], startISO, mode, paced: { passages, pace, byVerses } });
       if (res.error) setError(res.error);
       else router.push(backHref);
     });
 
   const seg = (on: boolean) =>
-    `h-10 flex-1 px-3 text-sm font-semibold ${on ? "bg-accent text-on-accent" : "bg-surface text-accent"}`;
-  const row = "flex w-full items-center justify-between border-t border-hairline px-4 py-3 text-left text-sm first:border-t-0 hover:bg-hairline/40";
+    `h-10 flex-1 rounded-full px-3 text-sm font-semibold ${on ? "bg-accent text-on-accent" : "text-muted"}`;
+  const row = "flex w-full items-center justify-between gap-2 border-t border-hairline px-4 py-3 text-left text-sm first:border-t-0";
   const pill = (primary: boolean) =>
     `inline-flex h-11 items-center rounded-full px-5 text-sm font-medium disabled:opacity-50 ${
       primary ? "bg-accent text-on-accent" : "border border-hairline"
     }`;
+  const chip = (on: boolean) =>
+    `inline-flex h-9 min-w-9 items-center justify-center rounded-full border px-2.5 text-sm font-semibold ${
+      on ? "border-accent bg-accent text-on-accent" : "border-hairline bg-surface"
+    }`;
+  const toggle = (on: boolean, set: (v: boolean) => void, name: string) => (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={name}
+      onClick={() => set(!on)}
+      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${on ? "bg-accent" : "bg-hairline"}`}
+    >
+      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} />
+    </button>
+  );
+  const stepper = (value: number, set: (n: number) => void, min: number, max: number, name: string) => (
+    <span className="flex items-center gap-2">
+      <button type="button" aria-label={`Fewer ${name}`} disabled={value <= min} onClick={() => set(value - 1)} className="h-8 w-8 rounded-full border border-hairline disabled:opacity-40">
+        −
+      </button>
+      <span className="tabular w-6 text-center text-lg font-semibold">{value}</span>
+      <button type="button" aria-label={`More ${name}`} disabled={value >= max} onClick={() => set(value + 1)} className="h-8 w-8 rounded-full border border-hairline disabled:opacity-40">
+        +
+      </button>
+    </span>
+  );
 
   const steps = (
-    <div className="flex gap-4 text-sm">
-      {["What", "How", "Review"].map((s, i) => (
-        <span key={s} className={`flex items-center gap-1.5 ${i === step ? "font-semibold text-accent" : "text-muted"}`}>
-          <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px] ${i === step ? "border-accent" : "border-hairline"}`}>
-            {i + 1}
-          </span>
+    <div className="flex gap-1.5">
+      {["What", "Pace", "Where"].map((s, i) => (
+        <span
+          key={s}
+          className={`flex-1 border-b-[3px] pb-1.5 text-center text-xs font-semibold ${
+            i === step ? "border-accent text-accent" : i < step ? "border-accent/40" : "border-hairline text-muted"
+          }`}
+        >
           {s}
         </span>
       ))}
@@ -133,16 +199,44 @@ export function AddReadings({
     </p>
   );
 
+  const doneOn = dated.length ? dated[dated.length - 1].iso : null;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {steps}
 
       {step === 0 && (
         <>
+          <Card className="space-y-2 p-5">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-muted">Picked</p>
+            {items.length === 0 ? (
+              <p className="text-sm text-muted">Nothing yet.</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {items.map((it) => (
+                  <button
+                    key={it.id}
+                    type="button"
+                    aria-label={`Remove ${label(it)}`}
+                    onClick={() => setItems((cur) => cur.filter((x) => x.id !== it.id))}
+                    className="rounded-full border border-hairline bg-surface px-3 py-1.5 text-sm font-medium"
+                  >
+                    {label(it)} ×
+                  </button>
+                ))}
+              </div>
+            )}
+            {size.chapters > 0 && (
+              <p className="text-sm font-semibold text-accent">
+                {size.chapters} {size.chapters === 1 ? "chapter" : "chapters"} · {size.verses} verses
+              </p>
+            )}
+          </Card>
+
           <Card className="space-y-4 p-5">
-            <div className="flex overflow-hidden rounded-xl border border-accent">
+            <div className="flex rounded-full border border-hairline p-0.5">
               <button type="button" className={seg(tab === "pick")} onClick={() => setTab("pick")}>
-                Pick chapters
+                Pick
               </button>
               <button type="button" className={seg(tab === "type")} onClick={() => setTab("type")}>
                 Type passages
@@ -155,7 +249,7 @@ export function AddReadings({
                 {!testament && (
                   <div className="overflow-hidden rounded-2xl border border-hairline">
                     {(["OT", "NT"] as const).map((t) => (
-                      <button key={t} type="button" className={row} onClick={() => setTestament(t)}>
+                      <button key={t} type="button" className={`${row} hover:bg-hairline/40`} onClick={() => setTestament(t)}>
                         <span>
                           {t === "OT" ? "Old Testament" : "New Testament"}
                           <span className="block text-xs text-muted">{BOOKS.filter((b) => b.testament === t).length} books</span>
@@ -170,7 +264,7 @@ export function AddReadings({
                     {SECTIONS.filter((g) => BOOKS.find((b) => b.group === g)?.testament === testament).map((g) => {
                       const books = BOOKS.filter((b) => b.group === g);
                       return (
-                        <button key={g} type="button" className={row} onClick={() => setSection(g)}>
+                        <button key={g} type="button" className={`${row} hover:bg-hairline/40`} onClick={() => setSection(g)}>
                           <span>
                             {SECTION_LABEL[g] ?? g}
                             {books.length > 1 && (
@@ -187,45 +281,45 @@ export function AddReadings({
                 )}
                 {section && !book && (
                   <div className="overflow-hidden rounded-2xl border border-hairline">
-                    {BOOKS.filter((b) => b.group === section).map((b) => (
-                      <button key={b.name} type="button" className={row} onClick={() => setBook(b.name)}>
-                        <span>{b.name}</span>
-                        <span className="text-muted">›</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {book && (
-                  <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-10">
-                    {Array.from({ length: BOOKS.find((b) => b.name === book)?.chapters ?? 0 }, (_, i) => i + 1).map((c) => {
-                      const picked = items.some((it) => "refs" in it && it.refs.some((r) => r.book === book && r.chapter === c));
+                    {BOOKS.filter((b) => b.group === section).map((b) => {
+                      const on = wholePicked(b.name);
                       return (
-                        <button
-                          key={c}
-                          type="button"
-                          onPointerDown={() => {
-                            longPressed.current = false;
-                            pressTimer.current = window.setTimeout(() => {
-                              longPressed.current = true;
-                              addChapter(c, true);
-                            }, 450);
-                          }}
-                          onPointerUp={() => pressTimer.current && window.clearTimeout(pressTimer.current)}
-                          onPointerLeave={() => pressTimer.current && window.clearTimeout(pressTimer.current)}
-                          onClick={(e) => {
-                            if (longPressed.current) return;
-                            addChapter(c, e.shiftKey);
-                          }}
-                          className={`tabular h-9 rounded-lg border text-sm ${
-                            picked ? "border-accent bg-accent text-on-accent" : "border-hairline bg-surface hover:border-accent"
-                          }`}
-                        >
-                          {c}
-                        </button>
+                        <div key={b.name} className={row}>
+                          <button type="button" className="flex flex-1 items-baseline gap-2 text-left hover:text-accent" onClick={() => setBook(b.name)}>
+                            <span className="font-medium">{b.name}</span>
+                            <span className="text-xs text-muted">{b.chapters} ch ›</span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => toggleWhole(b.name)}
+                            className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${on ? "border-accent bg-accent text-on-accent" : "border-accent text-accent"}`}
+                          >
+                            {on ? "✓ Whole book" : "Whole book"}
+                          </button>
+                        </div>
                       );
                     })}
                   </div>
                 )}
+                {book && (
+                  <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-10">
+                    {Array.from({ length: BOOKS.find((b) => b.name === book)?.chapters ?? 0 }, (_, i) => i + 1).map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        disabled={wholePicked(book)}
+                        onClick={() => toggleChapter(c)}
+                        className={`tabular h-9 rounded-lg border text-sm ${
+                          chapterPicked(c) ? "border-accent bg-accent text-on-accent" : "border-hairline bg-surface hover:border-accent"
+                        }`}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {section && !book && <p className="text-center text-xs text-muted">Tap a book&apos;s name to pick chapters.</p>}
               </div>
             ) : (
               <div className="space-y-2">
@@ -234,8 +328,8 @@ export function AddReadings({
                   value={typed}
                   onChange={(e) => setTyped(e.target.value)}
                   spellCheck={false}
-                  placeholder={"Luke 2:1-20\nIsaiah 9:1-7\nPsalm 96"}
-                  aria-label="Passages, one per day"
+                  placeholder={"Luke 2\nIsaiah 9\nPsalm 96"}
+                  aria-label="Passages"
                   className="tabular w-full rounded-2xl border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-accent"
                 />
                 <button type="button" onClick={addTyped} className={pill(false)}>
@@ -244,125 +338,154 @@ export function AddReadings({
               </div>
             )}
           </Card>
-
-          <Card className="space-y-2 p-5">
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-muted">Readings to add</p>
-            {items.length === 0 ? (
-              <p className="text-sm text-muted">Nothing yet.</p>
-            ) : (
-              items.map((it, i) => (
-                <div key={it.id} className="flex items-center justify-between text-sm">
-                  <span>
-                    <span className="text-muted">Day {i + 1} · </span>
-                    {label(it)}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${label(it)}`}
-                    onClick={() => setItems((cur) => cur.filter((x) => x.id !== it.id))}
-                    className="h-7 w-7 rounded-full text-muted hover:bg-hairline"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))
-            )}
-            <p className="text-xs text-muted">Each chapter is a day. Long-press or shift-click to add it to the day before.</p>
-          </Card>
         </>
       )}
 
       {step === 1 && (
-        <Card className="space-y-4 p-5">
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium">Starting</span>
+        <div className="space-y-3">
+          <div className="flex rounded-full border border-hairline bg-surface p-0.5">
+            <button type="button" className={seg(paceKind === "weekly")} onClick={() => choosePace("weekly")}>
+              Chapters a day
+            </button>
+            <button type="button" className={seg(paceKind === "finish")} onClick={() => choosePace("finish")}>
+              Finish by
+            </button>
+          </div>
+
+          {paceKind === "weekly" ? (
+            <Card className="space-y-3 p-4">
+              {!different && (
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold">Chapters a day</span>
+                  {stepper(perDay, setPerDay, 1, 20, "chapters")}
+                </div>
+              )}
+              <div className="flex items-center justify-between text-sm">
+                <span>Different on some days</span>
+                {toggle(
+                  different,
+                  (v) => {
+                    if (v) setCounts(WD.map((_, d) => (readDays.includes(d) ? perDay : 0)));
+                    setDifferent(v);
+                  },
+                  "Different on some days",
+                )}
+              </div>
+              {different ? (
+                <>
+                  <div className="flex gap-1">
+                    {WD.map((w, d) => (
+                      <div key={d} className="flex-1 text-center text-[11px] text-muted">
+                        {w}
+                        <button
+                          type="button"
+                          aria-label={`Chapters on ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d]}`}
+                          onClick={() => setCounts((c) => c.map((n, i) => (i === d ? (n + 1) % 6 : n)))}
+                          className={`tabular mt-1 block h-9 w-full rounded-lg text-base font-semibold ${counts[d] ? "bg-accent/10 text-ink" : "bg-hairline/40 text-muted"}`}
+                        >
+                          {counts[d] || "–"}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted">Tap a day to change it; – skips it.</p>
+                </>
+              ) : (
+                <ReadingDays value={readDays} onChange={setReadDays} chip={chip} />
+              )}
+            </Card>
+          ) : (
+            <>
+              <Card className="flex items-center justify-between p-4">
+                <span className="font-semibold">Finish by</span>
+                <input
+                  type="date"
+                  value={finishISO}
+                  min={startISO}
+                  onChange={(e) => setFinishISO(e.target.value)}
+                  className="h-10 rounded-full border border-hairline bg-surface px-4 text-sm"
+                />
+              </Card>
+              <Card className="space-y-1 p-4">
+                <span className="font-semibold">Reading days</span>
+                <ReadingDays value={readDays} onChange={setReadDays} chip={chip} />
+              </Card>
+            </>
+          )}
+
+          <Card className="flex items-center justify-between gap-3 p-4">
+            <span>
+              <span className="block font-semibold">Even out by verses</span>
+              <span className="block text-xs text-muted">Short chapters share a day</span>
+            </span>
+            {toggle(
+              byVerses,
+              (v) => {
+                setVersesTouched(true);
+                setByVerses(v);
+              },
+              "Even out by verses",
+            )}
+          </Card>
+
+          <Card className="flex items-center justify-between p-4">
+            <span className="font-semibold">Start</span>
             <input
               type="date"
               value={startISO}
               onChange={(e) => setStartISO(e.target.value)}
-              className="h-10 rounded-full border border-hairline bg-surface px-4"
+              className="h-10 rounded-full border border-hairline bg-surface px-4 text-sm"
             />
-          </label>
-          <p className="text-sm">
-            {readings.length} {readings.length === 1 ? "reading" : "readings"} · starting {med(startISO)}
-          </p>
-          {(
-            [
-              ["add", "Additional readings", ["Additional passages on the same days as your current reading plan.", "End date of the overall plan does not change."]],
-              [
-                "push",
-                "Insert into the plan",
-                [
-                  "Shifts the end date of the plan.",
-                  `Readings after ${med(startISO)} move ${readings.length} ${readings.length === 1 ? "day" : "days"} later.`,
-                  insert?.endISO && insert.oldEndISO
-                    ? `Plan will end ${med(insert.endISO)} instead of ${med(insert.oldEndISO)}.`
-                    : "",
-                ],
-              ],
-            ] as const
-          ).map(([k, title, lines]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setMode(k)}
-              className={`flex w-full gap-3 rounded-2xl p-4 text-left ${mode === k ? "border-2 border-accent" : "border border-hairline bg-surface"}`}
-            >
-              <span
-                className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                  mode === k ? "border-accent" : "border-hairline"
-                }`}
-              >
-                {mode === k && <span className="h-2.5 w-2.5 rounded-full bg-accent" />}
-              </span>
-              <span>
-                <span className="block font-semibold">{title}</span>
-                {lines.filter(Boolean).map((l) => (
-                  <span key={l} className="block text-sm text-muted">
-                    {l}
-                  </span>
-                ))}
-              </span>
-            </button>
-          ))}
-        </Card>
+          </Card>
+
+          {result?.error ? (
+            <p className="text-sm font-medium text-red-700">{result.error}</p>
+          ) : (
+            doneOn && (
+              <p className="text-sm font-semibold text-accent">
+                {dated.length} reading {dated.length === 1 ? "day" : "days"} ·{" "}
+                {paceKind === "finish" ? `about ${Math.round(size.verses / dated.length)} verses a day` : `done ${formatWeekday(doneOn)}, ${med(doneOn)}`}
+              </p>
+            )
+          )}
+        </div>
       )}
 
-      {step === 2 && chosen && (
-        <Card className="p-5">
-          <p className="mb-3 text-sm">
+      {step === 2 && (
+        <div className="space-y-3">
+          <div className="flex rounded-full border border-hairline bg-surface p-0.5">
+            <button type="button" className={seg(mode === "add")} onClick={() => setMode("add")}>
+              Alongside
+            </button>
+            <button type="button" className={seg(mode === "push")} onClick={() => setMode("push")}>
+              Insert
+            </button>
+          </div>
+          <p className="px-1 text-xs text-muted">
             {mode === "add"
-              ? `Additional readings · plan still ends ${chosen.oldEndISO ? med(chosen.oldEndISO) : ""}`
-              : `Inserted · plan ends ${chosen.endISO ? med(chosen.endISO) : ""}`}
+              ? `An extra reading on those days; your plan still ends ${result?.oldEndISO ? med(result.oldEndISO) : "as it does"}.`
+              : `Your plan waits until these are done${result?.endISO ? `, then ends ${med(result.endISO)}` : ""}.`}
           </p>
-          {chosen.error ? (
-            <p className="text-sm text-red-700">{chosen.error}</p>
-          ) : (
-            <div className="max-h-96 divide-y divide-hairline overflow-y-auto">
-              {chosen.days
-                .filter((d, i, all) => d.iso >= startISO || all[i + 1]?.iso >= startISO)
-                .slice(0, 40)
-                .map((d) => (
-                  <div key={d.iso} className="flex gap-3 py-2 text-sm">
-                    <span className="tabular w-28 shrink-0 text-xs text-muted">
+          <p className="px-1 text-[11px] font-semibold uppercase tracking-widest text-muted">Review</p>
+          <Card className="px-4 py-1">
+            {result?.error ? (
+              <p className="py-3 text-sm text-red-700">{result.error}</p>
+            ) : (
+              <div className="max-h-96 divide-y divide-hairline overflow-y-auto">
+                {dated.slice(0, 60).map((d) => (
+                  <div key={d.iso} className="flex gap-3 py-2.5 text-sm">
+                    <span className="tabular w-28 shrink-0 text-muted">
                       {formatWeekday(d.iso)}, {formatShortYear(d.iso)}
                     </span>
-                    <span className="flex-1">
-                      {d.tag === "new" ? (
-                        <span className="font-semibold text-accent">{d.passage}</span>
-                      ) : (
-                        <>
-                          {d.passage}
-                          {d.extra && <span className="font-semibold text-accent">{` + ${d.extra}`}</span>}
-                        </>
-                      )}
-                    </span>
-                    <span className="text-xs text-muted">{d.fromISO ? `was ${formatShortYear(d.fromISO)}` : ""}</span>
+                    <span className="flex-1 font-semibold">{d.passage}</span>
+                    <span className="tabular text-xs text-muted">{d.verses} v</span>
                   </div>
                 ))}
-            </div>
-          )}
-        </Card>
+                {dated.length > 60 && <p className="py-2.5 text-sm text-muted">{dated.length - 60} more days</p>}
+              </div>
+            )}
+          </Card>
+        </div>
       )}
 
       {error && <p role="alert" className="text-sm font-medium text-red-700">{error}</p>}
@@ -376,12 +499,17 @@ export function AddReadings({
           {step === 0 ? "Cancel" : "Back"}
         </button>
         {step < 2 ? (
-          <button type="button" disabled={readings.length === 0} onClick={() => setStep(step + 1)} className={pill(true)}>
-            Next
+          <button
+            type="button"
+            disabled={passages.length === 0 || (step === 1 && !!result?.error)}
+            onClick={() => setStep(step + 1)}
+            className={pill(true)}
+          >
+            {step === 0 ? "Next: pace" : "Next: where"}
           </button>
         ) : (
-          <button type="button" disabled={pending || !chosen || !!chosen.error} onClick={save} className={pill(true)}>
-            Add {readings.length} {readings.length === 1 ? "reading" : "readings"}
+          <button type="button" disabled={pending || !result || !!result.error} onClick={save} className={pill(true)}>
+            Add {dated.length} {dated.length === 1 ? "day" : "days"} of readings
           </button>
         )}
       </div>
@@ -389,3 +517,28 @@ export function AddReadings({
   );
 }
 
+/** The weekdays to read on, tapped on and off; the plan's days to start with. */
+function ReadingDays({ value, onChange, chip }: { value: number[]; onChange: (v: number[]) => void; chip: (on: boolean) => string }) {
+  return (
+    <>
+      <div className="flex gap-1.5 pt-1">
+        {WD.map((w, d) => {
+          const on = value.includes(d);
+          return (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={on}
+              aria-label={["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d]}
+              onClick={() => onChange(on ? (value.length > 1 ? value.filter((x) => x !== d) : value) : [...value, d].sort())}
+              className={chip(on)}
+            >
+              {w}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-xs text-muted">Your plan&apos;s days to start with.</p>
+    </>
+  );
+}

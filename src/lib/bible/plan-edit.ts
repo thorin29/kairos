@@ -8,6 +8,8 @@
  */
 import { addDays, dayOfWeek, daysBetween } from "@/lib/dates";
 import { parsePassage } from "@/lib/bible/books";
+import { buildPlan, type Pace, type Selection } from "@/lib/bible/plan-builder";
+import { versesIn } from "@/lib/bible/verses";
 
 /** A plan day. `isExtra`: the whole day is an extra reading; `extra`: a reading
  *  added on top of the day's plan reading. Extras count on the tracker, never
@@ -126,6 +128,115 @@ export function addReadings(
   ].map((d) => ({ ...d, passage: d.passage.slice(0, MAX_PASSAGE) }));
 
   return { error: null, days: out, oldEndISO, endISO: out.length ? out[out.length - 1].iso : null };
+}
+
+// ---------------------------------------------------------------------------
+// Readings at a pace (v0.816)
+// ---------------------------------------------------------------------------
+
+/** The weekdays a plan reads on (0 = Sunday), for a pace's starting days. */
+export function planWeekdays(days: PlanDay[]): number[] {
+  const sorted = [...days].sort((a, b) => a.iso.localeCompare(b.iso));
+  return [...readingWeekdays(sorted)].sort();
+}
+
+export type PacedInput = {
+  /** What to read, in order: passages ("Ruth", "Jonah 1-2", "Esther 3"). */
+  passages: string[];
+  startISO: string;
+  pace: Pace;
+  /** Even days out by verse count rather than chapter count. */
+  byVerses: boolean;
+  mode: AddMode;
+};
+
+/** The chapters in some passages, in order, as runs of a book. */
+function segmentsOf(passages: string[]): { segments: Selection[]; chapters: number; verses: number } {
+  const refs = passages.flatMap((p) => parsePassage(p));
+  const segments: Selection[] = [];
+  for (const r of refs) {
+    const last = segments[segments.length - 1];
+    if (last && last.book === r.book && last.to === r.chapter - 1) last.to = r.chapter;
+    else segments.push({ book: r.book, from: r.chapter, to: r.chapter });
+  }
+  return { segments, chapters: refs.length, verses: refs.reduce((n, r) => n + versesIn(r.book, r.chapter), 0) };
+}
+
+/** Chapters and verses in some passages, for the picker's total. */
+export function passageSize(passages: string[]): { chapters: number; verses: number } {
+  const { chapters, verses } = segmentsOf(passages);
+  return { chapters, verses };
+}
+
+/** Each day's reading at the pace, dated from the start: the same builder a
+ *  whole plan uses, so "even out by verses" works the same (chapters are
+ *  never split, so Psalm 119 is one day). */
+export function pacedReadings(input: Omit<PacedInput, "mode">): {
+  error: string | null;
+  dated: { iso: string; passage: string; verses: number }[];
+} {
+  const { segments, chapters } = segmentsOf(input.passages);
+  if (chapters === 0) return { error: "Add a reading first.", dated: [] };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.startISO)) return { error: "Pick a start date.", dated: [] };
+  const built = buildPlan({
+    segments,
+    startISO: input.startISO,
+    pace: input.pace,
+    keepBooksWhole: false,
+    balance: input.byVerses ? "verses" : "chapters",
+  });
+  if (built.error) return { error: built.error, dated: [] };
+  if (built.leftover > 0) return { error: `${built.leftover} chapters don't fit by then.`, dated: [] };
+  const dated = built.days
+    .filter((d) => !d.isExtra)
+    .map((d) => ({ iso: d.iso, passage: d.passage, verses: parsePassage(d.passage).reduce((n, r) => n + versesIn(r.book, r.chapter), 0) }));
+  if (dated.length > MAX_READINGS) return { error: "That's too many readings at once.", dated: [] };
+  return { error: null, dated };
+}
+
+/**
+ * Readings at a pace placed into a plan (v0.816).
+ *
+ * - add (alongside): each day's reading is an extra on its date — stacked on
+ *   the plan's reading there, or a day of its own.
+ * - push (insert): the readings take their dates as plan readings, and the
+ *   plan waits: its readings from the start date on follow after the last
+ *   one, on the plan's own weekdays, in the same order.
+ */
+export function addPaced(days: PlanDay[], input: PacedInput): AddResult & { dated: { iso: string; passage: string; verses: number }[] } {
+  const sorted = [...days].sort((a, b) => a.iso.localeCompare(b.iso));
+  const oldEndISO = sorted.length ? sorted[sorted.length - 1].iso : null;
+  const { error, dated } = pacedReadings(input);
+  if (error) return { error, days: [], oldEndISO, endISO: oldEndISO, dated: [] };
+
+  const before = sorted.filter((d) => d.iso < input.startISO);
+  const after = sorted.filter((d) => d.iso >= input.startISO);
+  let out: EditedDay[];
+
+  if (input.mode === "add") {
+    const byIso = new Map<string, EditedDay>(after.map((d) => [d.iso, { ...d, tag: "" as const }]));
+    for (const r of dated) {
+      const cur = byIso.get(r.iso);
+      byIso.set(
+        r.iso,
+        cur
+          ? { ...cur, extra: (cur.extra ? `${cur.extra}; ${r.passage}` : r.passage).slice(0, MAX_PASSAGE), tag: "added" }
+          : { iso: r.iso, passage: r.passage, isExtra: true, tag: "new" },
+      );
+    }
+    out = [...before.map((d) => ({ ...d, tag: "" as const })), ...[...byIso.values()].sort((a, b) => a.iso.localeCompare(b.iso))];
+  } else {
+    const weekdays = readingWeekdays(sorted);
+    const inserted: EditedDay[] = dated.map((r) => ({ iso: r.iso, passage: r.passage, isExtra: false, tag: "new" }));
+    let iso = dated[dated.length - 1].iso;
+    const moved: EditedDay[] = after.map((d) => {
+      iso = nextReadingDay(iso, weekdays);
+      return { ...d, iso, tag: iso === d.iso ? "" : "moved", fromISO: iso === d.iso ? undefined : d.iso };
+    });
+    out = [...before.map((d) => ({ ...d, tag: "" as const })), ...inserted, ...moved];
+  }
+  out = out.map((d) => ({ ...d, passage: d.passage.slice(0, MAX_PASSAGE) }));
+  return { error: null, days: out, oldEndISO, endISO: out.length ? out[out.length - 1].iso : null, dated };
 }
 
 /** Readings as one label per day: consecutive chapters of a book join up

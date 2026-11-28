@@ -1,5 +1,26 @@
 # Decisions
 
+## 2026-11 — Adding readings at a pace (v0.816.0, app 0.590.0)
+
+- Add readings put one reading per day; two chapters on one day took a
+  long-press nobody found. It's now What → Pace → Where:
+  - What: a "Whole book" button on each book (tap the name for chapters),
+    or typed passages. The pick shows chapters and verses.
+  - Pace: "Chapters a day" (a count on chosen weekdays, or "Different on
+    some days" — a count per weekday, – to skip) or "Finish by" a date on
+    chosen weekdays. Reading days start as the plan's own (`planWeekdays`)
+    and can be changed. "Even out by verses" is an option on either; it
+    starts on for a finish date and off for a count.
+  - Where: Alongside (extras on those dates) or Insert (the readings take
+    their dates as plan readings; the plan's readings from the start date
+    follow after the last, on the plan's weekdays, in order).
+- The days come from `buildPlan`, the same builder a whole plan uses
+  (verse balancing never splits a chapter, so Psalm 119 stays one day);
+  `addPaced` places them. The web previews with the same functions; the app
+  previews through `/reading/plan/add` (`passages` + `pace` + `byVerses`,
+  `preview: true`), which also returns the plan's weekdays and the pick's
+  size. The old one-reading-a-day request still works for older apps.
+
 ## 2026-11 — Recent lists rotation days by the rotation (v0.815.4, v0.815.5)
 
 - A rotation's session is named "Arms · Dumbbell pump". In Recent, with the
