@@ -16,7 +16,10 @@
   on pace. Once caught up, the stretch is just the goal in play.
 - Home tile: pages a day where the % was, red with the gap when behind.
   Reading page: each book with goals leads with the number, a note (behind,
-  or ahead by 5+), and Now / Goal / Pages left / On pace today. `pct` and
+  or ahead by 5+), and Now / Goal / Pages left / On pace today. v0.817.1:
+  the home tile dropped its red "N pages behind" line — two long lines made
+  it taller than its neighbour; red pages a day says behind, the Reading
+  page says by how much. `pct` and
   `behind` stay in the dashboard for older apps; `pace` is added there and
   to each book.
 

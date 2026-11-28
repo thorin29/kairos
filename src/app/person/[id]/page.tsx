@@ -284,7 +284,8 @@ export default async function PersonPage({
       <HomeTile key="reading" icon={<BookIcon className="h-[18px] w-[18px]" />} color="#0891b2" label="Reading" href={`/reading?person=${id}`}>
         {readingProgress.slice(0, 3).map((r) => {
           // Pages a day (v0.817): the bar is what's read, the tick where
-          // steady reading would be today; red when behind it.
+          // steady reading would be today; red when behind it. The pages
+          // behind are on the Reading page (v0.817.1), so tiles stay even.
           const p = r.pace;
           const late = !!p && p.behind > 0;
           const color = late ? "#b91c1c" : "#0891b2";
@@ -301,11 +302,6 @@ export default async function PersonPage({
                   {p ? (p.perDay > 0 ? `${p.perDay}${unit}/day` : "Done") : `${r.pct}%`}
                 </span>
               </span>
-              {late && p && (
-                <span className="mt-0.5 block text-[11px] font-semibold text-red-700">
-                  {p.behind} {r.unit === "CHAPTERS" ? "chapters" : "pages"} behind{p.missedDue ? ` the ${shortDay(p.missedDue)} goal` : ""}
-                </span>
-              )}
             </span>
           );
         })}
@@ -479,9 +475,4 @@ export default async function PersonPage({
       <AddTaskFab people={[{ id: person.id, name: person.name, color: person.color }]} defaultUserId={person.id} defaultDate={today} />
     </main>
   );
-}
-
-/** "Nov 30" (v0.817). */
-function shortDay(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${iso}T00:00:00Z`));
 }
