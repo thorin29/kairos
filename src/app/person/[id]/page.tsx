@@ -282,20 +282,33 @@ export default async function PersonPage({
   if (readingProgress.length > 0) {
     tiles.push(
       <HomeTile key="reading" icon={<BookIcon className="h-[18px] w-[18px]" />} color="#0891b2" label="Reading" href={`/reading?person=${id}`}>
-        {readingProgress.slice(0, 3).map((r) => (
-          <span key={r.bookId} className="block">
-            <span className="block truncate text-sm font-medium">{r.title}</span>
-            <span className="mt-1 flex items-center gap-2">
-              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-hairline">
-                <span
-                  className="block h-full rounded-full"
-                  style={{ width: `${Math.max(0, Math.min(100, r.pct))}%`, backgroundColor: r.behind ? "#b91c1c" : "#0891b2" }}
-                />
+        {readingProgress.slice(0, 3).map((r) => {
+          // Pages a day (v0.817): the bar is what's read, the tick where
+          // steady reading would be today; red when behind it.
+          const p = r.pace;
+          const late = !!p && p.behind > 0;
+          const color = late ? "#b91c1c" : "#0891b2";
+          const unit = r.unit === "CHAPTERS" ? "ch" : "";
+          return (
+            <span key={r.bookId} className="block">
+              <span className="block truncate text-sm font-medium">{r.title}</span>
+              <span className="mt-1 flex items-center gap-2">
+                <span className="relative h-1.5 flex-1 rounded-full bg-hairline">
+                  <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${p ? p.barPct : Math.max(0, Math.min(100, r.pct))}%`, backgroundColor: color }} />
+                  {p && <span className="absolute -inset-y-1 w-0.5 rounded bg-ink/50" style={{ left: `${p.tickPct}%` }} />}
+                </span>
+                <span className={`tabular w-14 shrink-0 text-right text-xs ${late ? "font-semibold text-red-700" : "text-muted"}`}>
+                  {p ? (p.perDay > 0 ? `${p.perDay}${unit}/day` : "Done") : `${r.pct}%`}
+                </span>
               </span>
-              <span className={`tabular w-9 shrink-0 text-right text-xs ${r.behind ? "font-medium text-red-700" : "text-muted"}`}>{r.pct}%</span>
+              {late && p && (
+                <span className="mt-0.5 block text-[11px] font-semibold text-red-700">
+                  {p.behind} {r.unit === "CHAPTERS" ? "chapters" : "pages"} behind{p.missedDue ? ` the ${shortDay(p.missedDue)} goal` : ""}
+                </span>
+              )}
             </span>
-          </span>
-        ))}
+          );
+        })}
       </HomeTile>,
     );
   }
@@ -466,4 +479,9 @@ export default async function PersonPage({
       <AddTaskFab people={[{ id: person.id, name: person.name, color: person.color }]} defaultUserId={person.id} defaultDate={today} />
     </main>
   );
+}
+
+/** "Nov 30" (v0.817). */
+function shortDay(iso: string): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${iso}T00:00:00Z`));
 }

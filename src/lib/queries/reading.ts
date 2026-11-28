@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { getReadingReminderLeadDays } from "@/lib/settings";
 import { todayISO } from "@/lib/dates";
+import { bookPace, type BookPace, type PaceGoal } from "@/lib/reading-pace";
 
 export type ReadingGoalView = {
   id: string;
@@ -23,6 +24,9 @@ export type BookProgress = {
   finished: boolean;
   shelved: boolean;
   goals: ReadingGoalView[];
+  /** Pages a day to the goal in play, and how far on or off pace (v0.817);
+   *  null with no goals, or once finished or shelved. */
+  pace: BookPace | null;
 };
 
 export type PersonBooks = {
@@ -46,7 +50,7 @@ type BookRow = {
   position: number;
   finishedAt: Date | null;
   shelved: boolean;
-  goals: { id: string; target: number; dueDate: Date; completed: boolean }[];
+  goals: { id: string; target: number; dueDate: Date; completed: boolean; startPage: number; createdAt: Date }[];
 };
 
 const bookSelect = {
@@ -62,10 +66,13 @@ const bookSelect = {
   finishedAt: true,
   shelved: true,
   goals: {
-    select: { id: true, target: true, dueDate: true, completed: true },
+    select: { id: true, target: true, dueDate: true, completed: true, startPage: true, createdAt: true },
     orderBy: { dueDate: "asc" },
   },
 } as const;
+
+const paceGoals = (goals: { startPage: number; target: number; dueDate: Date; createdAt: Date }[]): PaceGoal[] =>
+  goals.map((g) => ({ startPage: g.startPage, target: g.target, dueDate: g.dueDate.toISOString(), createdAt: g.createdAt.toISOString() }));
 
 function toProgress(b: BookRow): BookProgress {
   return {
@@ -86,6 +93,7 @@ function toProgress(b: BookRow): BookProgress {
       dueDate: g.dueDate.toISOString(),
       completed: g.completed,
     })),
+    pace: b.finishedAt != null || b.shelved ? null : bookPace(b.position, paceGoals(b.goals), todayISO()),
   };
 }
 
@@ -217,6 +225,9 @@ export type ReadingProgress = {
   behind: boolean;
   target: number;
   dueDate: string;
+  /** v0.817: pages a day, on/off pace and the bar (`pct`/`behind` stay for
+   *  older apps). */
+  pace: BookPace | null;
 };
 
 /** Per-book reading progress toward the currently-active goal. The active goal is
@@ -247,7 +258,7 @@ export async function loadReadingProgress(
       unit: true,
       position: true,
       goals: {
-        select: { startPage: true, target: true, dueDate: true },
+        select: { startPage: true, target: true, dueDate: true, createdAt: true },
         orderBy: { dueDate: "asc" },
       },
     },
@@ -269,6 +280,7 @@ export async function loadReadingProgress(
       behind: pct < 0,
       target: active.target,
       dueDate: active.dueDate.toISOString(),
+      pace: bookPace(b.position, paceGoals(b.goals), today),
     });
   }
   return out;

@@ -439,7 +439,16 @@ Book:
     "unit":"PAGES"|"CHAPTERS","length":int,        // the progress unit (derived)
     "pages":int|null,"chapters":int|null,
     "position":int,"read":int,                     // read = min(position,length)
-    "finished":bool,"shelved":bool }
+    "finished":bool,"shelved":bool,
+    "pace": BookPace|null }                        // v0.817; null with no goals/finished/shelved
+
+BookPace (v0.817; also on the dashboard's reading[] as "pace"):
+  { "perDay","left","daysLeft","target","dueDate","position","onPace",
+    "behind","missedDue":date|null,"ahead","barPct","tickPct" }
+  perDay = left (to the goal in play, catch-up included) ÷ daysLeft (today
+  counted). behind = short of the latest missed goal (missedDue), else below
+  onPace. barPct = read across the stretch from the first unmet goal's start;
+  tickPct = where onPace sits on it
 
 POST /api/v1/books/add       { "title","author"?,"pages"?:int,"chapters"?:int }  → { "status":"ok" }
 POST /api/v1/books/log       { "id","page":int }          // the page/chapter you're up to

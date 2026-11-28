@@ -194,6 +194,8 @@ function BookCard({ book }: { book: BookProgress }) {
         </button>
       </div>
 
+      {book.pace && !done && <PaceBlock book={book} />}
+
       <div className="mt-2">
         <div className="h-2 w-full overflow-hidden rounded-full bg-ground">
           <div
@@ -256,6 +258,53 @@ function BookCard({ book }: { book: BookProgress }) {
       </div>
 
       {editing && <EditBook book={book} onDone={() => setEditing(false)} />}
+    </div>
+  );
+}
+
+/** A book with goals (v0.817): pages a day to the goal in play — catch-up
+ *  included — with how far on or off pace, the goal's stretch as a bar with
+ *  a tick where steady reading would be today. */
+function PaceBlock({ book }: { book: BookProgress }) {
+  const p = book.pace!;
+  const late = p.behind > 0;
+  const word = book.unit === "CHAPTERS" ? "chapters" : "pages";
+  const at = book.unit === "CHAPTERS" ? "chapter" : "page";
+  const date = (iso: string) =>
+    new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${iso}T00:00:00Z`));
+  const rows: [string, string][] = [
+    ["Now", `${at} ${p.position}`],
+    ["Goal", `${at} ${p.target} by ${date(p.dueDate)}`],
+    [`${word[0].toUpperCase()}${word.slice(1)} left`, `${p.left} in ${p.daysLeft} ${p.daysLeft === 1 ? "day" : "days"}`],
+    ["On pace today", `${at} ${p.onPace}`],
+  ];
+  return (
+    <div className="mt-3 space-y-2">
+      <div className="flex items-end justify-between gap-3">
+        <div className="relative h-2.5 flex-1 rounded-full bg-ground">
+          <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${p.barPct}%`, backgroundColor: late ? "#b91c1c" : "var(--color-accent)" }} />
+          <div className="absolute -inset-y-1 w-0.5 rounded bg-ink/50" style={{ left: `${p.tickPct}%` }} />
+        </div>
+        <p className={`text-right leading-none ${late ? "text-red-700" : "text-accent"}`}>
+          <span className="tabular text-3xl font-extrabold">{p.perDay}</span>
+          <span className="block text-[11px] font-semibold text-muted">{word} a day</span>
+        </p>
+      </div>
+      {late ? (
+        <p className="rounded-lg bg-red-50 px-2.5 py-1.5 text-sm font-semibold text-red-700">
+          {p.behind} {word} behind{p.missedDue ? ` the ${date(p.missedDue)} goal` : " pace"}
+        </p>
+      ) : (
+        p.ahead >= 5 && <p className="rounded-lg bg-accent/10 px-2.5 py-1.5 text-sm font-semibold text-accent">{p.ahead} {word} ahead</p>
+      )}
+      <div className="divide-y divide-hairline text-sm">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex justify-between py-1.5">
+            <span className="text-muted">{k}</span>
+            <span className="tabular font-semibold">{v}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

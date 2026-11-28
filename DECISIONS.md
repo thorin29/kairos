@@ -1,5 +1,25 @@
 # Decisions
 
+## 2026-11 — Book goals as pages a day (v0.817.0, app 0.591.0)
+
+- The % was progress through the goal in play's stretch; once a goal's date
+  passed it went negative and showed red without the minus, so a bar *grew*
+  as you fell further behind ("68%" = 68% of the next stretch short of its
+  start). It never said pages, ignored time inside a goal, and didn't add
+  the catch-up to the next goal.
+- `bookPace` (src/lib/reading-pace.ts, tested): pages a day = pages left
+  to the goal in play (catch-up included) ÷ days left, today counted. On
+  pace = steady reading from where the first unmet goal began (its start
+  page, from the day its stretch began) to the goal in play. Behind = short
+  of a missed goal ("68 pages behind the Nov 30 goal"), else below on pace.
+  The bar is pages read across that stretch, so it only grows; a tick marks
+  on pace. Once caught up, the stretch is just the goal in play.
+- Home tile: pages a day where the % was, red with the gap when behind.
+  Reading page: each book with goals leads with the number, a note (behind,
+  or ahead by 5+), and Now / Goal / Pages left / On pace today. `pct` and
+  `behind` stay in the dashboard for older apps; `pace` is added there and
+  to each book.
+
 ## 2026-11 — Adding readings at a pace (v0.816.0, app 0.590.0)
 
 - Add readings put one reading per day; two chapters on one day took a
