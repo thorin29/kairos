@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-11 — Book goals: red only when a goal date is missed (v0.818.1, app 0.592.2)
+
+- Seen: page 342, goal page 367 by Nov 30, 9 pages a day to make it — and a
+  red bar with "23 pages behind pace". Steady-reading pace said you should be
+  nearly done three days early, so a reachable goal looked like a failing
+  one. Being behind that line isn't being behind.
+- Now red, and the note, only once a goal's date has passed short of it
+  ("54 pages behind the Sep 30 goal"). Inside a goal, falling behind shows
+  as a bigger pages-a-day number. The bar is the way to the goal's page
+  (342 of 367 = 93%), no tick, and "On pace today" is gone. `onPace`,
+  `ahead` and `tickPct` stay in the API for 0.591 apps.
+
 ## 2026-11 — Start or Stop pressed late on a tracked walk (v0.818.0, app 0.592.0)
 
 - Seen: left home at 11:21, remembered to press Start at 11:24; the walk on

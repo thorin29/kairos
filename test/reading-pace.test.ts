@@ -15,7 +15,7 @@ describe("bookPace (v0.817)", () => {
     expect(p.perDay).toBe(6);
     expect(p.behind).toBe(68);
     expect(p.missedDue).toBe("2026-11-30");
-    expect(p.barPct).toBe(16);
+    expect(p.barPct).toBe(44);
     expect(p.onPace).toBe(200);
   });
 
@@ -25,14 +25,14 @@ describe("bookPace (v0.817)", () => {
     expect(p.behind).toBe(0);
     expect(p.ahead).toBe(46);
     expect(p.perDay).toBe(2);
-    expect(p.barPct).toBe(72);
+    expect(p.barPct).toBe(91);
   });
 
-  it("flags falling behind before a goal is due", () => {
+  it("isn't behind while the goal is still to come, only asks more a day (v0.818.1)", () => {
     const p = bookPace(110, goals, "2026-11-20")!;
     expect(p.target).toBe(200);
     expect(p.missedDue).toBeNull();
-    expect(p.behind).toBeGreaterThan(0);
+    expect(p.behind).toBe(0);
     expect(p.perDay).toBe(Math.ceil(90 / 11));
   });
 
