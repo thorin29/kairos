@@ -6,7 +6,7 @@ vi.mock("@/lib/places/history", () => ({ loadDay: vi.fn() }));
 import { pickPlace } from "@/lib/places/visits";
 
 // About 111 m per 0.001° of latitude.
-const at = (dLatM: number) => ({ lat: 33 + dLatM / 111_000, lng: -97 });
+const at = (dLatM: number) => ({ lat: 10 + dLatM / 111_000, lng: 20 });
 const place = (id: string, dLatM: number, radiusM: number) => ({ id, ...at(dLatM), radiusM, userId: null });
 
 describe("pickPlace (v0.795)", () => {
