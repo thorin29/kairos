@@ -110,7 +110,7 @@ Kept here so they don't come back as open items.
 
 ## Versions
 
-- Web 0.819.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
+- Web 0.819.1 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
   184_app_location, all registered in `MIGRATIONS`.
 - App 0.594.0 (versionCode 676, CLIENT_BUILD 676).
 - ice-time 0.1.3.

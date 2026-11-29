@@ -40,9 +40,10 @@ export function contentSecurityPolicy(
   ].join("; ");
 }
 
-/** Pages that draw a Google map (and so get the wider policy). */
+/** Pages that draw a Google map (and so get the wider policy): Places, and
+ *  Admin → Family map, whose Zones tab places zones on a map (v0.819.1). */
 export function isMapPath(path: string): boolean {
-  return path === "/places" || path.startsWith("/places/");
+  return path === "/places" || path.startsWith("/places/") || path === "/admin/places";
 }
 
 export function newNonce(): string {

@@ -93,7 +93,7 @@ export default async function PlacesAdminPage({ searchParams }: { searchParams: 
   const tab = pickTab(tabs, (await searchParams).tab) as "status" | "people" | "places" | "zones" | "setup";
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-8">
+    <main className={`mx-auto ${tab === "zones" ? "max-w-6xl" : "max-w-3xl"} px-6 py-8`}>
       <AdminBack />
 
       <header className="mb-4 mt-5 flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-5">

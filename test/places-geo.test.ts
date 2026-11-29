@@ -74,6 +74,8 @@ describe("map CSP", () => {
     expect(isMapPath("/places")).toBe(true);
     expect(isMapPath("/places/embed")).toBe(true);
     expect(isMapPath("/placesx")).toBe(false);
+    expect(isMapPath("/admin/places")).toBe(true);
+    expect(isMapPath("/admin/settings")).toBe(false);
     expect(isMapPath("/")).toBe(false);
   });
 });

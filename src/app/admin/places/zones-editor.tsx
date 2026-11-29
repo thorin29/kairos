@@ -159,94 +159,107 @@ export function ZonesEditor({
       )}
 
       {draft && map && (
-        <div className="space-y-3">
-          {draft.isNew ? (
-            <input
-              value={draft.name}
-              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              placeholder="Name, e.g. Home"
-              maxLength={40}
-              className={field}
-            />
-          ) : (
-            <p className="text-base font-semibold">{draft.name}</p>
-          )}
-          <div className="flex gap-2">
-            <input
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && find()}
-              placeholder="Find an address"
-              className={field}
-            />
-            <button type="button" className={secondary} onClick={find} disabled={pending || !address.trim()}>
-              Find
-            </button>
-          </div>
-          <PlaceMap
-            key={draft.v}
-            mapKey={map.mapKey}
-            mapId={map.mapId}
-            lat={draft.lat}
-            lng={draft.lng}
-            radiusM={draft.ft * M_PER_FT}
-            onCenter={(lat, lng) => setDraft((d) => (d ? { ...d, lat, lng } : d))}
-          />
-          <p className="text-xs text-muted">Move the map to put the pin in the middle of the zone.</p>
-          <label className="block space-y-1">
-            <span className="flex justify-between text-sm">
-              <span className="font-medium">Size</span>
-              <span className="text-muted">{draft.ft.toLocaleString()} ft</span>
-            </span>
-            <input
-              type="range"
-              min={MIN_FT}
-              max={MAX_FT}
-              step={25}
-              value={draft.ft}
-              onChange={(e) => setDraft({ ...draft, ft: Number(e.target.value) })}
-              className="w-full accent-[var(--color-accent)]"
-            />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">Wi-Fi (optional)</span>
-            <input
-              value={draft.wifi}
-              onChange={(e) => setDraft({ ...draft, wifi: e.target.value })}
-              placeholder="Network name"
-              autoCapitalize="none"
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={64}
-              className={field}
-            />
-            <span className="block text-xs text-muted">On this Wi-Fi counts as here, even when GPS drifts.</span>
-          </label>
-          <div className="flex flex-wrap gap-1.5">
-            {ZONE_PALETTE.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => pickColor(c)}
-                aria-label={c}
-                aria-pressed={draft.color === c}
-                className={`h-7 w-7 rounded-full border border-hairline ${draft.color === c ? "ring-2 ring-ink ring-offset-2 ring-offset-surface" : ""}`}
-                style={{ backgroundColor: c }}
+        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="space-y-2">
+            <div className="flex gap-2">
+              <input
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && find()}
+                placeholder="Find an address"
+                className={field}
               />
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={primary} onClick={save} disabled={pending}>
-              Save
-            </button>
-            <button type="button" className={secondary} onClick={() => setDraft(null)} disabled={pending}>
-              Cancel
-            </button>
-            {!draft.isNew && (
-              <button type="button" onClick={remove} disabled={pending} className="ml-auto text-sm font-medium text-red-700">
-                Delete
+              <button type="button" className={secondary} onClick={find} disabled={pending || !address.trim()}>
+                Find
               </button>
+            </div>
+            <PlaceMap
+              key={draft.v}
+              mapKey={map.mapKey}
+              mapId={map.mapId}
+              lat={draft.lat}
+              lng={draft.lng}
+              radiusM={draft.ft * M_PER_FT}
+              heightClass="h-[26rem] md:h-[34rem]"
+              zoom={17}
+              onCenter={(lat, lng) => setDraft((d) => (d ? { ...d, lat, lng } : d))}
+            />
+            <p className="text-xs text-muted">Drag the map to put the pin in the middle of the zone. Scroll or pinch to zoom.</p>
+          </div>
+
+          <div className="space-y-4">
+            {draft.isNew ? (
+              <label className="block space-y-1">
+                <span className="text-sm font-medium">Name</span>
+                <input
+                  value={draft.name}
+                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                  placeholder="e.g. Home"
+                  maxLength={40}
+                  className={field}
+                />
+              </label>
+            ) : (
+              <p className="text-lg font-semibold">{draft.name}</p>
             )}
+            <label className="block space-y-1">
+              <span className="flex justify-between text-sm">
+                <span className="font-medium">Size</span>
+                <span className="text-muted">{draft.ft.toLocaleString()} ft</span>
+              </span>
+              <input
+                type="range"
+                min={MIN_FT}
+                max={MAX_FT}
+                step={25}
+                value={draft.ft}
+                onChange={(e) => setDraft({ ...draft, ft: Number(e.target.value) })}
+                className="w-full accent-[var(--color-accent)]"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-sm font-medium">Wi-Fi (optional)</span>
+              <input
+                value={draft.wifi}
+                onChange={(e) => setDraft({ ...draft, wifi: e.target.value })}
+                placeholder="Network name"
+                autoCapitalize="none"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={64}
+                className={field}
+              />
+              <span className="block text-xs text-muted">On this Wi-Fi counts as here, even when GPS drifts.</span>
+            </label>
+            <div className="space-y-1">
+              <span className="text-sm font-medium">Colour</span>
+              <div className="flex flex-wrap gap-1.5">
+                {ZONE_PALETTE.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => pickColor(c)}
+                    aria-label={c}
+                    aria-pressed={draft.color === c}
+                    className={`h-7 w-7 rounded-full border border-hairline ${draft.color === c ? "ring-2 ring-ink ring-offset-2 ring-offset-surface" : ""}`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <button type="button" className={primary} onClick={save} disabled={pending}>
+                Save
+              </button>
+              <button type="button" className={secondary} onClick={() => setDraft(null)} disabled={pending}>
+                Cancel
+              </button>
+              {!draft.isNew && (
+                <button type="button" onClick={remove} disabled={pending} className="ml-auto text-sm font-medium text-red-700">
+                  Delete
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

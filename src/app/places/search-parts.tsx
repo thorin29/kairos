@@ -28,6 +28,8 @@ export function PlaceMap({
   radiusM,
   onCenter,
   onAddress,
+  heightClass = "h-56",
+  zoom = 18,
 }: {
   mapKey: string;
   mapId: string;
@@ -36,6 +38,10 @@ export function PlaceMap({
   radiusM: number;
   onCenter?: (lat: number, lng: number) => void;
   onAddress?: (a: string) => void;
+  /** The map's height (v0.819.1: Admin's zone editor draws it taller). */
+  heightClass?: string;
+  /** Starting zoom; it still backs out until the circle fits. */
+  zoom?: number;
 }) {
   const embed = useEmbed();
   const div = useRef<HTMLDivElement | null>(null);
@@ -66,7 +72,7 @@ export function PlaceMap({
       const m = new google.maps.Map(div.current, {
         mapId,
         center: { lat, lng },
-        zoom: 18,
+        zoom,
         gestureHandling: "greedy",
         clickableIcons: false,
         mapTypeControl: false,
@@ -122,7 +128,7 @@ export function PlaceMap({
   }, [radiusM]);
 
   return (
-    <div className="relative h-56 overflow-hidden rounded-2xl border border-hairline bg-ground">
+    <div className={`relative ${heightClass} overflow-hidden rounded-2xl border border-hairline bg-ground`}>
       <div ref={div} className="h-full w-full" />
       {!failed && (
         <svg

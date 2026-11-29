@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-11 — Map on Admin → Family map (v0.819.1)
+
+- The Zones map drew grey: the wider Content-Security-Policy Google Maps
+  needs was only given to `/places` paths. `isMapPath` now includes
+  `/admin/places` (only that page, not the rest of Admin).
+- The zone editor puts a tall map on the left and the settings on the right
+  on wide screens (stacked on a phone); `PlaceMap` takes a height and a
+  starting zoom.
+
 ## 2026-11 — Location from the Kairos app; zones kept in Kairos (v0.819)
 
 - Home Assistant's location feed is throttled on GrapheneOS phones unless HA
