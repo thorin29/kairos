@@ -136,8 +136,11 @@ export async function loadLive(): Promise<LiveData> {
       pres.moving = false;
       if (!pres.since || since < pres.since) pres.since = since;
     }
-    // Settled in a zone: drawn at the zone's centre, so people there stack.
-    const centre = !pres.moving && latest.zone ? centers.get(latest.zone) : undefined;
+    // Settled at Home: drawn at its centre, so the family there stacks. Any
+    // other zone (v0.818.3) — a church with several buildings, a park — draws
+    // each person where their phone is: still "at Church", but spread out as
+    // they really are. Markers that truly overlap still group by zoom.
+    const centre = !pres.moving && latest.zone && latest.zone.toLowerCase() === "home" ? centers.get(latest.zone) : undefined;
     const lat = centre?.lat ?? latest.lat;
     const lng = centre?.lng ?? latest.lng;
     const place = pres.moving ? null : await placeFor(lat, lng, latest.accuracyM, u.id, latest.zone);

@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-11 — Only Home stacks people at its centre (v0.818.3)
+
+- Settled in a Home Assistant zone, the live map drew a person at the zone's
+  centre, so a family spread across a church campus showed as one stack.
+  Now only Home does that (the family at home is together, and GPS wobble
+  there isn't news). In any other zone each person is drawn at their
+  phone's position, still labelled with the zone ("Church"); markers that
+  really overlap still group at the current zoom and fan out on a tap.
+  History stops are unchanged (a stop in a zone stays at its centre).
+
 ## 2026-11 — Book goals: red only when a goal date is missed (v0.818.1, app 0.592.2)
 
 - Seen: page 342, goal page 367 by Nov 30, 9 pages a day to make it — and a
