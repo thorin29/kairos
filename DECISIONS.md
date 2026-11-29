@@ -9,7 +9,10 @@
 - Now red, and the note, only once a goal's date has passed short of it
   ("54 pages behind the Sep 30 goal"). Inside a goal, falling behind shows
   as a bigger pages-a-day number. The bar is the way to the goal's page
-  (342 of 367 = 93%), no tick, and "On pace today" is gone. `onPace`,
+  (342 of 367 = 93%), no tick, and "On pace today" is gone. v0.818.2: the
+  home tile shows that % (not pages a day); once a goal is missed, "54 left"
+  in red — the pages to the goal in play. Pages a day stays on the Reading
+  page. `onPace`,
   `ahead` and `tickPct` stay in the API for 0.591 apps.
 
 ## 2026-11 — Start or Stop pressed late on a tracked walk (v0.818.0, app 0.592.0)

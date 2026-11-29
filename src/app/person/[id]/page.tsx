@@ -283,12 +283,12 @@ export default async function PersonPage({
     tiles.push(
       <HomeTile key="reading" icon={<BookIcon className="h-[18px] w-[18px]" />} color="#0891b2" label="Reading" href={`/reading?person=${id}`}>
         {readingProgress.slice(0, 3).map((r) => {
-          // Pages a day (v0.817): the bar is the way to the goal's page; red
-          // only once a goal's date has passed short of it (v0.818.1).
+          // The way to the goal's page as a % (v0.818.2); once a goal date
+          // is missed, what's left to read, in red. Pages a day is on the
+          // Reading page.
           const p = r.pace;
           const late = !!p?.missedDue;
           const color = late ? "#b91c1c" : "#0891b2";
-          const unit = r.unit === "CHAPTERS" ? "ch" : "";
           return (
             <span key={r.bookId} className="block">
               <span className="block truncate text-sm font-medium">{r.title}</span>
@@ -297,7 +297,7 @@ export default async function PersonPage({
                   <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${p ? p.barPct : Math.max(0, Math.min(100, r.pct))}%`, backgroundColor: color }} />
                 </span>
                 <span className={`tabular w-14 shrink-0 text-right text-xs ${late ? "font-semibold text-red-700" : "text-muted"}`}>
-                  {p ? (p.perDay > 0 ? `${p.perDay}${unit}/day` : "Done") : `${r.pct}%`}
+                  {p ? (late ? `${p.left} left` : `${p.barPct}%`) : `${r.pct}%`}
                 </span>
               </span>
             </span>
