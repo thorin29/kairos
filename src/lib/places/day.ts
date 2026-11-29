@@ -21,24 +21,30 @@ export type DayPoint = {
   zone?: string | null;
   /** Direction of travel in degrees, when the phone reports it. */
   courseDeg?: number | null;
-  /** "phone": the Kairos app's own GPS (v0.779); else Home Assistant. */
+  /** "phone": the Kairos app's own GPS on a trip (v0.779), "app": its
+   *  everyday sharing (v0.819); else Home Assistant. */
   source?: string | null;
+  /** What the app worked out the phone was doing (v0.819). */
+  activity?: string | null;
 };
+
+const fromPhone = (p: DayPoint) => p.source === "phone" || p.source === "app";
 
 /** Home Assistant reports this close to one of the phone's own are dropped. */
 const PHONE_COVERS_MS = 5 * 60_000;
 
 /**
  * Where the Kairos app was recording with the phone's GPS (a backpacking
- * trip, v0.779), its points are the better ones: Home Assistant's within 5
- * minutes of one are left out. Oldest first in, oldest first out.
+ * trip, v0.779, or everyday sharing, v0.819), its points are the better ones:
+ * Home Assistant's within 5 minutes of one are left out. Oldest first in,
+ * oldest first out.
  */
 export function preferPhone(points: DayPoint[]): DayPoint[] {
-  const phone = points.filter((p) => p.source === "phone").map((p) => p.at.getTime());
+  const phone = points.filter(fromPhone).map((p) => p.at.getTime());
   if (phone.length === 0) return points;
   let j = 0;
   return points.filter((p) => {
-    if (p.source === "phone") return true;
+    if (fromPhone(p)) return true;
     const t = p.at.getTime();
     while (j < phone.length - 1 && phone[j + 1] <= t) j++;
     const near = Math.min(Math.abs(phone[j] - t), j + 1 < phone.length ? Math.abs(phone[j + 1] - t) : Infinity);
@@ -145,8 +151,33 @@ function legOf(points: DayPoint[]): Leg {
   const quietDrive = quiet && distanceM >= QUIET_MIN_M && distanceM / secs >= QUIET_DRIVE_MPS;
   // Over a quiet gap a two-point estimate is just the average, not a top speed.
   if (quietDrive && !points.some((p) => p.speed != null && p.speed > 0)) top = null;
-  const drive = quietDrive || distanceM / secs >= DRIVE_AVG_MPS || (top != null && top >= DRIVE_TOP_MPS);
+  let drive = quietDrive || distanceM / secs >= DRIVE_AVG_MPS || (top != null && top >= DRIVE_TOP_MPS);
+  // The app's own read (v0.819): steps mean on foot, however slow the traffic
+  // or quick the jog; driving without steps means a vehicle.
+  const told = activityOf(points);
+  if (told === "foot") drive = false;
+  else if (told === "vehicle") drive = true;
   return { kind: drive ? "drive" : "move", start, end, points, distanceM, topMps: top };
+}
+
+/** A trip's kind from the app's labels (v0.819): "foot" when most labelled
+ *  points were walking or running, "vehicle" when most were driving, else
+ *  null (no labels, or riding — a bike and slow traffic look alike). Needs
+ *  at least three labelled moving points. */
+export function activityOf(points: DayPoint[]): "foot" | "vehicle" | null {
+  let foot = 0;
+  let vehicle = 0;
+  let moving = 0;
+  for (const p of points) {
+    if (!p.activity || p.activity === "still") continue;
+    moving++;
+    if (p.activity === "walking" || p.activity === "running") foot++;
+    else if (p.activity === "driving") vehicle++;
+  }
+  if (moving < 3) return null;
+  if (foot * 2 > moving) return "foot";
+  if (vehicle * 2 > moving) return "vehicle";
+  return null;
 }
 
 /**
@@ -182,6 +213,14 @@ const WALK_SHARE = 0.4;
 const OUTDOOR_M = 20;
 function walkingSlowly(cluster: DayPoint[], known: KnownPlace[]): boolean {
   if (mainZone(cluster) || atKnownPlace(cluster, known)) return false;
+  // The app says so (v0.819): walking or running at least 60% of the time,
+  // outdoors (a big store's aisles read fuzzier and stay a stop).
+  const told = cluster.filter((p) => p.activity);
+  if (told.length >= 4) {
+    const onFoot = told.filter((p) => p.activity === "walking" || p.activity === "running").length;
+    const acc = cluster.map((p) => p.accuracyM ?? Infinity).sort((a, b) => a - b)[Math.floor(cluster.length / 2)];
+    if (onFoot >= told.length * 0.6 && acc <= OUTDOOR_M) return true;
+  }
   const sharp = cluster.filter((p) => p.speed != null && p.accuracyM != null && p.accuracyM <= OUTDOOR_M);
   if (sharp.length < 4) return false;
   return sharp.filter((p) => (p.speed ?? 0) >= WALK_SPEED_MPS).length >= sharp.length * WALK_SHARE;

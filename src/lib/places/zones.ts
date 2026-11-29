@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { metres } from "@/lib/places/geo";
+import type { FenceZone } from "@/lib/places/zone-fence";
 
 /**
  * Where each Home Assistant zone really is, learned from the points phones
@@ -34,8 +35,45 @@ export async function zoneCenters(): Promise<Map<string, ZoneCenter>> {
   for (const r of rows) {
     if (r.n >= MIN_POINTS) centers.set(r.zone, { lat: Number(r.lat), lng: Number(r.lng) });
   }
+  // A zone placed in Admin (v0.819) is where it says.
+  for (const z of await fenceZones()) centers.set(z.name, { lat: z.lat, lng: z.lng });
   cache = { at: now, centers };
   return centers;
+}
+
+let fenceCache: { at: number; zones: FenceZone[] } | null = null;
+
+/** Zones placed in Admin → Family map → Zones (v0.819), cached a minute. */
+export async function fenceZones(): Promise<FenceZone[]> {
+  const now = Date.now();
+  if (fenceCache && now - fenceCache.at < 60_000) return fenceCache.zones;
+  const rows = (await prisma.placesZone.findMany({
+    where: { lat: { not: null }, lng: { not: null }, radiusM: { not: null } },
+    select: { name: true, lat: true, lng: true, radiusM: true, wifi: true },
+  })) as { name: string; lat: number; lng: number; radiusM: number; wifi: string | null }[];
+  fenceCache = { at: now, zones: rows.map((r) => ({ name: r.name, lat: r.lat, lng: r.lng, radiusM: r.radiusM, wifi: r.wifi })) };
+  return fenceCache.zones;
+}
+
+/** After a zone is saved or deleted. */
+export function bustZones(): void {
+  fenceCache = null;
+  cache = null;
+}
+
+/** How recent an app point must be for the app to count as the person's
+ *  source (v0.819): Home Assistant's points are then kept but not acted on. */
+export const APP_SOURCE_MS = 15 * 60_000;
+
+/** People whose Kairos app sent a point in the last 15 minutes. */
+export async function sharingFromApp(userIds: string[]): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set();
+  const rows = (await prisma.locationPoint.findMany({
+    where: { userId: { in: userIds }, source: "app", at: { gte: new Date(Date.now() - APP_SOURCE_MS) } },
+    distinct: ["userId"],
+    select: { userId: true },
+  })) as { userId: string }[];
+  return new Set(rows.map((r) => r.userId));
 }
 
 /** How close a stop's middle must be to a zone's centre to count as in it

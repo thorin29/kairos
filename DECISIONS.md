@@ -1,5 +1,33 @@
 # Decisions
 
+## 2026-11 — Location from the Kairos app; zones kept in Kairos (v0.819)
+
+- Home Assistant's location feed is throttled on GrapheneOS phones unless HA
+  holds the digital-assistant role, which Android drops at boot on some
+  phones. App 0.594 sends location itself (Share my location) to
+  `POST /api/v1/places/app-points`, stored with source "app".
+- Zones now live in Kairos: `PlacesZone` gains lat, lng, radiusM and wifi,
+  set in Admin → Family map → Zones. Kairos places app points with
+  `zoneFor`: on a zone's Wi-Fi, or inside its circle on a fix sharper than
+  150 m; once in, it stays until past the size plus 40 m (or the fix's
+  accuracy, up to 100 m), so the edge doesn't flicker. HA's zones were
+  imported once by hand (not in the repo); a household without HA adds its
+  own. A zone's name is fixed once saved — past points and arrive/leave
+  choices use it.
+- `PlacesPerson.entityId` is nullable: "On Family map" no longer needs an HA
+  entity.
+- Both feeds can run for one person while a phone is tested. App points win:
+  `preferPhone` drops HA points within 5 minutes of an app point, the live
+  map uses only app points once one came in the last 15 minutes, and HA's
+  ingest skips arrive/leave and safety checks for that person, so the two
+  never disagree.
+- Each app point carries `steps` and `activity` (the phone's own read from
+  its step detector and GPS speed). History: a trip mostly walking/running is
+  on foot whatever its speed; mostly driving is a drive. A cluster 60%+ on
+  foot with sharp (outdoor) fixes is a walk, not a stop. Riding (no steps,
+  bike speeds) is left to speed. The live card's icon follows it, and
+  "still" settles the person.
+
 ## 2026-11 — Moves inside a stop (v0.818.4)
 
 - A stop is one marker, so a morning spread across a church campus showed

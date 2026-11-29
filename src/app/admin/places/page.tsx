@@ -4,7 +4,8 @@ import { loadPlacesAdmin } from "@/lib/places/config";
 import { usageSummary } from "@/lib/places/usage";
 import { householdTz } from "@/lib/dates";
 import { PlacesAdminForm, type PersonView } from "./places-admin";
-import { ZoneColors } from "./zone-colors";
+import { ZonesEditor } from "./zones-editor";
+import { mapConfig } from "@/lib/places/live";
 import { zonesForAdmin } from "@/lib/places/zones-look";
 import { confirmAllIds } from "@/lib/places/visits";
 import { prisma } from "@/lib/prisma";
@@ -20,8 +21,25 @@ function ago(iso: string, now: number): string {
   return `${Math.floor(h / 24)} days ago`;
 }
 
+const ACTIVITY: Record<string, string> = { still: "still", walking: "walking", running: "running", riding: "riding", driving: "driving" };
+
+/** "Kairos app · walking" / "Home Assistant" for the People tab (v0.819). */
+function sourceLine(last: { source: string | null; activity: string | null } | null): string | null {
+  if (!last) return null;
+  if (last.source === "app") return ["Kairos app", last.activity ? ACTIVITY[last.activity] : null].filter(Boolean).join(" · ");
+  if (last.source === "phone") return "Kairos app (trip)";
+  return "Home Assistant";
+}
+
 export default async function PlacesAdminPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
-  const [data, usage, zones, confirmAll] = await Promise.all([loadPlacesAdmin(), usageSummary(), zonesForAdmin(), confirmAllIds()]);
+  const [data, usage, zones, confirmAll, map, newest] = await Promise.all([
+    loadPlacesAdmin(),
+    usageSummary(),
+    zonesForAdmin(),
+    confirmAllIds(),
+    mapConfig(),
+    prisma.locationPoint.findFirst({ orderBy: { at: "desc" }, select: { lat: true, lng: true } }) as Promise<{ lat: number; lng: number } | null>,
+  ]);
   // Parents can always confirm everyone's places (v0.812).
   const parents = new Set(
     (
@@ -48,7 +66,9 @@ export default async function PlacesAdminPage({ searchParams }: { searchParams: 
     color: p.color,
     avatarPath: p.avatarPath,
     avatarPosition: p.avatarPosition,
+    tracked: p.tracked,
     entityId: p.entityId,
+    source: sourceLine(p.last),
     parent: parents.has(p.id),
     confirmAll: parents.has(p.id) || confirmAll.includes(p.id),
     points: p.points,
@@ -67,9 +87,10 @@ export default async function PlacesAdminPage({ searchParams }: { searchParams: 
     { key: "status", label: "Status" },
     { key: "people", label: "People", badge: data.unlinked ? 1 : 0 },
     { key: "places", label: "Places" },
+    { key: "zones", label: "Zones" },
     { key: "setup", label: "Setup" },
   ];
-  const tab = pickTab(tabs, (await searchParams).tab) as "status" | "people" | "places" | "setup";
+  const tab = pickTab(tabs, (await searchParams).tab) as "status" | "people" | "places" | "zones" | "setup";
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-8">
@@ -79,14 +100,15 @@ export default async function PlacesAdminPage({ searchParams }: { searchParams: 
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight">Family map</h1>
           <p className="mt-1 max-w-xl text-sm text-muted">
-            Home Assistant sends each phone&rsquo;s location here. Setup steps are in
-            docs/places-home-assistant.md.
+            Each phone shares its location from the Kairos app (Settings &rarr; Share my location), or
+            Home Assistant sends it (docs/places-home-assistant.md).
           </p>
         </div>
       </header>
 
       <AdminTabs base="/admin/places" tabs={tabs} active={tab} />
 
+      {tab !== "zones" && (
       <PlacesAdminForm
         tab={tab}
         people={people}
@@ -106,9 +128,10 @@ export default async function PlacesAdminPage({ searchParams }: { searchParams: 
         storageBytes={data.storageBytes}
         visitStore={data.visitStore}
       />
-      {tab === "places" && (
+      )}
+      {tab === "zones" && (
         <div className="mt-6">
-          <ZoneColors zones={zones} />
+          <ZonesEditor zones={zones} map={map} start={newest} />
         </div>
       )}
     </main>

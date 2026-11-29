@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.818.5";
+export const APP_VERSION = "0.819.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -196,11 +196,20 @@ export const MIGRATIONS = [
   "181_generated_once",
   "182_generated_once_rtask",
   "183_place_visits",
+  "184_app_location",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.819.0",
+    summary: [
+      "Family map: phones can share their location from the Kairos app (app 0.594), no Home Assistant needed. Steps tell walking from driving.",
+      "Admin → Family map → Zones: place each zone on the map, set its size and an optional Wi-Fi (on it counts as there).",
+      "Admin → Family map → People: put someone on Family map without a Home Assistant entity; each person shows where their location comes from.",
+    ],
+  },
   {
     version: "0.818.5",
     summary: ["Tests: placeholder coordinates only."],

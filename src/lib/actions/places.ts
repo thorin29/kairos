@@ -39,7 +39,7 @@ export async function createPlacesTokenAction(): Promise<{ token: string }> {
 }
 
 export async function savePlacesPeopleAction(
-  rows: { userId: string; entityId: string }[],
+  rows: { userId: string; tracked: boolean; entityId: string }[],
 ): Promise<{ error: string | null }> {
   await requireAdmin();
   const res = await savePeople(rows);
@@ -159,6 +159,47 @@ export async function setPlacesZoneColorAction(name: string, color: string | nul
   const clean = color == null ? null : cleanColor(color);
   if (!name.trim() || name.length > 100 || (color != null && !clean)) return { error: "Pick a colour." };
   await setZoneColor(name, clean);
+  revalidatePath("/admin/places");
+  return { error: null };
+}
+
+/** Place, move or resize a zone (v0.819). The name can't change once saved:
+ *  past points and arrive/leave choices use it. */
+export async function savePlacesZoneAction(input: {
+  name: string;
+  lat: number;
+  lng: number;
+  radiusM: number;
+  wifi: string;
+  color: string | null;
+}): Promise<{ error: string | null }> {
+  await requireAdmin();
+  const name = input.name.trim();
+  const ok = (v: number, lim: number) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= lim;
+  if (!name || name.length > 40) return { error: "Give the zone a name." };
+  if (!ok(input.lat, 90) || !ok(input.lng, 180) || (input.lat === 0 && input.lng === 0)) return { error: "Place it on the map." };
+  if (!ok(input.radiusM, 2000) || input.radiusM < 15) return { error: "Pick a size." };
+  const wifi = input.wifi.trim();
+  if (wifi.length > 64) return { error: "That Wi-Fi name is too long." };
+  const { saveZone, setZoneColor } = await import("@/lib/places/zones-look");
+  const { cleanColor } = await import("@/lib/places/zone-colors");
+  const { bustZones } = await import("@/lib/places/zones");
+  await saveZone({ name, lat: input.lat, lng: input.lng, radiusM: Math.round(input.radiusM), wifi: wifi || null });
+  if (input.color) {
+    const c = cleanColor(input.color);
+    if (c) await setZoneColor(name, c);
+  }
+  bustZones();
+  revalidatePath("/admin/places");
+  return { error: null };
+}
+
+export async function deletePlacesZoneAction(name: string): Promise<{ error: string | null }> {
+  await requireAdmin();
+  const { deleteZone } = await import("@/lib/places/zones-look");
+  const { bustZones } = await import("@/lib/places/zones");
+  await deleteZone(name);
+  bustZones();
   revalidatePath("/admin/places");
   return { error: null };
 }

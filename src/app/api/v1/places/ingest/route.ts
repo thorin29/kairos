@@ -8,6 +8,7 @@ import { parsePoint, pointsFromBody, type ParsedPoint } from "@/lib/places/inges
 import { checkPlaces } from "@/lib/places/notify";
 import { checkSafety } from "@/lib/places/safety";
 import { noteZoneIcons } from "@/lib/places/zones-look";
+import { sharingFromApp } from "@/lib/places/zones";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,8 +44,8 @@ export async function POST(req: NextRequest) {
 
   const people = (await prisma.placesPerson.findMany({
     select: { userId: true, entityId: true },
-  })) as { userId: string; entityId: string }[];
-  const userOf = new Map(people.map((p) => [p.entityId, p.userId]));
+  })) as { userId: string; entityId: string | null }[];
+  const userOf = new Map(people.flatMap((p) => (p.entityId ? [[p.entityId, p.userId] as const] : [])));
 
   let stored = 0;
   const skipped: string[] = [];
@@ -88,8 +89,11 @@ export async function POST(req: NextRequest) {
   }
 
   // Arrive/leave notifications from each person's newest point. Never fails
-  // the ingest.
+  // the ingest. Someone whose Kairos app is sending (v0.819) is checked from
+  // the app's points instead, so the two never disagree.
+  const fromApp = await sharingFromApp([...newest.keys()]);
   for (const [userId, p] of newest) {
+    if (fromApp.has(userId)) continue;
     try {
       await checkPlaces(userId, p);
     } catch (e) {

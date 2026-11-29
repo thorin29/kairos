@@ -65,33 +65,31 @@ export async function saveKeys(input: {
 /** Link people to HA entities. A blank entity stops tracking that person
  *  (their history stays until deleted). */
 export async function savePeople(
-  rows: { userId: string; entityId: string }[],
+  rows: { userId: string; tracked: boolean; entityId: string }[],
 ): Promise<{ error: string | null }> {
   const seen = new Map<string, string>();
-  const wanted: { userId: string; entityId: string | null }[] = [];
+  const wanted: { userId: string; tracked: boolean; entityId: string | null }[] = [];
   for (const r of rows) {
     const raw = r.entityId.trim();
     if (!raw) {
-      wanted.push({ userId: r.userId, entityId: null });
+      wanted.push({ userId: r.userId, tracked: r.tracked, entityId: null });
       continue;
     }
     const id = cleanEntityId(raw);
     if (!id) return { error: `"${raw}" isn't an entity id, like person.alex.` };
     if (seen.has(id)) return { error: `${id} is set for two people.` };
     seen.set(id, r.userId);
-    wanted.push({ userId: r.userId, entityId: id });
+    // An entity means they're on Family map.
+    wanted.push({ userId: r.userId, tracked: true, entityId: id });
   }
 
   await prisma.$transaction(async (tx) => {
     // Clear first so swapping two people's entities doesn't trip the unique key.
     await tx.placesPerson.deleteMany({ where: { userId: { in: wanted.map((w) => w.userId) } } });
-    const data = wanted
-      .filter((w): w is { userId: string; entityId: string } => w.entityId != null)
-      .map((w) => ({ userId: w.userId, entityId: w.entityId }));
-    if (data.length > 0) {
-      await tx.placesPerson.deleteMany({ where: { entityId: { in: data.map((d) => d.entityId) } } });
-      await tx.placesPerson.createMany({ data });
-    }
+    const data = wanted.filter((w) => w.tracked).map((w) => ({ userId: w.userId, entityId: w.entityId }));
+    const ids = data.flatMap((d) => (d.entityId ? [d.entityId] : []));
+    if (ids.length > 0) await tx.placesPerson.deleteMany({ where: { entityId: { in: ids } } });
+    if (data.length > 0) await tx.placesPerson.createMany({ data });
   });
   return { error: null };
 }
@@ -122,6 +120,8 @@ export type PlacesPersonRow = {
   color: string;
   avatarPath: string | null;
   avatarPosition: string;
+  /** On Family map (v0.819: with or without a Home Assistant entity). */
+  tracked: boolean;
   entityId: string;
   points: number;
   last: {
@@ -129,6 +129,9 @@ export type PlacesPersonRow = {
     accuracyM: number | null;
     speed: number | null;
     battery: number | null;
+    /** "app" (the Kairos app's sharing), "phone" (a trip) or null (Home Assistant). */
+    source: string | null;
+    activity: string | null;
   } | null;
 };
 
@@ -180,7 +183,7 @@ export async function loadPlacesAdmin(): Promise<PlacesAdmin> {
     color: string;
     avatarPath: string | null;
     avatarPosition: string;
-    placesPerson: { entityId: string } | null;
+    placesPerson: { entityId: string | null } | null;
   }[];
 
   const grouped = await prisma.locationPoint.groupBy({
@@ -195,18 +198,33 @@ export async function loadPlacesAdmin(): Promise<PlacesAdmin> {
     const last = (await prisma.locationPoint.findFirst({
       where: { userId: u.id },
       orderBy: { at: "desc" },
-      select: { at: true, accuracyM: true, speed: true, battery: true },
-    })) as { at: Date; accuracyM: number | null; speed: number | null; battery: number | null } | null;
+      select: { at: true, accuracyM: true, speed: true, battery: true, source: true, activity: true },
+    })) as {
+      at: Date;
+      accuracyM: number | null;
+      speed: number | null;
+      battery: number | null;
+      source: string | null;
+      activity: string | null;
+    } | null;
     people.push({
       id: u.id,
       name: u.displayName || u.name,
       color: u.color,
       avatarPath: u.avatarPath,
       avatarPosition: u.avatarPosition,
+      tracked: u.placesPerson != null,
       entityId: u.placesPerson?.entityId ?? "",
       points: countOf.get(u.id) ?? 0,
       last: last
-        ? { at: last.at.toISOString(), accuracyM: last.accuracyM, speed: last.speed, battery: last.battery }
+        ? {
+            at: last.at.toISOString(),
+            accuracyM: last.accuracyM,
+            speed: last.speed,
+            battery: last.battery,
+            source: last.source,
+            activity: last.activity,
+          }
         : null,
     });
   }
@@ -278,7 +296,11 @@ export async function loadPlacesAdmin(): Promise<PlacesAdmin> {
     select: { zone: true },
     take: 50,
   })) as { zone: string | null }[];
-  const zones = [...new Set(zoneRows.map((z) => z.zone).filter((z): z is string => Boolean(z)))].sort();
+  // Zones placed in Kairos (v0.819) count before anyone has been in them.
+  const placed = (await prisma.placesZone.findMany({ where: { lat: { not: null } }, select: { name: true } })) as { name: string }[];
+  const zones = [
+    ...new Set([...zoneRows.map((z) => z.zone).filter((z): z is string => Boolean(z)), ...placed.map((z) => z.name)]),
+  ].sort();
   const nameOf = new Map(users.map((u) => [u.id, u.displayName || u.name]));
   const [firebase, push] = await Promise.all([firebaseClientConfig(), pushStatus()]);
 
@@ -303,7 +325,7 @@ export async function loadPlacesAdmin(): Promise<PlacesAdmin> {
       onLeave: r.onLeave,
     })),
     placeOptions: [
-      ...zones.map((z) => ({ value: `z:${z}`, label: `${z} (Home Assistant zone)` })),
+      ...zones.map((z) => ({ value: `z:${z}`, label: `${z} (zone)` })),
       ...namedRows.filter((r) => r.name).map((r) => ({
         value: `n:${r.id}`,
         label: r.user ? `${r.name} (${r.user.displayName || r.user.name})` : (r.name as string),

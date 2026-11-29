@@ -23,7 +23,10 @@ export type PersonView = {
   color: string;
   avatarPath: string | null;
   avatarPosition: string;
+  tracked: boolean;
   entityId: string;
+  /** Where their newest point came from (v0.819), e.g. "Kairos app · walking". */
+  source: string | null;
   /** Parents can always confirm everyone's places (v0.812). */
   parent: boolean;
   confirmAll: boolean;
@@ -111,6 +114,9 @@ export function PlacesAdminForm(props: {
   const [entities, setEntities] = useState<Record<string, string>>(
     Object.fromEntries(props.people.map((p) => [p.id, p.entityId])),
   );
+  const [tracked, setTracked] = useState<Record<string, boolean>>(
+    Object.fromEntries(props.people.map((p) => [p.id, p.tracked])),
+  );
   const [confirmAll, setConfirmAll] = useState<Record<string, boolean>>(
     Object.fromEntries(props.people.map((p) => [p.id, p.confirmAll])),
   );
@@ -119,7 +125,7 @@ export function PlacesAdminForm(props: {
     startTransition(async () => {
       setPeopleMsg(null);
       const res = await savePlacesPeopleAction(
-        props.people.map((p) => ({ userId: p.id, entityId: entities[p.id] ?? "" })),
+        props.people.map((p) => ({ userId: p.id, tracked: !!tracked[p.id] || !!(entities[p.id] ?? "").trim(), entityId: entities[p.id] ?? "" })),
       );
       if (!res.error) await savePlacesConfirmAllAction(props.people.filter((p) => !p.parent && confirmAll[p.id]).map((p) => p.id));
       setPeopleMsg(res.error ? { ok: false, text: res.error } : { ok: true, text: "Saved." });
@@ -334,17 +340,29 @@ export function PlacesAdminForm(props: {
                       ? `${p.points.toLocaleString()} points`
                       : "No locations yet"}
                 </p>
+                {p.source && <p className="text-xs font-medium">{p.source}</p>}
               </div>
               <input
                 id={`ent-${p.id}`}
                 value={entities[p.id] ?? ""}
                 onChange={(e) => setEntities({ ...entities, [p.id]: e.target.value })}
-                placeholder="Not tracked"
+                placeholder="Home Assistant entity (optional)"
                 autoCapitalize="none"
                 autoComplete="off"
                 spellCheck={false}
                 className={`${field} basis-64 flex-1 font-mono`}
               />
+              <label className="flex basis-full items-center gap-2 pl-11 text-sm">
+                <input
+                  type="checkbox"
+                  checked={!!tracked[p.id] || !!(entities[p.id] ?? "").trim()}
+                  disabled={!!(entities[p.id] ?? "").trim()}
+                  onChange={(e) => setTracked({ ...tracked, [p.id]: e.target.checked })}
+                  className="h-4 w-4 accent-[var(--color-accent)]"
+                />
+                <span>On Family map</span>
+                <span className="text-xs text-muted">Shares from the Kairos app, or Home Assistant if an entity is set</span>
+              </label>
               <label className="flex basis-full items-center gap-2 pl-11 text-sm">
                 <input
                   type="checkbox"

@@ -10,7 +10,7 @@ export async function notifyOptions(meId: string): Promise<{
   children: { id: string; name: string; color: string }[];
   places: { key: string; label: string }[];
 }> {
-  const [enabled, me, tracked, zones, named, saved] = await Promise.all([
+  const [enabled, me, tracked, zones, named, saved, placed] = await Promise.all([
     placesEnabled(),
     prisma.user.findUnique({ where: { id: meId }, select: { role: true, kind: true } }) as Promise<{ role: string; kind: string } | null>,
     prisma.placesPerson.findMany({
@@ -32,7 +32,10 @@ export async function notifyOptions(meId: string): Promise<{
       orderBy: { name: "asc" },
       select: { id: true, name: true },
     }) as Promise<{ id: string; name: string }[]>,
+    // Zones placed in Kairos (v0.819), before anyone has been in them.
+    prisma.placesZone.findMany({ where: { lat: { not: null } }, select: { name: true } }) as Promise<{ name: string }[]>,
   ]);
+  const zoneNames = [...new Set([...zones.flatMap((z) => (z.zone ? [z.zone] : [])), ...placed.map((z) => z.name)])].sort();
   const people = tracked
     .map((t) => t.user)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
@@ -42,7 +45,7 @@ export async function notifyOptions(meId: string): Promise<{
     people: people.filter((u) => u.id !== meId).map((u) => ({ id: u.id, name: u.displayName || u.name, color: u.color })),
     children: people.filter((u) => u.kind === "CHILD").map((u) => ({ id: u.id, name: u.displayName || u.name, color: u.color })),
     places: [
-      ...zones.flatMap((z) => (z.zone ? [{ key: `z:${z.zone}`, label: z.zone }] : [])),
+      ...zoneNames.map((z) => ({ key: `z:${z}`, label: z })),
       ...named.map((n) => ({ key: `n:${n.id}`, label: n.user ? `${n.name} (${n.user.displayName || n.user.name})` : n.name })),
       ...saved.map((s) => ({ key: `s:${s.id}`, label: s.name })),
     ],

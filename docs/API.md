@@ -1522,6 +1522,11 @@ POST /api/v1/workouts/track/fix      { "id","start"?:bool,"end"?:bool } → { "s
 GET  /api/v1/workouts/backpacking    → { "today": { "date","day","of","status":asked|hiking|skip|null,"miles","eventId","title" }|null,   // eventId, title v0.787
                                          "lastTrip": { "from","to","days","miles","minutes","gainFt","lossFt" }|null }   // v0.778; lastTrip v0.779
 POST /api/v1/places/phone-points     { "points":[{ "t" (ms),"lat","lng","acc"?,"speed"?,"alt"? }] } → { "stored" }   // v0.779, a trip's GPS
+POST /api/v1/places/app-points       { "points":[{ "t" (ms),"lat","lng","acc"?,"speed"? (m/s),"course"?,"alt"?,"bat"?,"steps"?,
+                                                   "act"?:still|walking|running|riding|driving,"wifi"? }] } → { "stored","zone" }
+                                       // v0.819: Share my location; device auth; must be on Family map (else forbidden). Each point is
+                                       // placed in a zone from Admin's zones (circle, or the zone's Wi-Fi; wifi isn't kept); newest runs
+                                       // arrive/leave and safety checks. Same t again replaces. zone = the newest point's.
 POST /api/v1/workouts/backpacking    { "hiking":bool } | { "start":true,"until":"YYYY-MM-DD" } | { "finish":true } → the same   // finish v0.787
 POST /api/v1/workouts/warmup         { "date","plannedWorkoutId","done","completedOn"? } → { "date","status" }
 GET  /api/v1/workouts/order          → { "everyDay":[kind…], "days":{ "1":[kind…] } }

@@ -2219,12 +2219,13 @@ model ClassPlanUnit {
   @@index([planId])
 }
 
-// Places (v0.755): family locations pushed from Home Assistant. Which HA
-// entity reports for a person; no row means the person isn't tracked.
+// Places (v0.755): who is on Family map. No row means the person isn't
+// tracked. `entityId` is the Home Assistant entity that reports for them;
+// null when only the Kairos app sends their location (v0.819).
 model PlacesPerson {
   userId    String   @id
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  entityId  String   @unique
+  entityId  String?  @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -2247,20 +2248,32 @@ model LocationPoint {
   // The Home Assistant zone the person was in (v0.760), e.g. "Home", "Work";
   // null when in none or when the source isn't Home Assistant.
   zone      String?
-  /// "phone" for the Kairos app's own GPS on a backpacking trip (v0.779);
-  /// null for Home Assistant.
+  /// "phone" for the Kairos app's own GPS on a backpacking trip (v0.779),
+  /// "app" for the app's everyday location sharing (v0.819); null for Home
+  /// Assistant.
   source    String?
+  /// From the app (v0.819): steps counted since the previous point, and what
+  /// the phone worked out it was doing ("still", "walking", "running",
+  /// "riding", "driving").
+  steps     Int?
+  activity  String?
   createdAt DateTime @default(now())
 
   @@unique([userId, at])
 }
 
-// A Home Assistant zone's look on Family map (v0.779): its icon (sent by the
-// HA automation) and the colour picked in Admin → Family map.
+// A zone on Family map. Its look (v0.779): icon (sent by the HA automation)
+// and the colour picked in Admin. Where it is (v0.819), set in Admin → Family
+// map → Zones: the app's points are placed in a zone by these. `wifi` = the
+// network name that also counts as being there (Home).
 model PlacesZone {
   name      String   @id
   icon      String?
   color     String?
+  lat       Float?
+  lng       Float?
+  radiusM   Float?
+  wifi      String?
   updatedAt DateTime @updatedAt
 }
 

@@ -47,13 +47,29 @@ export async function noteZoneIcons(icons: Map<string, string>): Promise<void> {
   }
 }
 
-/** Every zone seen in the last 60 days, with its look, for Admin. */
-export async function zonesForAdmin(): Promise<{ name: string; color: string; picked: boolean; icon: string | null }[]> {
+/** A zone for Admin → Family map → Zones (v0.819): its look, and where it is
+ *  when placed in Kairos. */
+export type AdminZone = {
+  name: string;
+  color: string;
+  picked: boolean;
+  icon: string | null;
+  lat: number | null;
+  lng: number | null;
+  radiusM: number | null;
+  wifi: string | null;
+};
+
+/** Every zone placed in Kairos or seen in the last 60 days, with its look. */
+export async function zonesForAdmin(): Promise<AdminZone[]> {
   const since = new Date(Date.now() - 60 * 86_400_000);
   const [seen, rows] = (await Promise.all([
     prisma.locationPoint.findMany({ where: { zone: { not: null }, at: { gte: since } }, distinct: ["zone"], select: { zone: true } }),
-    prisma.placesZone.findMany({ select: { name: true, icon: true, color: true } }),
-  ])) as [{ zone: string | null }[], { name: string; icon: string | null; color: string | null }[]];
+    prisma.placesZone.findMany({ select: { name: true, icon: true, color: true, lat: true, lng: true, radiusM: true, wifi: true } }),
+  ])) as [
+    { zone: string | null }[],
+    { name: string; icon: string | null; color: string | null; lat: number | null; lng: number | null; radiusM: number | null; wifi: string | null }[],
+  ];
   const names = new Set<string>([...seen.flatMap((s) => (s.zone ? [s.zone] : [])), ...rows.map((r) => r.name)]);
   const byName = new Map(rows.map((r) => [r.name, r]));
   return [...names]
@@ -65,8 +81,25 @@ export async function zonesForAdmin(): Promise<{ name: string; color: string; pi
         color: r?.color ?? defaultZoneColor(name),
         picked: !!r?.color,
         icon: iconPath(r?.icon ?? (name === "Home" ? "mdi:home" : null)),
+        lat: r?.lat ?? null,
+        lng: r?.lng ?? null,
+        radiusM: r?.radiusM ?? null,
+        wifi: r?.wifi ?? null,
       };
     });
+}
+
+/** Place or move a zone (v0.819). */
+export async function saveZone(z: { name: string; lat: number; lng: number; radiusM: number; wifi: string | null }): Promise<void> {
+  const data = { lat: z.lat, lng: z.lng, radiusM: z.radiusM, wifi: z.wifi };
+  await prisma.placesZone.upsert({ where: { name: z.name }, create: { name: z.name, ...data }, update: data });
+  bustZoneLooks();
+}
+
+/** Delete a zone placed in Kairos. Past points keep its name. */
+export async function deleteZone(name: string): Promise<void> {
+  await prisma.placesZone.deleteMany({ where: { name } });
+  bustZoneLooks();
 }
 
 export async function setZoneColor(name: string, color: string | null): Promise<void> {

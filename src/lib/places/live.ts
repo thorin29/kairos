@@ -8,7 +8,17 @@ import { PLACES_MAP_ID, PLACES_MAP_KEY } from "@/lib/places/config";
 import { motionOf, presenceOf, STALE_MS, type TimedPt } from "@/lib/places/geo";
 import { resolvePlace, type PlaceLabel } from "@/lib/places/resolve";
 import { MPS_TO_MPH } from "@/lib/places/day";
-import { zoneCenters } from "@/lib/places/zones";
+import { APP_SOURCE_MS, zoneCenters } from "@/lib/places/zones";
+
+type Row = TimedPt & { battery: number | null; zone: string | null; source: string | null; activity: string | null };
+
+/** The live card's icon from the app's own read (v0.819). */
+function appMotion(activity: string | null): LivePerson["motion"] {
+  if (activity === "walking" || activity === "running") return "walk";
+  if (activity === "driving") return "drive";
+  if (activity === "riding") return "move";
+  return null;
+}
 
 /**
  * Everyone's current position for the Places page and the phone's API: the
@@ -101,16 +111,21 @@ export async function loadLive(): Promise<LiveData> {
       where: { userId: u.id, at: { gte: new Date(now - RECENT_MS) } },
       orderBy: { at: "desc" },
       take: RECENT_POINTS,
-      select: { at: true, lat: true, lng: true, accuracyM: true, speed: true, battery: true, zone: true },
-    })) as (TimedPt & { battery: number | null; zone: string | null })[];
+      select: { at: true, lat: true, lng: true, accuracyM: true, speed: true, battery: true, zone: true, source: true, activity: true },
+    })) as Row[];
     if (rows.length === 0) {
       // Quiet for a day: the newest point ever is still where they are.
       rows = (await prisma.locationPoint.findMany({
         where: { userId: u.id },
         orderBy: { at: "desc" },
         take: 1,
-        select: { at: true, lat: true, lng: true, accuracyM: true, speed: true, battery: true, zone: true },
-      })) as (TimedPt & { battery: number | null; zone: string | null })[];
+        select: { at: true, lat: true, lng: true, accuracyM: true, speed: true, battery: true, zone: true, source: true, activity: true },
+      })) as Row[];
+    }
+    // The Kairos app is sending (v0.819): its points only, so Home
+    // Assistant's older or fuzzier ones don't pull the marker about.
+    if (rows[0]?.source === "app" || rows.some((r) => r.source === "app" && now - r.at.getTime() <= APP_SOURCE_MS)) {
+      rows = rows.filter((r) => r.source === "app");
     }
     const pres = presenceOf(rows);
     if (!pres) {
@@ -124,6 +139,11 @@ export async function loadLive(): Promise<LiveData> {
     if (pres.moving && now - latest.at.getTime() > QUIET_MOVING_MS) {
       pres.moving = false;
       pres.since = latest.at;
+    }
+    // The app says it's still (v0.819): settled, whatever the GPS wobble.
+    if (latest.activity === "still" && pres.moving) {
+      pres.moving = false;
+      if (!pres.since) pres.since = latest.at;
     }
     // Inside a Home Assistant zone and not going anywhere fast: they're there,
     // whatever the GPS wobble says; "since" runs back through the same zone.
@@ -154,7 +174,7 @@ export async function loadLive(): Promise<LiveData> {
       at: latest.at.toISOString(),
       battery: latest.battery,
       mph: pres.moving && latest.speed != null ? Math.round(latest.speed * MPS_TO_MPH) : null,
-      motion: pres.moving ? motionOf(rows) : null,
+      motion: pres.moving ? appMotion(latest.activity) ?? motionOf(rows) : null,
       moving: pres.moving,
       since: pres.since ? pres.since.toISOString() : null,
       stale: now - latest.at.getTime() > STALE_MS,

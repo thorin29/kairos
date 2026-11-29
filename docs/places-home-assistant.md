@@ -5,6 +5,12 @@ and before v0.766) shows where everyone is, using the locations the Home Assista
 app already reports. Home Assistant posts each update to Kairos; Kairos keeps the
 history and shows it. Kairos never gets a Home Assistant login.
 
+**Without Home Assistant (v0.819):** each phone can share its own location
+from the Kairos app instead (app 0.594+, Settings → Share my location). Put
+the person on Family map in Admin → Family map → People (no entity needed),
+place your zones in Admin → Family map → Zones (Home with your Wi-Fi name),
+and add the Google map keys below. The Home Assistant steps can be skipped.
+
 Everything below uses placeholder names (`kairos.example.com`,
 `person.alex`, `device_tracker.phone_a`, `192.168.1.10`). Use your own.
 
