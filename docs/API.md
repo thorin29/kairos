@@ -1983,6 +1983,7 @@ map. Web sign-in is for parents, so the device hands itself over:
   (put it back / take an added stop away) or `{ op: "add", personId, from, to, lat, lng, name?, address? }`
   (a stop on the trip between from and to, at the time it passed nearest the spot). A day's
   `items[]` stops carry `editId` when added; `removed[]` lists removed stops `{ editId, start, end, place }`.
+  v0.818.4: a stop may carry `trail` ([lat,lng][]): where they moved while there.
   v0.818: a tracked workout's leg carries `trackId` and `fix` ({ start: { fromISO, addMin, addM } | null,
   end: { toISO, cutMin, cutM } | null } | null); `{ op: "fix", trackId, start?, end? }` takes it — the
   walker as well as a parent.

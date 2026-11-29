@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-11 — Moves inside a stop (v0.818.4)
+
+- A stop is one marker, so a morning spread across a church campus showed
+  as "Church, 9:05–12:10" with nothing of the walking between buildings,
+  though phones reporting every minute had it. `loadDay` now gives a stop a
+  `trail` — its sharp points (50 m or better), at most 400 — when there are
+  five or more and they reach 40 m from it. Not at Home, not for added
+  stops. Selecting a stop that has one draws it faint (dotted, the person's
+  colour) and zooms to it, the day's trips faded; the row says "Tap to see
+  moves here". Phones that reported every 15 minutes have nothing to show.
+
 ## 2026-11 — Only Home stacks people at its centre (v0.818.3)
 
 - Settled in a Home Assistant zone, the live map drew a person at the zone's

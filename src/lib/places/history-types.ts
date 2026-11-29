@@ -17,6 +17,8 @@ export type DayStopItem = {
   lastSeen?: boolean;
   /** The Home Assistant zone it was in (v0.795), for the visit records. */
   zone?: string | null;
+  /** Where they moved while here (v0.818.4), when the phone showed it. */
+  trail?: [number, number][];
 };
 
 /** A recorded stop the family removed (v0.769), so it can be put back. */

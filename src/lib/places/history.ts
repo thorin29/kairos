@@ -13,6 +13,7 @@ import { shortAddress } from "@/lib/places/geo";
 import type { DayData, DayItem, DayRemovedStop } from "@/lib/places/history-types";
 import { withWorkouts, type TrackedWorkout } from "@/lib/places/workout-legs";
 import { trackFix, type TrackFix } from "@/lib/places/track-fix";
+import { metres } from "@/lib/places/geo";
 import { tripDaysFor } from "@/lib/workouts/backpacking-trips";
 
 /**
@@ -123,6 +124,7 @@ export async function loadDay(
         editId: added?.editId ?? null,
         zone,
         ...("lastSeen" in it && it.lastSeen ? { lastSeen: true } : {}),
+        ...(added || (zone ?? "").toLowerCase() === "home" ? {} : stopTrail(points, it.start, it.end, { lat: it.lat, lng: it.lng })),
       });
       continue;
     }
@@ -241,4 +243,20 @@ export async function loadDay(
       stops: stopNo,
     },
   };
+}
+
+/** Where someone moved while stopped (v0.818.4) — between buildings at
+ *  church, round a park — when the phone reported enough to show it: five
+ *  sharp points or more reaching 40 m from the stop. Home is left out (the
+ *  house isn't news); at most 400 points. */
+function stopTrail(
+  points: { at: Date; lat: number; lng: number; accuracyM: number | null }[],
+  from: Date,
+  to: Date,
+  at: { lat: number; lng: number },
+): { trail?: [number, number][] } {
+  const inside = points.filter((p) => p.at >= from && p.at <= to && (p.accuracyM == null || p.accuracyM <= 50));
+  if (inside.length < 5 || !inside.some((p) => metres(p, at) >= 40)) return {};
+  const step = Math.ceil(inside.length / 400);
+  return { trail: inside.filter((_, i) => i % step === 0).map((p) => [p.lat, p.lng]) };
 }

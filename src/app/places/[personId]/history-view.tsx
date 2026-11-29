@@ -341,9 +341,13 @@ export function HistoryView({
   // the day's other trips faded. Tapping it again shows the whole day.
   const focusStop = (s: DayStopItem) => setSelected((cur) => (cur === s.n ? null : s.n));
   const wasSelected = useRef<number | null>(null);
+  // Where they moved while at the selected stop (v0.818.4), drawn faint.
+  const trailLine = useRef<google.maps.Polyline | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
+    trailLine.current?.setMap(null);
+    trailLine.current = null;
     // Which drawn line belongs to which item: drawTrips draws, in order, every
     // trip with a path of two or more points.
     const lineItem = day.items.flatMap((it, i) => (it.kind !== "stop" && it.path.length >= 2 ? [i] : []));
@@ -366,6 +370,24 @@ export function HistoryView({
     }
     wasSelected.current = selected;
     const stop = day.items[at] as DayStopItem;
+    const trail = stop.trail ?? [];
+    if (trail.length >= 2) {
+      trailLine.current = new google.maps.Polyline({
+        map,
+        path: trail.map(([lat, lng]) => ({ lat, lng })),
+        strokeColor: person.color,
+        strokeOpacity: 0,
+        icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 0.6, strokeWeight: 2, scale: 2 }, offset: "0", repeat: "8px" }],
+        zIndex: 5,
+      });
+      // Show the stop's own moves, not the trip after it.
+      const tb = new google.maps.LatLngBounds();
+      for (const [lat, lng] of trail) tb.extend({ lat, lng });
+      tb.extend({ lat: stop.lat, lng: stop.lng });
+      lines.current.forEach((l) => fadeLine(l, true));
+      fitPoints(map, tb);
+      return;
+    }
     let end = at + 1;
     while (end < day.items.length && day.items[end].kind !== "stop") end++;
     const trip = new Set<number>();
@@ -386,7 +408,7 @@ export function HistoryView({
     const nextStop = day.items[end];
     if (nextStop && nextStop.kind === "stop") b.extend({ lat: nextStop.lat, lng: nextStop.lng });
     fitPoints(map, b);
-  }, [selected, ready, day]);
+  }, [selected, ready, day, person.color]);
 
   const prev = shiftDate(day.date, -1);
   const next = shiftDate(day.date, 1);
@@ -536,6 +558,7 @@ export function HistoryView({
                             ? `Last seen ${time(it.start)}`
                             : `${time(it.start)} – ${idx === day.items.length - 1 && day.date === today ? "now" : time(it.end)} · ${minutes(it.start, it.end)}`}
                       </span>
+                      {it.trail && !isSel && <span className="block text-xs text-muted">Tap to see moves here</span>}
                     </span>
                   </button>
                   {isSel && canEdit && (
