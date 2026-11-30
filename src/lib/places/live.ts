@@ -67,25 +67,40 @@ export async function placeFor(
  * phone checked in within 35 minutes, so where they are is already known and
  * the phone itself says when they leave. Never holds up the map.
  */
-async function wakeSharers(): Promise<void> {
+let lastWake = 0;
+const WAKE_EVERY_MS = 30_000;
+
+async function wakeSharers(userIds: string[]): Promise<void> {
+  // v0.825.1: at most every 30 s (pingLive holds each phone to 90 s anyway),
+  // and one indexed lookup per person. It used to scan every location point
+  // of the last day on each map refresh, which slowed the whole site.
+  const now = Date.now();
+  if (now - lastWake < WAKE_EVERY_MS || userIds.length === 0) return;
+  lastWake = now;
+  const since = new Date(now - 86_400_000);
   const [rows, zones] = await Promise.all([
-    prisma.locationPoint.findMany({
-      where: { source: "app", at: { gte: new Date(Date.now() - 86_400_000) } },
-      orderBy: { at: "desc" },
-      distinct: ["userId"],
-      select: { userId: true, zone: true, at: true },
-    }) as Promise<{ userId: string; zone: string | null; at: Date }[]>,
+    Promise.all(
+      userIds.map(
+        (userId) =>
+          prisma.locationPoint.findFirst({
+            where: { userId, source: "app", at: { gte: since } },
+            orderBy: { at: "desc" },
+            select: { userId: true, zone: true, at: true },
+          }) as Promise<{ userId: string; zone: string | null; at: Date } | null>,
+      ),
+    ),
     fenceZones(),
   ]);
   const quiet = new Set(zones.filter((z) => !z.trackInside).map((z) => z.name));
-  const now = Date.now();
-  const wake = rows.filter((r) => !(r.zone && quiet.has(r.zone) && now - r.at.getTime() < 35 * 60_000)).map((r) => r.userId);
+  const wake = rows
+    .filter((r): r is { userId: string; zone: string | null; at: Date } => r != null)
+    .filter((r) => !(r.zone && quiet.has(r.zone) && now - r.at.getTime() < 35 * 60_000))
+    .map((r) => r.userId);
   const { pingLive } = await import("@/lib/push");
   await pingLive(wake);
 }
 
 export async function loadLive(): Promise<LiveData> {
-  void wakeSharers().catch(() => undefined);
   const tracked = (await prisma.placesPerson.findMany({
     select: {
       user: {
@@ -117,6 +132,7 @@ export async function loadLive(): Promise<LiveData> {
     .map((t) => t.user)
     .filter((u) => u.isActive)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+  void wakeSharers(users.map((u) => u.id)).catch(() => undefined);
 
   const now = Date.now();
   const centers = await zoneCenters();

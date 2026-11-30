@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-11 — Waking phones without a table scan (v0.825.1)
+
+- `wakeSharers` (v0.821) ran on every `loadLive` and asked for every app
+  point of the last day across everyone (`distinct` on userId, which Prisma
+  does in memory). `LocationPoint` is only indexed by (userId, at), so each
+  map refresh scanned the table. Now: once per 30 s at most, one indexed
+  `findFirst` per tracked person.
+
 ## 2026-11 — SOS (v0.825)
 
 - `SosEvent` (migration 187): one open per person; `until` an hour on, null
