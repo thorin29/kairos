@@ -693,7 +693,7 @@ export function HistoryView({
           >
             <h2 className="text-base font-semibold">Remove {stopName(removing)}?</h2>
             <p className="mt-2 text-sm text-muted">
-              This deletes the stop but keeps the route. You can put it back from Removed at the bottom of the day.
+              This deletes the stop but keeps the route. You can put it back from Removed at the bottom of the day for a week.
             </p>
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" onClick={() => setRemoving(null)} className={small}>

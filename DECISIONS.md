@@ -1,5 +1,18 @@
 # Decisions
 
+## 2026-11 — Sharing-off alerts; removed stops age out (v0.824)
+
+- `POST /api/v1/places/app-sharing` (app 0.600): Share my location switched
+  off, or the app found its location permission (or "all the time") gone.
+  For a child, `sharingChanged` tells every parent at once (safety state
+  kind "sharing", once until it's switched back on). Not behind a setting:
+  it's the alert the "no update after N hours" setting was standing in for.
+- The "no update" alert says "may have died" when the last report had 5% or
+  less battery.
+- History's Removed list only shows stops removed in the last 7 days
+  (`REMOVED_SHOWN_MS`, by the edit's createdAt); older removals stay applied
+  but can no longer be put back.
+
 ## 2026-11 — Family map pages locked in the app (v0.823.1)
 
 - The embed pages (live map, a person's day, search) are fixed frames where

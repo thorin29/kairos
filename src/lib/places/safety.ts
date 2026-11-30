@@ -20,6 +20,8 @@ import { MPS_TO_MPH } from "@/lib/places/day";
 const MOVING_MPS = 3;
 const DRIVE_GAP_MS = 10 * 60_000;
 const BATTERY_RESET = 5;
+/** Quiet after reporting this little battery: the phone probably died. */
+const DIED_AT = 5;
 
 type Parent = { id: string; speed: Record<string, number>; noUpdateHours: number | null; lowBattery: number | null };
 
@@ -125,20 +127,48 @@ export async function checkStale(): Promise<void> {
     const last = (await prisma.locationPoint.findFirst({
       where: { userId: k.userId },
       orderBy: { at: "desc" },
-      select: { at: true },
-    })) as { at: Date } | null;
+      select: { at: true, battery: true },
+    })) as { at: Date; battery: number | null } | null;
     if (!last) continue;
     const quietH = (Date.now() - last.at.getTime()) / 3_600_000;
     for (const p of list) {
       if (quietH < (p.noUpdateHours ?? Infinity) || (await isActive(k.userId, p.id, "stale"))) continue;
       await setState(k.userId, p.id, "stale", true);
       const name = k.user.displayName || k.user.name;
+      // v0.824: nearly flat when it went quiet — say so.
+      const died = last.battery != null && last.battery <= DIED_AT;
       await notify([p.id], {
         kind: "safety",
-        title: `No update from ${name}'s phone`,
-        body: `Last one at ${clock(last.at)}`,
+        title: died ? `${name}'s phone may have died` : `No update from ${name}'s phone`,
+        body: died ? `It was at ${last.battery}% at ${clock(last.at)}` : `Last one at ${clock(last.at)}`,
         link: "/places",
       });
     }
+  }
+}
+
+/**
+ * Share my location was switched off, or its location permission removed,
+ * on a phone (v0.824, from app 0.600). A child's: every parent is told at
+ * once, not hours later. Switched back on: the next time it stops, they're
+ * told again.
+ */
+export async function sharingChanged(userId: string, on: boolean, reason: "off" | "permission"): Promise<void> {
+  const who = await childName(userId);
+  if (!who?.child) return;
+  const list = (await parents()).filter((p) => p.id !== userId);
+  if (on) {
+    await prisma.safetyAlertState.updateMany({ where: { aboutUserId: userId, kind: "sharing", active: true }, data: { active: false } });
+    return;
+  }
+  for (const p of list) {
+    if (await isActive(userId, p.id, "sharing")) continue;
+    await setState(userId, p.id, "sharing", true);
+    await notify([p.id], {
+      kind: "safety",
+      title: reason === "permission" ? `Location was turned off for Kairos on ${who.name}'s phone` : `${who.name} turned off location sharing`,
+      body: clock(new Date()),
+      link: "/places",
+    });
   }
 }

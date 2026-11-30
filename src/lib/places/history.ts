@@ -28,6 +28,8 @@ const MAX_POINTS = 6_000;
 const CAMP_MS = 2 * 60 * 60_000;
 /** A drive this recent may still be going; it's drawn raw until it settles. */
 const SETTLE_MS = 60_000;
+/** How long a removed stop can be put back (v0.824). */
+export const REMOVED_SHOWN_MS = 7 * 86_400_000;
 const SELECT = { at: true, lat: true, lng: true, accuracyM: true, speed: true, zone: true, courseDeg: true, source: true, activity: true } as const;
 
 /** Saved addresses and the family's named spots (everyone's and this
@@ -76,8 +78,18 @@ export async function loadDay(
   const editRows = (await prisma.placesStopEdit.findMany({
     where: { userId, at: { gte: start, lt: end } },
     orderBy: { at: "asc" },
-    select: { id: true, kind: true, at: true, lat: true, lng: true, name: true, address: true },
-  })) as { id: string; kind: string; at: Date; lat: number | null; lng: number | null; name: string | null; address: string | null }[];
+    select: { id: true, kind: true, at: true, lat: true, lng: true, name: true, address: true, createdAt: true },
+  })) as {
+    id: string;
+    kind: string;
+    at: Date;
+    lat: number | null;
+    lng: number | null;
+    name: string | null;
+    address: string | null;
+    createdAt: Date;
+  }[];
+  const editedAt = new Map(editRows.map((e) => [e.id, e.createdAt.getTime()]));
   const edits: StopEdit[] = editRows.flatMap((e): StopEdit[] =>
     e.kind === "remove"
       ? [{ id: e.id, kind: "remove", at: e.at }]
@@ -221,7 +233,10 @@ export async function loadDay(
   for (const it of shown) if (it.kind === "stop") it.n = ++stopNo;
 
   const removed: DayRemovedStop[] = [];
+  // v0.824: "Put back" is offered for a week after a stop was removed; after
+  // that it's simply gone from the day.
   for (const r of edited.removed) {
+    if (Date.now() - (editedAt.get(r.editId) ?? 0) > REMOVED_SHOWN_MS) continue;
     removed.push({
       editId: r.editId,
       start: r.start.toISOString(),

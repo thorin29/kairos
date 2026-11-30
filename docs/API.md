@@ -1527,6 +1527,8 @@ POST /api/v1/places/phone-points     { "points":[{ "t" (ms),"lat","lng","acc"?,"
 GET  /api/v1/workouts/elevation?sessionId= → { "elevation": { "source":"baro"|"map","gainFt","lossFt","highFt","lowFt",
                                        "steepestPct","steepestAtMi","climbFtPerHr","distanceMi","profile":[[mi,ft],…] }|null }
                                        // v0.823, Recent workouts: a tracked outing or trip day; history entries carry "elevId"
+POST /api/v1/places/app-sharing      { "on": bool, "reason"?: "off"|"permission" } → { "ok": true }   // v0.824, Share my location switched
+                                       // off (or permission removed) on a child's phone: every parent is told at once
 GET  /api/v1/places/app-zones        → { "zones":[{ "name","lat","lng","radiusM","wifi","trackInside" }] }   // v0.820, device auth, on Family map;
                                        // the app rests its GPS in zones that aren't trackInside and wakes when it leaves
 POST /api/v1/places/app-points       { "points":[{ "t" (ms),"lat","lng","acc"?,"speed"? (m/s),"course"?,"alt"?,"bat"?,"steps"?,
