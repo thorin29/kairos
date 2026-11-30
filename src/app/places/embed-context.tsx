@@ -1,5 +1,6 @@
 "use client";
 
+import { sosAction } from "@/lib/actions/places";
 import { createContext, useContext, useEffect, type RefObject } from "react";
 import {
   addStopAction,
@@ -164,7 +165,33 @@ export async function changeStopNow(embed: boolean, c: StopChange): Promise<{ er
   return (await res.json()) as { error: string | null };
 }
 
-type Bridge = { mapBottom?: (px: number) => void; mapBand?: (top: number, bottom: number) => void };
+type Bridge = { mapBottom?: (px: number) => void; mapBand?: (top: number, bottom: number) => void; find?: (userId: string) => void };
+
+/** The app's finder (v0.825: compass arrow to someone's phone) — only in the app. */
+export function canFind(): boolean {
+  return typeof window !== "undefined" && typeof bridge()?.find === "function";
+}
+export function openFinder(userId: string): void {
+  bridge()?.find?.(userId);
+}
+
+export type SosChange =
+  | { op: "extend"; userId: string; mode: "hour" | "found" }
+  | { op: "found"; userId: string }
+  | { op: "alarm"; userId: string; effects: string[]; stop: boolean };
+
+/** The SOS card's buttons (parents; the server checks). */
+export async function sosNow(embed: boolean, c: SosChange): Promise<{ error: string | null }> {
+  if (!embed) return sosAction(c);
+  const res = await fetch("/api/v1/places/view/sos", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "x-kairos-embed": "1" },
+    body: JSON.stringify(c),
+  });
+  if (!res.ok) return { error: res.status === 403 ? "Only a parent can do that." : "Couldn't send. Try again." };
+  return { error: null };
+}
 const bridge = (): Bridge | undefined => (window as unknown as { KairosPlaces?: Bridge }).KairosPlaces;
 
 /** Tell the app which band of the screen is a map (top and bottom, CSS px); 0,0 = none. */

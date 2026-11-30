@@ -208,7 +208,9 @@ export async function loadLive(): Promise<LiveData> {
       look,
     });
   }
-  return { people, waiting, asOf: new Date(now).toISOString() };
+  // Open SOSes (v0.825): the red card at the top of the map.
+  const { activeSos } = await import("@/lib/places/sos");
+  return { people, waiting, asOf: new Date(now).toISOString(), sos: await activeSos() };
 }
 
 /** What the browser map needs from settings. Null = Places isn't set up. */

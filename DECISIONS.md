@@ -1,5 +1,25 @@
 # Decisions
 
+## 2026-11 — SOS (v0.825)
+
+- `SosEvent` (migration 187): one open per person; `until` an hour on, null
+  = until found; battery, floors and climb from the phone. Recipients:
+  parents and admins other than the sender, else everyone else. Alerts go
+  as push kind "sos" (app 0.601 plays them on an alarm channel that may ring
+  through Do Not Disturb). Silent: "Silent SOS from X — text, don't call".
+- Parents (or the sender for themselves) extend (+1 h from the later of now
+  and the current end, or until found), end (Found), or set off the alarm;
+  commands reach the phone as FCM data (`commandDevices`: k "sos" / "alarm").
+- At 5% battery or less during an SOS, one "battery almost gone" alert.
+- SOSes past `until` end on the next read; the phone stops by itself too.
+- Family map's live data carries `sos`; a red card above the map (only while
+  one is open) with Follow, Find (the app's native finder via the
+  `KairosPlaces.find` bridge), Sound alarm (choose effects), More time,
+  Found. `?sos=<user>` follows them.
+- Ultra-wideband: the app shows whether the phone has it; pinpointing isn't
+  built — none of the family's phones have the chip. Bluetooth close-range
+  finding is the next step.
+
 ## 2026-11 — Sharing-off alerts; removed stops age out (v0.824)
 
 - `POST /api/v1/places/app-sharing` (app 0.600): Share my location switched

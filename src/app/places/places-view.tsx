@@ -1,5 +1,6 @@
 "use client";
 
+import { SosCards } from "./sos-card";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -297,6 +298,11 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
   const [selected, setSelected] = useState<string | null>(null);
   const [follow, setFollow] = useState<string | null>(null);
   const following = follow != null;
+  // Opened from an SOS alert (?sos=<person>): follow them straight away.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("sos");
+    if (id) setFollow(id);
+  }, []);
   const followRef = useRef<string | null>(null);
   followRef.current = follow;
   /** When each person's marker last got a new spot, for gliding at their pace. */
@@ -817,6 +823,7 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
   return (
     <main className={embed ? "flex h-[100dvh] flex-col overflow-hidden px-3 py-3" : "mx-auto max-w-[96rem] px-4 py-6 sm:px-6"}>
       {!embed && <h1 className="mb-4 font-display text-3xl font-semibold tracking-tight">Family map</h1>}
+      <SosCards sos={data.sos ?? []} onFollow={(id) => setFollow(id)} />
 
       {/* In the app (v0.793) the page itself doesn't scroll: the map stays put
           and only the people list under it scrolls. */}

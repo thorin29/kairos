@@ -143,6 +143,7 @@ model User {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  sosEvents         SosEvent[]
 }
 
 // ---------------------------------------------------------------
@@ -2513,4 +2514,26 @@ model SafetyAlertState {
   at          DateTime @default(now())
 
   @@id([aboutUserId, recipientId, kind])
+}
+
+// SOS (v0.825): someone asked for help from the Kairos app. One open at a
+// time per person; their phone sends its exact location fast until it ends
+// (they tap I'm safe, or a parent taps Found). until null = until found.
+model SosEvent {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  silent    Boolean   @default(false)
+  startedAt DateTime  @default(now())
+  until     DateTime?
+  endedAt   DateTime?
+  endedById String?
+  /// Latest from the phone: battery %, and floors / metres up or down since
+  /// it started (the barometer).
+  battery   Int?
+  floors    Float?
+  climbM    Float?
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId, endedAt])
 }

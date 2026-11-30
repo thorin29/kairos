@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.824.0";
+export const APP_VERSION = "0.825.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -199,11 +199,19 @@ export const MIGRATIONS = [
   "184_app_location",
   "185_zone_track_inside",
   "186_baro_elevation",
+  "187_sos",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.825.0",
+    summary: [
+      "SOS (app 0.601): hold SOS in the Family map title bar or the Quick Settings tile; the family is alerted with battery and floors, and the phone sends its exact location fast.",
+      "Family map shows a red SOS card: Follow, Find (in the app), Sound alarm (siren, flashlight, screen flash, vibrate), More time, Found.",
+    ],
+  },
   {
     version: "0.824.0",
     summary: [

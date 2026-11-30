@@ -37,5 +37,24 @@ export type LivePerson = {
 /** People without any location yet still appear in the list (not the map). */
 export type WaitingPerson = { id: string; name: string; color: string; avatarPath: string | null; avatarPosition: string };
 
-export type LiveData = { people: LivePerson[]; waiting: WaitingPerson[]; asOf: string };
+/** An open SOS (v0.825), for the red card on Family map and the app's finder. */
+export type SosView = {
+  id: string;
+  userId: string;
+  name: string;
+  color: string | null;
+  silent: boolean;
+  startedAt: string;
+  /** null = until found. */
+  until: string | null;
+  battery: number | null;
+  floors: number | null;
+  climbFt: number | null;
+  lat: number | null;
+  lng: number | null;
+  accuracyM: number | null;
+  lastAt: string | null;
+};
+
+export type LiveData = { people: LivePerson[]; waiting: WaitingPerson[]; asOf: string; sos?: SosView[] };
 

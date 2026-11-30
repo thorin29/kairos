@@ -201,7 +201,21 @@ export async function pingLive(userIds: string[]): Promise<void> {
   await pingDevices(due, "live", "HIGH");
 }
 
-async function pingDevices(userIds: string[] | null, kind: "inbox" | "sync" | "live", priority: "HIGH" | "NORMAL"): Promise<void> {
+/**
+ * A command for someone's phones (v0.825, SOS): `{ k, ...data }`, high
+ * priority. "sos" (a = extend | end, until = ms or "" for until found) and
+ * "alarm" (fx = comma list of siren, strobe, flash, vibrate; or stop = "1").
+ */
+export async function commandDevices(userIds: string[], k: "sos" | "alarm", data: Record<string, string>): Promise<void> {
+  await pingDevices(userIds, k, "HIGH", data);
+}
+
+async function pingDevices(
+  userIds: string[] | null,
+  kind: "inbox" | "sync" | "live" | "sos" | "alarm",
+  priority: "HIGH" | "NORMAL",
+  extra: Record<string, string> = {},
+): Promise<void> {
   const [cfg, sa] = await Promise.all([firebaseClientConfig(), serviceAccount()]);
   if (!cfg || !sa) return;
   const devices = (await prisma.device.findMany({
@@ -217,7 +231,11 @@ async function pingDevices(userIds: string[] | null, kind: "inbox" | "sync" | "l
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: { token: d.pushToken, data: { k: kind }, android: { priority, ttl: kind === "live" ? "60s" : "3600s" } },
+          message: {
+            token: d.pushToken,
+            data: { k: kind, ...extra },
+            android: { priority, ttl: kind === "live" ? "60s" : kind === "alarm" ? "300s" : "3600s" },
+          },
         }),
         signal: AbortSignal.timeout(8_000),
         cache: "no-store",

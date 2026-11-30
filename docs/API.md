@@ -1527,6 +1527,15 @@ POST /api/v1/places/phone-points     { "points":[{ "t" (ms),"lat","lng","acc"?,"
 GET  /api/v1/workouts/elevation?sessionId= → { "elevation": { "source":"baro"|"map","gainFt","lossFt","highFt","lowFt",
                                        "steepestPct","steepestAtMi","climbFtPerHr","distanceMi","profile":[[mi,ft],…] }|null }
                                        // v0.823, Recent workouts: a tracked outing or trip day; history entries carry "elevId"
+GET  /api/v1/places/sos              → { "sos":[{ "id","userId","name","silent","startedAt","until"|null,"battery","floors","climbFt",
+                                       "lat","lng","accuracyM","lastAt" }] }   // v0.825, open SOSes with the newest position
+POST /api/v1/places/sos              { "action":"start","silent"?,"battery"?,"floors"?,"climbM"? } → { "id","until" }   // alerts the family
+                                     { "action":"update","battery"?,"floors"?,"climbM"? } | { "action":"safe" }
+                                     { "action":"extend","userId","mode":"hour"|"found" } → { "until" } | { "action":"found","userId" }   // parents
+POST /api/v1/places/alarm            { "userId","effects":["siren","strobe","flash","vibrate"],"stop"? } → { "ok" }   // v0.825, parents (or self)
+POST /api/v1/places/view/sos         the WebView SOS card: { "op":"extend"|"found"|"alarm", "userId", "mode"?, "effects"?, "stop"? }
+                                       // FCM to the SOS phone: { k:"sos", a:"extend", until:ms|"" } / { k:"sos", a:"end" };
+                                       // { k:"alarm", fx:"siren,strobe,…" } / { k:"alarm", stop:"1" }
 POST /api/v1/places/app-sharing      { "on": bool, "reason"?: "off"|"permission" } → { "ok": true }   // v0.824, Share my location switched
                                        // off (or permission removed) on a child's phone: every parent is told at once
 GET  /api/v1/places/app-zones        → { "zones":[{ "name","lat","lng","radiusM","wifi","trackInside" }] }   // v0.820, device auth, on Family map;

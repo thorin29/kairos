@@ -204,3 +204,19 @@ export async function deletePlacesZoneAction(name: string): Promise<{ error: str
   revalidatePath("/admin/places");
   return { error: null };
 }
+
+/** The SOS card on the web Family map (v0.825): keep searching, found, or the alarm. */
+export async function sosAction(
+  c: { op: "extend"; userId: string; mode: "hour" | "found" } | { op: "found"; userId: string } | { op: "alarm"; userId: string; effects: string[]; stop: boolean },
+): Promise<{ error: string | null }> {
+  const { currentUser } = await import("@/lib/user-session");
+  const me = await currentUser();
+  if (!me) return { error: "Sign in to do that." };
+  const { endSos, extendSos, maySteer, soundAlarm } = await import("@/lib/places/sos");
+  if (!(await maySteer(me.id, c.userId))) return { error: "Only a parent can do that." };
+  if (c.op === "extend") await extendSos(c.userId, c.mode);
+  else if (c.op === "found") await endSos(c.userId, me.id);
+  else await soundAlarm(c.userId, c.effects, c.stop);
+  revalidatePath("/places");
+  return { error: null };
+}
