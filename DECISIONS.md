@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-11 — Live only while watched (v0.821.1)
+
+- Pings repeat at most every 90 s per person (was 5 min) with a 60 s TTL,
+  and app 0.597 stays live 3 minutes per ping (was 10): an open, visible map
+  keeps phones live; closing it lets them rest within 3 minutes.
+- `wakeSharers` skips anyone whose newest app point is in a zone not tracked
+  inside and under 35 minutes old (the 30-minute check-in keeps that
+  fresh): their place is known and their phone reports leaving by itself.
+
 ## 2026-11 — Live while Family map is open (v0.821)
 
 - `loadLive` (every view and poll of the live map, web and app) fires

@@ -2042,8 +2042,9 @@ with `kind: "safety"`, task news with `kind: "task"`, and (v0.773) `approval`, `
 server sends every registered phone a data-only `{ "k": "sync" }` message (v0.772): refresh reminders
 and screens.
 When anyone loads the live Family map (web or app), the server sends `{ "k": "live" }` (v0.821, HIGH
-priority, 5-minute TTL) to people sharing from the Kairos app, at most once per person every 5 minutes; the
-app goes live for 10 minutes (Share my location sends every 10 s).
+priority, 60 s TTL) to people sharing from the Kairos app, at most once per person every 90 s (v0.821.1),
+skipping anyone whose newest point is in a zone not tracked inside from the last 35 minutes; each ping keeps
+the app live for 3 minutes (Share my location sends every 10 s).
 
 ### Push — config, token, inbox — **built (v0.759)**
 

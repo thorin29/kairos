@@ -186,12 +186,13 @@ export function syncSoon(): void {
 
 /**
  * Someone has Family map open (v0.821): tell the phones that share from the
- * Kairos app to go live for 10 minutes (`{k: "live"}`), so the map shows
- * where they are now rather than minutes ago. At most once per person every
- * 5 minutes; the phone keeps itself live while pings keep coming.
+ * Kairos app to go live (`{k: "live"}`), so the map shows where they are now
+ * rather than minutes ago. v0.821.1: the phone stays live 3 minutes per
+ * ping and pings repeat at most every 90 seconds while the map stays open,
+ * so closing the map lets phones rest again within 3 minutes.
  */
 const livePinged = new Map<string, number>();
-export const LIVE_PING_MS = 5 * 60_000;
+export const LIVE_PING_MS = 90_000;
 export async function pingLive(userIds: string[]): Promise<void> {
   const now = Date.now();
   const due = userIds.filter((id) => now - (livePinged.get(id) ?? 0) >= LIVE_PING_MS);
@@ -216,7 +217,7 @@ async function pingDevices(userIds: string[] | null, kind: "inbox" | "sync" | "l
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: { token: d.pushToken, data: { k: kind }, android: { priority, ttl: kind === "live" ? "300s" : "3600s" } },
+          message: { token: d.pushToken, data: { k: kind }, android: { priority, ttl: kind === "live" ? "60s" : "3600s" } },
         }),
         signal: AbortSignal.timeout(8_000),
         cache: "no-store",

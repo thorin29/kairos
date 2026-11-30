@@ -8,7 +8,7 @@ import { PLACES_MAP_ID, PLACES_MAP_KEY } from "@/lib/places/config";
 import { motionOf, presenceOf, STALE_MS, type TimedPt } from "@/lib/places/geo";
 import { resolvePlace, type PlaceLabel } from "@/lib/places/resolve";
 import { MPS_TO_MPH } from "@/lib/places/day";
-import { APP_SOURCE_MS, zoneCenters } from "@/lib/places/zones";
+import { APP_SOURCE_MS, fenceZones, zoneCenters } from "@/lib/places/zones";
 
 type Row = TimedPt & { battery: number | null; zone: string | null; source: string | null; activity: string | null };
 
@@ -60,16 +60,28 @@ export async function placeFor(
   return label;
 }
 
-/** Phones that share from the Kairos app (an app point in the last day): go
- *  live while the map is open (v0.821). Never holds up the map. */
+/**
+ * Phones that share from the Kairos app (an app point in the last day): go
+ * live while the map is open (v0.821). Not someone resting in a quiet zone
+ * (v0.821.1): their newest point is in a zone not tracked inside and their
+ * phone checked in within 35 minutes, so where they are is already known and
+ * the phone itself says when they leave. Never holds up the map.
+ */
 async function wakeSharers(): Promise<void> {
-  const rows = (await prisma.locationPoint.findMany({
-    where: { source: "app", at: { gte: new Date(Date.now() - 86_400_000) } },
-    distinct: ["userId"],
-    select: { userId: true },
-  })) as { userId: string }[];
+  const [rows, zones] = await Promise.all([
+    prisma.locationPoint.findMany({
+      where: { source: "app", at: { gte: new Date(Date.now() - 86_400_000) } },
+      orderBy: { at: "desc" },
+      distinct: ["userId"],
+      select: { userId: true, zone: true, at: true },
+    }) as Promise<{ userId: string; zone: string | null; at: Date }[]>,
+    fenceZones(),
+  ]);
+  const quiet = new Set(zones.filter((z) => !z.trackInside).map((z) => z.name));
+  const now = Date.now();
+  const wake = rows.filter((r) => !(r.zone && quiet.has(r.zone) && now - r.at.getTime() < 35 * 60_000)).map((r) => r.userId);
   const { pingLive } = await import("@/lib/push");
-  await pingLive(rows.map((r) => r.userId));
+  await pingLive(wake);
 }
 
 export async function loadLive(): Promise<LiveData> {
