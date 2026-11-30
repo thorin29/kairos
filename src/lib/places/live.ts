@@ -10,7 +10,12 @@ import { resolvePlace, type PlaceLabel } from "@/lib/places/resolve";
 import { MPS_TO_MPH } from "@/lib/places/day";
 import { APP_SOURCE_MS, fenceZones, zoneCenters } from "@/lib/places/zones";
 
-type Row = TimedPt & { battery: number | null; zone: string | null; source: string | null; activity: string | null };
+type Row = TimedPt & {
+  battery: number | null;
+  zone: string | null;
+  source: string | null;
+  activity: string | null;
+};
 
 /** The live card's icon from the app's own read (v0.819). */
 function appMotion(activity: string | null): LivePerson["motion"] {
@@ -86,7 +91,11 @@ async function wakeSharers(userIds: string[]): Promise<void> {
             where: { userId, source: "app", at: { gte: since } },
             orderBy: { at: "desc" },
             select: { userId: true, zone: true, at: true },
-          }) as Promise<{ userId: string; zone: string | null; at: Date } | null>,
+          }) as Promise<{
+            userId: string;
+            zone: string | null;
+            at: Date;
+          } | null>,
       ),
     ),
     fenceZones(),
@@ -135,12 +144,10 @@ export async function loadLive(): Promise<LiveData> {
   void wakeSharers(users.map((u) => u.id)).catch(() => undefined);
 
   const now = Date.now();
-  const centers = await zoneCenters();
-  const onTrip = await onTripToday(users.map((u) => u.id));
-  const people: LivePerson[] = [];
-  const waiting: WaitingPerson[] = [];
-
-  for (const u of users) {
+  const [centers, onTrip] = await Promise.all([zoneCenters(), onTripToday(users.map((u) => u.id))]);
+  // Everyone at once (v0.826.1): a refresh takes as long as the slowest
+  // person, not all of them added up. Order is kept.
+  const one = async (u: (typeof users)[number]): Promise<{ person: LivePerson } | { waiting: WaitingPerson }> => {
     const base = {
       id: u.id,
       name: u.displayName || u.name,
@@ -152,7 +159,17 @@ export async function loadLive(): Promise<LiveData> {
       where: { userId: u.id, at: { gte: new Date(now - RECENT_MS) } },
       orderBy: { at: "desc" },
       take: RECENT_POINTS,
-      select: { at: true, lat: true, lng: true, accuracyM: true, speed: true, battery: true, zone: true, source: true, activity: true },
+      select: {
+        at: true,
+        lat: true,
+        lng: true,
+        accuracyM: true,
+        speed: true,
+        battery: true,
+        zone: true,
+        source: true,
+        activity: true,
+      },
     })) as Row[];
     if (rows.length === 0) {
       // Quiet for a day: the newest point ever is still where they are.
@@ -160,7 +177,17 @@ export async function loadLive(): Promise<LiveData> {
         where: { userId: u.id },
         orderBy: { at: "desc" },
         take: 1,
-        select: { at: true, lat: true, lng: true, accuracyM: true, speed: true, battery: true, zone: true, source: true, activity: true },
+        select: {
+          at: true,
+          lat: true,
+          lng: true,
+          accuracyM: true,
+          speed: true,
+          battery: true,
+          zone: true,
+          source: true,
+          activity: true,
+        },
       })) as Row[];
     }
     // The Kairos app is sending (v0.819): its points only, so Home
@@ -169,10 +196,7 @@ export async function loadLive(): Promise<LiveData> {
       rows = rows.filter((r) => r.source === "app");
     }
     const pres = presenceOf(rows);
-    if (!pres) {
-      waiting.push(base);
-      continue;
-    }
+    if (!pres) return { waiting: base };
     const latest = rows[0];
     // A phone that went quiet while moving (a slow-updating phone, a dead
     // battery) isn't still going 51 mph: after 10 minutes it's "last seen"
@@ -207,30 +231,42 @@ export async function loadLive(): Promise<LiveData> {
     const place = pres.moving ? null : await placeFor(lat, lng, latest.accuracyM, u.id, latest.zone);
     const inZone = !pres.moving && latest.zone ? latest.zone : null;
     const look = inZone ? { ...(await zoneLook(inZone)), zone: inZone } : { color: AWAY_COLOR, icon: null, zone: null };
-    people.push({
-      ...base,
-      lat,
-      lng,
-      accuracyM: latest.accuracyM,
-      at: latest.at.toISOString(),
-      battery: latest.battery,
-      mph: pres.moving && latest.speed != null ? Math.round(latest.speed * MPS_TO_MPH) : null,
-      motion: pres.moving ? appMotion(latest.activity) ?? motionOf(rows) : null,
-      moving: pres.moving,
-      since: pres.since ? pres.since.toISOString() : null,
-      stale: now - latest.at.getTime() > STALE_MS,
-      place,
-      ...(onTrip.has(u.id) ? { backpacking: true } : {}),
-      look,
-    });
+    return {
+      person: {
+        ...base,
+        lat,
+        lng,
+        accuracyM: latest.accuracyM,
+        at: latest.at.toISOString(),
+        battery: latest.battery,
+        mph: pres.moving && latest.speed != null ? Math.round(latest.speed * MPS_TO_MPH) : null,
+        motion: pres.moving ? (appMotion(latest.activity) ?? motionOf(rows)) : null,
+        moving: pres.moving,
+        since: pres.since ? pres.since.toISOString() : null,
+        stale: now - latest.at.getTime() > STALE_MS,
+        place,
+        ...(onTrip.has(u.id) ? { backpacking: true } : {}),
+        look,
+      },
+    };
+  };
+  const { activeSos } = await import("@/lib/places/sos");
+  const [results, sos] = await Promise.all([Promise.all(users.map(one)), activeSos()]);
+  const people: LivePerson[] = [];
+  const waiting: WaitingPerson[] = [];
+  for (const r of results) {
+    if ("person" in r) people.push(r.person);
+    else waiting.push(r.waiting);
   }
   // Open SOSes (v0.825): the red card at the top of the map.
-  const { activeSos } = await import("@/lib/places/sos");
-  return { people, waiting, asOf: new Date(now).toISOString(), sos: await activeSos() };
+  return { people, waiting, asOf: new Date(now).toISOString(), sos };
 }
 
 /** What the browser map needs from settings. Null = Places isn't set up. */
-export async function mapConfig(): Promise<{ mapKey: string; mapId: string } | null> {
+export async function mapConfig(): Promise<{
+  mapKey: string;
+  mapId: string;
+} | null> {
   const [mapKey, mapId] = await Promise.all([getSetting(PLACES_MAP_KEY), getSetting(PLACES_MAP_ID)]);
   return mapKey && mapId ? { mapKey, mapId } : null;
 }

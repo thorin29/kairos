@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-11 — Family map refresh in parallel (v0.826.1)
+
+- `loadLive` built each person one after another (2–3 queries and a place
+  name each). Now `Promise.all` over people, with zone centres, trips and
+  open SOSes alongside; order is kept. App 0.602 keeps the Family map page
+  loaded between visits and pauses it while hidden, so the page's own
+  visibility check stops its refreshes (and the phone wakes) when nobody's
+  looking.
+
 ## 2026-11 — Is their location coming in? (v0.826)
 
 - People tab, per person: newest point from the app (`source = "app"`) and
