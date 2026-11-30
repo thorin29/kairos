@@ -110,9 +110,9 @@ Kept here so they don't come back as open items.
 
 ## Versions
 
-- Web 0.822.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
-  185_zone_track_inside, all registered in `MIGRATIONS`.
-- App 0.597.0 (versionCode 679, CLIENT_BUILD 679).
+- Web 0.823.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
+  186_baro_elevation, all registered in `MIGRATIONS`.
+- App 0.598.0 (versionCode 680, CLIENT_BUILD 680).
 - ice-time 0.1.3.
 - Game-time collector 5.0.0.
 

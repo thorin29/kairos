@@ -118,6 +118,8 @@ export type HistoryEntry = {
   label: string;
   result: string;
   isRest: boolean;
+  /** Opens the elevation profile (v0.823). */
+  elevId: string | null;
 };
 
 export type PlanExercise = {
@@ -706,6 +708,14 @@ export async function loadWorkoutsBoard(todayISO: string): Promise<WorkoutsBoard
     // One entry per day, named by what was trained and the program it was
     // part of (v0.627); a game by its kind.
     const games = await sportLabels(recent.map((s) => s.sourceEventId ?? null));
+    const tripDays = new Set(
+      (
+        (await prisma.backpackDay.findMany({
+          where: { sessionId: { in: recent.map((s) => s.id) } },
+          select: { sessionId: true },
+        })) as { sessionId: string | null }[]
+      ).flatMap((r) => (r.sessionId ? [r.sessionId] : [])),
+    );
     const history: HistoryEntry[] = groupHistory(
       recent.map((s) => ({
         id: s.id,
@@ -715,10 +725,11 @@ export async function loadWorkoutsBoard(todayISO: string): Promise<WorkoutsBoard
         isRest: s.isRest,
         category: (s.category as string | null) ?? null,
         own: !!(s as { track?: unknown }).track,
+        elev: !!(s as { track?: unknown }).track || tripDays.has(s.id),
       })),
       await loadProgramSpans(person.id),
       30,
-    ).map((d) => ({ id: d.id, ids: d.ids, dateISO: d.date, label: d.label, result: d.result, isRest: d.isRest }));
+    ).map((d) => ({ id: d.id, ids: d.ids, dateISO: d.date, label: d.label, result: d.result, isRest: d.isRest, elevId: d.elevId ?? null }));
 
     // Reminders
     const reminders: Reminder[] = [];

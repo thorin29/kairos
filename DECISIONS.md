@@ -1,5 +1,25 @@
 # Decisions
 
+## 2026-11 — Elevation from the barometer (v0.823)
+
+- App 0.598 reads the barometer on Track and backpacking trips and sends
+  each point's height (track path 4th number; trip phone-points `baro`,
+  stored as `LocationPoint.baroM`). The phone holds height still whenever it
+  isn't moving, so weather changes during stops and overnight at camp don't
+  read as climbing.
+- The server checks it against the map's terrain (`terrainAt`, one Elevation
+  call, ≤512 points): least-squares fit of terrain − barometer = offset +
+  drift·hours (offset only under 10 minutes). Kept, corrected, when the fit
+  is within 25 m RMS; otherwise the terrain is used. No key or quota: the
+  barometer as sent. Trip days are fitted one day at a time.
+- `WorkoutTrack.path` keeps the corrected height per point; `elevSource`
+  ("baro"/"map") on WorkoutTrack and BackpackDay. Phones without a barometer
+  get terrain heights per point (filled between samples) as before.
+- History: entries carry `elevId` (tracked outing or trip day) and open a
+  profile (`elevationForSession`): climb/descent (3 m steps), high/low,
+  steepest over ≥100 m, climbing pace. Trip day profiles use the barometer
+  readings as sent (no Google call on view).
+
 ## 2026-11 — Follow zooms in and glides (v0.822)
 
 - Pressing Follow pans to the person and zooms to at least 17 (streets and

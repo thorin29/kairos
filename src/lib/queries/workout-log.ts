@@ -973,6 +973,8 @@ export type WorkoutHistoryEntry = {
   label: string;
   result: string;
   isRest: boolean;
+  /** Opens the elevation profile (v0.823). */
+  elevId?: string | null;
 };
 export type WorkoutProgress = {
   series: ProgressSeries[];
@@ -1342,6 +1344,7 @@ export async function loadWorkoutProgress(
   // row type is unavailable, and the annotation on `history` lands too late to
   // help. This way the array being sorted is the typed one.
   const games = await sportLabels(recent.map((s: (typeof recent)[number]) => (s as { sourceEventId?: string | null }).sourceEventId ?? null));
+  const tripDays = await tripDaySessions(recent.map((s: (typeof recent)[number]) => s.id));
   const sessions: HistorySession[] = recent.map((s: (typeof recent)[number]) => {
     const x = s as unknown as { category?: string | null; sourceEventId?: string | null; track?: { activity: string } | null };
     return {
@@ -1353,6 +1356,7 @@ export async function loadWorkoutProgress(
       isRest: s.isRest,
       category: x.category ?? null,
       own: !!x.track,
+      elev: !!x.track || tripDays.has(s.id),
     };
   });
   // One entry per day, newest first by the date shown, named by what was
@@ -3380,4 +3384,13 @@ async function asProjectedRotation<P extends { id: string; name: string; core?: 
 export async function pausedLine(userId: string, dateISO: string): Promise<string | null> {
   const p = await pauseOn(userId, dateISO);
   return p ? pauseText(p) : null;
+}
+
+/** Of these sessions, the ones logged for a backpacking trip day (v0.823). */
+export async function tripDaySessions(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = (await prisma.backpackDay.findMany({ where: { sessionId: { in: ids } }, select: { sessionId: true } })) as {
+    sessionId: string | null;
+  }[];
+  return new Set(rows.flatMap((r) => (r.sessionId ? [r.sessionId] : [])));
 }

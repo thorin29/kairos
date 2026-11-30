@@ -1,5 +1,6 @@
 "use client";
 
+import { ElevationPanel } from "./elevation-panel";
 import { RestSquare } from "./rest-square";
 import { CHIP, PRIMARY_BTN, SECONDARY_BTN, SECONDARY_LG, SECTION_CARD, SECTION_LABEL } from "./buttons";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -128,6 +129,8 @@ export function WorkoutsGrid({
   // grows outward from roughly where it sat rather than always from centre.
   const [origin, setOrigin] = useState("center top");
   const [editingHistory, setEditingHistory] = useState(false);
+  /** The Recent entry whose elevation is open (v0.823). */
+  const [elevOpen, setElevOpen] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
@@ -610,8 +613,8 @@ export function WorkoutsGrid({
                   ) : (
                     <ul className="space-y-1.5">
                       {open.history.map((h) => (
-                        <li
-                          key={h.id}
+                        <li key={h.id} className="space-y-1.5">
+                        <div
                           className="flex items-center gap-2 rounded-xl border border-hairline bg-ground/40 px-3 py-2"
                         >
                           {/* Weekday over the date, both hard left. Matching
@@ -625,7 +628,15 @@ export function WorkoutsGrid({
                               {fmtHistoryDate(h.dateISO)}
                             </span>
                           </span>
-                          <div className="min-w-0 flex-1">
+                          {/* A tracked outing or trip day opens its
+                              elevation (v0.823). */}
+                          <button
+                            type="button"
+                            disabled={!h.elevId || editingHistory}
+                            onClick={() => setElevOpen(elevOpen === h.elevId ? null : (h.elevId ?? null))}
+                            aria-expanded={h.elevId ? elevOpen === h.elevId : undefined}
+                            className="min-w-0 flex-1 text-left disabled:cursor-default"
+                          >
                             <p className="truncate text-sm font-semibold">
                               {h.label}
                             </p>
@@ -634,7 +645,12 @@ export function WorkoutsGrid({
                                 {h.result}
                               </p>
                             )}
-                          </div>
+                          </button>
+                          {h.elevId && !editingHistory && (
+                            <span className="shrink-0 text-xs text-muted" aria-hidden>
+                              {elevOpen === h.elevId ? "▴" : "▾"}
+                            </span>
+                          )}
                           {editingHistory &&
                             (confirmDeleteId === h.id ? (
                               <div className="flex shrink-0 items-center gap-1">
@@ -669,6 +685,8 @@ export function WorkoutsGrid({
                                 <TrashIcon className="h-4 w-4" />
                               </button>
                             ))}
+                        </div>
+                        {h.elevId && elevOpen === h.elevId && !editingHistory && <ElevationPanel sessionId={h.elevId} />}
                         </li>
                       ))}
                     </ul>

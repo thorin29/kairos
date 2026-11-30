@@ -19,6 +19,8 @@ export type HistorySession = {
   category: string | null;
   /** A walk, run, ruck or hike tracked in the app (v0.813): an entry of its own. */
   own?: boolean;
+  /** Has an elevation profile to open (v0.823): a tracked outing or a trip day. */
+  elev?: boolean;
 };
 
 /** A program and the days it ran: from startedOn up to (not including) endedOn. */
@@ -33,6 +35,8 @@ export type HistoryDay = {
   label: string;
   result: string;
   isRest: boolean;
+  /** The session whose elevation profile opens from this entry (v0.823). */
+  elevId?: string | null;
 };
 
 type Kind = "MAIN" | "CONDITIONING" | "CARDIO" | "WARMUP";
@@ -98,7 +102,7 @@ export function groupHistory(
   for (const raw of sessions) {
     const s = asRotation(raw);
     if (s.own && !s.isRest) {
-      out.push({ id: s.id, ids: [s.id], date: s.date, label: s.label, result: s.result, isRest: false });
+      out.push({ id: s.id, ids: [s.id], date: s.date, label: s.label, result: s.result, isRest: false, elevId: s.elev ? s.id : null });
       continue;
     }
     const list = byDate.get(s.date) ?? [];
@@ -126,6 +130,7 @@ export function groupHistory(
         .filter(Boolean)
         .join(" · "),
       isRest: false,
+      elevId: list.find((s) => s.elev)?.id ?? null,
     });
   }
   out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));

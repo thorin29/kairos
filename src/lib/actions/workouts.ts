@@ -2097,3 +2097,10 @@ export async function saveUsualWorkoutTimes(userId: string, times: (number | nul
   await requireCanActFor(userId);
   return setUsualWorkoutTimes(userId, times);
 }
+
+/** A tracked outing's or trip day's elevation profile, for Recent workouts (v0.823). */
+export async function elevationProfileAction(sessionId: string): Promise<import("@/lib/workouts/elevation-profile").ElevationView | null> {
+  await requireInteractive();
+  const { elevationForSession } = await import("@/lib/workouts/elevation-profile");
+  return elevationForSession(sessionId);
+}

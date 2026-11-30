@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.822.0";
+export const APP_VERSION = "0.823.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -198,11 +198,19 @@ export const MIGRATIONS = [
   "183_place_visits",
   "184_app_location",
   "185_zone_track_inside",
+  "186_baro_elevation",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.823.0",
+    summary: [
+      "Walks, runs, rucks, hikes and backpacking trips: climb and descent from the phone's barometer (app 0.598), checked against the map's terrain.",
+      "Recent workouts: tap a tracked outing or trip day to see its elevation profile, high and low points, steepest stretch and climbing pace.",
+    ],
+  },
   {
     version: "0.822.0",
     summary: [

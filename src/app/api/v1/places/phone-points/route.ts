@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   const points = parsePhonePoints(await req.json().catch(() => null), Date.now());
   let stored = 0;
   for (const p of points) {
-    const values = { lat: p.lat, lng: p.lng, accuracyM: p.accuracyM, speed: p.speed, altitudeM: p.altitudeM, source: "phone" };
+    const values = { lat: p.lat, lng: p.lng, accuracyM: p.accuracyM, speed: p.speed, altitudeM: p.altitudeM, baroM: p.baroM, source: "phone" };
     await prisma.locationPoint.upsert({
       where: { userId_at: { userId, at: p.at } },
       create: { userId, at: p.at, ...values },

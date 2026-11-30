@@ -1822,6 +1822,8 @@ model BackpackDay {
   seconds   Int?
   gainM     Float?
   lossM     Float?
+  /// v0.823: where gainM/lossM came from — "baro" or "map".
+  elevSource String?
   /// The trip's summary went out (set on its last day).
   summarySent Boolean @default(false)
   createdAt DateTime @default(now())
@@ -1850,6 +1852,9 @@ model WorkoutTrack {
   /// Elevation gain and loss in metres (v0.780; null when it couldn't be had).
   gainM     Float?
   lossM     Float?
+  /// v0.823: "baro" (the phone's barometer, checked against the map's
+  /// terrain) or "map" (terrain only). path points then carry altitude.
+  elevSource String?
   createdAt DateTime       @default(now())
 
   @@index([userId, startAt])
@@ -2257,6 +2262,9 @@ model LocationPoint {
   /// "riding", "driving").
   steps     Int?
   activity  String?
+  /// v0.823: the phone's barometer altitude in metres (a backpacking trip),
+  /// held steady while it isn't moving so weather doesn't read as climbing.
+  baroM     Float?
   createdAt DateTime @default(now())
 
   @@unique([userId, at])

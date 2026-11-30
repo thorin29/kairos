@@ -1516,12 +1516,17 @@ POST /api/v1/workouts/cardio/remove  { "date","sessionId" } → { "date","cardio
 POST /api/v1/workouts/track          { "clientId","activity":walk|run|ruck|hike,"startAt","endAt" (ISO),
                                        "movingSec","distanceM","load"? (ruck),"path":[[lat,lng,ms]…] }
                                        → { "sessionId","date","trackId","cardio" }   // v0.777; same clientId again = no change; trackId v0.818
+                                       // v0.823: a path point may carry a 4th number, the barometer's height (m); checked
+                                       // against the map's terrain (offset + drift), kept if within 25 m RMS, else terrain
 GET  /api/v1/workouts/track/fix?id=  → { "fix": { "start": { "fromISO","addMin","addM" }|null,
                                                   "end": { "toISO","cutMin","cutM" }|null }|null }   // v0.818: Start/Stop pressed late, per Home Assistant
 POST /api/v1/workouts/track/fix      { "id","start"?:bool,"end"?:bool } → { "status":"ok" }   // the walk's start/end, minutes, distance, route and cardio log change; walker or parent
 GET  /api/v1/workouts/backpacking    → { "today": { "date","day","of","status":asked|hiking|skip|null,"miles","eventId","title" }|null,   // eventId, title v0.787
                                          "lastTrip": { "from","to","days","miles","minutes","gainFt","lossFt" }|null }   // v0.778; lastTrip v0.779
-POST /api/v1/places/phone-points     { "points":[{ "t" (ms),"lat","lng","acc"?,"speed"?,"alt"? }] } → { "stored" }   // v0.779, a trip's GPS
+POST /api/v1/places/phone-points     { "points":[{ "t" (ms),"lat","lng","acc"?,"speed"?,"alt"?,"baro"? }] } → { "stored" }   // v0.779, a trip's GPS; baro = barometer height (v0.823)
+GET  /api/v1/workouts/elevation?sessionId= → { "elevation": { "source":"baro"|"map","gainFt","lossFt","highFt","lowFt",
+                                       "steepestPct","steepestAtMi","climbFtPerHr","distanceMi","profile":[[mi,ft],…] }|null }
+                                       // v0.823, Recent workouts: a tracked outing or trip day; history entries carry "elevId"
 GET  /api/v1/places/app-zones        → { "zones":[{ "name","lat","lng","radiusM","wifi","trackInside" }] }   // v0.820, device auth, on Family map;
                                        // the app rests its GPS in zones that aren't trackInside and wakes when it leaves
 POST /api/v1/places/app-points       { "points":[{ "t" (ms),"lat","lng","acc"?,"speed"? (m/s),"course"?,"alt"?,"bat"?,"steps"?,

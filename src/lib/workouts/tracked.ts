@@ -4,7 +4,7 @@ import { todayISO } from "@/lib/dates";
 import { loadWorkoutUnitSystem } from "@/lib/queries/workouts";
 import { logCardio } from "@/lib/workouts/cardio-run";
 import type { TrackIn } from "@/lib/workouts/tracked-shape";
-import { elevationOf } from "@/lib/places/elevation";
+import { routeHeights } from "@/lib/places/elevation";
 import { elevationNote } from "@/lib/places/elevation-calc";
 
 /**
@@ -33,8 +33,13 @@ export async function saveTrackedWorkout(
     load: t.load,
   });
   if (!sessionId) return null;
-  // Elevation gain and loss (v0.780): one Google call for the route.
-  const elev = t.path.length >= 2 ? await elevationOf(t.path.map(([lat, lng]) => [lat, lng] as [number, number])) : null;
+  // Elevation gain and loss (v0.780): one Google call for the route. From the
+  // phone's barometer when it had one (v0.823), checked against the terrain;
+  // each point keeps its height for the profile.
+  const elev = await routeHeights(t.path.map((p) => ({ lat: p[0], lng: p[1], t: p[2], baro: p.length > 3 ? (p[3] ?? null) : null })));
+  const path = elev?.alts
+    ? t.path.map((p, i) => [p[0], p[1], p[2], Math.round((elev.alts as number[])[i] * 10) / 10] as [number, number, number, number])
+    : t.path;
   await prisma.workoutSession.update({
     where: { id: sessionId },
     data: {
@@ -53,9 +58,10 @@ export async function saveTrackedWorkout(
       endAt: t.endAt,
       movingSec: t.movingSec,
       distanceM: t.distanceM,
-      path: t.path,
+      path,
       gainM: elev?.gainM ?? null,
       lossM: elev?.lossM ?? null,
+      elevSource: elev?.source ?? null,
     },
   });
   // v0.818: its id, so the app can ask whether Start or Stop was late.

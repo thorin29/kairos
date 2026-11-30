@@ -6,7 +6,7 @@ import { planDay, type DayPoint } from "@/lib/places/day";
 import { loadWorkoutUnitSystem } from "@/lib/queries/workouts";
 import { logCardio } from "@/lib/workouts/cardio-run";
 import { dayOfTrip, eventDays, hoursMinutes, runOf, tripDays, tripTotals } from "@/lib/workouts/backpacking-days";
-import { elevationOf } from "@/lib/places/elevation";
+import { routeHeights } from "@/lib/places/elevation";
 import { elevationNote } from "@/lib/places/elevation-calc";
 import { tripDaysFor, tripEventOn, tripEvents } from "@/lib/workouts/backpacking-trips";
 import { notify } from "@/lib/push";
@@ -29,13 +29,13 @@ const MIN_LEG_M = 100;
 /** How far back a missed day is still logged. */
 const BACK_DAYS = 21;
 
-const SELECT = { at: true, lat: true, lng: true, accuracyM: true, speed: true, zone: true, source: true } as const;
+const SELECT = { at: true, lat: true, lng: true, accuracyM: true, speed: true, zone: true, source: true, baroM: true } as const;
 
 /** The hiking in a day, from the person's locations: the walks between stops. */
 export async function hikeOn(
   userId: string,
   dateISO: string,
-): Promise<{ distanceM: number; seconds: number; path: [number, number][] }> {
+): Promise<{ distanceM: number; seconds: number; path: [number, number][]; pts: { lat: number; lng: number; t: number; baro: number | null }[] }> {
   const tz = householdTz();
   const start = dayStart(dateISO, tz);
   const end = dayEnd(dateISO, tz);
@@ -46,13 +46,18 @@ export async function hikeOn(
   let distanceM = 0;
   let seconds = 0;
   const path: [number, number][] = [];
+  const pts: { lat: number; lng: number; t: number; baro: number | null }[] = [];
   for (const it of planDay(points, start, before, [], Date.now()).items) {
     if (it.kind !== "move" || it.distanceM < MIN_LEG_M) continue;
     distanceM += it.distanceM;
     seconds += (it.end.getTime() - it.start.getTime()) / 1000;
-    for (const p of it.points) path.push([p.lat, p.lng]);
+    for (const p of it.points) {
+      path.push([p.lat, p.lng]);
+      // v0.823: the barometer's height, when the trip's phone has one.
+      pts.push({ lat: p.lat, lng: p.lng, t: p.at.getTime(), baro: (p as { baroM?: number | null }).baroM ?? null });
+    }
   }
-  return { distanceM, seconds: Math.round(seconds), path };
+  return { distanceM, seconds: Math.round(seconds), path, pts };
 }
 
 async function dayRow(userId: string, dateISO: string) {
@@ -161,7 +166,9 @@ async function logDay(userId: string, dateISO: string): Promise<void> {
     });
     return;
   }
-  const elev = await elevationOf(hike.path);
+  // The barometer, checked against the terrain for this day alone (so a
+  // night's weather change never carries over); the terrain otherwise.
+  const elev = await routeHeights(hike.pts);
   const system = await loadWorkoutUnitSystem();
   const distance = hike.distanceM / (system === "metric" ? 1000 : 1609.344);
   const sessionId = await logCardio(userId, dateISO, {
@@ -182,6 +189,7 @@ async function logDay(userId: string, dateISO: string): Promise<void> {
     seconds: hike.seconds,
     gainM: elev?.gainM ?? null,
     lossM: elev?.lossM ?? null,
+    elevSource: elev?.source ?? null,
   };
   await prisma.backpackDay.upsert({ where: { userId_date: { userId, date } }, create: { userId, date, ...stats }, update: stats });
 }

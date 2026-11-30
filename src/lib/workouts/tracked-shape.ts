@@ -15,9 +15,12 @@ export type TrackIn = {
   distanceM: number;
   /** Pack weight, in the household's weight unit (ruck only). */
   load: number | null;
-  /** [lat, lng, ms], oldest first. */
-  path: [number, number, number][];
+  /** [lat, lng, ms] or, from a phone with a barometer (v0.823), [lat, lng,
+   *  ms, metres]; oldest first. */
+  path: TrackPt[];
 };
+
+export type TrackPt = [number, number, number] | [number, number, number, number];
 
 /** A long hike at one fix a few seconds apart stays drawable. */
 export const MAX_PATH_POINTS = 4_000;
@@ -25,9 +28,9 @@ const MAX_SPAN_MS = 24 * 3_600_000;
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
-function cleanPath(raw: unknown, startMs: number, endMs: number): [number, number, number][] {
+function cleanPath(raw: unknown, startMs: number, endMs: number): TrackPt[] {
   if (!Array.isArray(raw)) return [];
-  const pts: [number, number, number][] = [];
+  const pts: TrackPt[] = [];
   for (const p of raw) {
     if (!Array.isArray(p) || p.length < 3) continue;
     const [lat, lng, t] = [num(p[0]), num(p[1]), num(p[2])];
@@ -35,12 +38,14 @@ function cleanPath(raw: unknown, startMs: number, endMs: number): [number, numbe
     if (Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) continue;
     if (t < startMs - 60_000 || t > endMs + 60_000) continue;
     if (pts.length > 0 && t < pts[pts.length - 1][2]) continue;
-    pts.push([Math.round(lat * 1e6) / 1e6, Math.round(lng * 1e6) / 1e6, Math.round(t)]);
+    const alt = num(p[3]);
+    const base: [number, number, number] = [Math.round(lat * 1e6) / 1e6, Math.round(lng * 1e6) / 1e6, Math.round(t)];
+    pts.push(alt != null && Math.abs(alt) < 9_000 ? [...base, Math.round(alt * 10) / 10] : base);
   }
   if (pts.length <= MAX_PATH_POINTS) return pts;
   // Evenly thinned, keeping the last point.
   const step = pts.length / (MAX_PATH_POINTS - 1);
-  const out: [number, number, number][] = [];
+  const out: TrackPt[] = [];
   for (let i = 0; i < MAX_PATH_POINTS - 1; i++) out.push(pts[Math.floor(i * step)]);
   out.push(pts[pts.length - 1]);
   return out;
