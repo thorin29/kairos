@@ -23,7 +23,12 @@ import { drawTrips, loadMaps, touchInline } from "./map-kit";
  */
 
 const POLL_MS = 30_000;
+/** Following someone (v0.822): refresh every 10 s, which is how often a
+ *  phone that's live sends. */
+const FOLLOW_POLL_MS = 10_000;
 const GLIDE_MS = 900;
+/** Follow zooms in at least this far: streets and buildings around them. */
+const FOLLOW_ZOOM = 17;
 const TRACKS_KEY = "kairos.places.tracks";
 
 function ago(iso: string, now: number): string {
@@ -291,6 +296,11 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
   const [now, setNow] = useState<number | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [follow, setFollow] = useState<string | null>(null);
+  const following = follow != null;
+  const followRef = useRef<string | null>(null);
+  followRef.current = follow;
+  /** When each person's marker last got a new spot, for gliding at their pace. */
+  const movedAt = useRef(new Map<string, number>());
   const [full, setFull] = useState(false);
   const [traffic, setTraffic] = useState(false);
   const [satellite, setSatellite] = useState(false);
@@ -362,7 +372,7 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
       }
       if (alive) void pullTracks(tracksOnRef.current);
     };
-    const t = setInterval(pull, POLL_MS);
+    const t = setInterval(pull, following ? FOLLOW_POLL_MS : POLL_MS);
     const onVis = () => {
       if (document.visibilityState === "visible") void pull();
     };
@@ -372,7 +382,7 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
       clearInterval(t);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [pullTracks, embed]);
+  }, [pullTracks, embed, following]);
 
   // Tracks switched on/off: fetch straight away.
   useEffect(() => {
@@ -478,18 +488,33 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
         markers.current.set(p.id, m);
       } else if (m.pos.lat !== to.lat || m.pos.lng !== to.lng) {
         const entry = m;
-        const from = { ...entry.pos };
         const start = performance.now();
+        // Start from where the marker is drawn now (mid-glide too), so a new
+        // spot carries on without a jump.
+        const drawn = entry.marker.position as google.maps.LatLngLiteral | google.maps.LatLng | null;
+        const from = drawn
+          ? { lat: typeof drawn.lat === "function" ? drawn.lat() : drawn.lat, lng: typeof drawn.lng === "function" ? drawn.lng() : drawn.lng }
+          : { ...entry.pos };
         if (entry.frame != null) cancelAnimationFrame(entry.frame);
         const id = p.id;
+        // The followed person glides at a steady pace over the time between
+        // updates (v0.822), so a drive looks like a drive, not hops; others
+        // settle quickly.
+        const tracking = followRef.current === id;
+        const last = movedAt.current.get(id);
+        movedAt.current.set(id, start);
+        const glide = tracking ? Math.min(Math.max(last ? start - last : FOLLOW_POLL_MS, 2_000), 15_000) : GLIDE_MS;
         const step = (t: number) => {
           if (pinned.current.has(id)) {
             entry.frame = null;
             return;
           }
-          const k = Math.min(1, (t - start) / GLIDE_MS);
-          const e = 1 - (1 - k) ** 3;
-          entry.marker.position = { lat: from.lat + (to.lat - from.lat) * e, lng: from.lng + (to.lng - from.lng) * e };
+          const k = Math.min(1, (t - start) / glide);
+          const e = tracking ? k : 1 - (1 - k) ** 3;
+          const at = { lat: from.lat + (to.lat - from.lat) * e, lng: from.lng + (to.lng - from.lng) * e };
+          entry.marker.position = at;
+          // The camera rides along with them.
+          if (followRef.current === id) map.moveCamera({ center: at });
           entry.frame = k < 1 ? requestAnimationFrame(step) : null;
         };
         entry.frame = requestAnimationFrame(step);
@@ -509,10 +534,19 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
       fitted.current = true;
       fitEveryone();
     }
-    // Following someone: keep them in view as they move.
-    const f = follow ? data.people.find((p) => p.id === follow) : null;
-    if (f) map.panTo({ lat: f.lat, lng: f.lng });
-  }, [data, ready, fitEveryone, follow]);
+  }, [data, ready, fitEveryone]);
+
+  // Follow pressed (v0.822): go to them, close enough to see the buildings
+  // around them. Zooming out after is fine; dragging the map stops following.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !follow) return;
+    const f = data.people.find((p) => p.id === follow);
+    if (!f) return;
+    map.panTo({ lat: f.lat, lng: f.lng });
+    if ((map.getZoom() ?? 0) < FOLLOW_ZOOM) map.setZoom(FOLLOW_ZOOM);
+    // Only when Follow starts; the glide keeps them centred after.
+  }, [follow, ready]);
 
   // A fanned-out group folds back when the zoom changes.
   useEffect(() => {

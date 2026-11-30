@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.821.1";
+export const APP_VERSION = "0.822.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -203,6 +203,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.822.0",
+    summary: [
+      "Family map: Follow zooms in close enough to see the buildings around them.",
+      "While following, the map refreshes every 10 sec and their marker and the map glide smoothly instead of hopping.",
+    ],
+  },
   {
     version: "0.821.1",
     summary: ["Family map live: phones stay live only while the map is open (app 0.597), and anyone resting at Home or another quiet zone isn't woken at all."],

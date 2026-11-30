@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-11 — Follow zooms in and glides (v0.822)
+
+- Pressing Follow pans to the person and zooms to at least 17 (streets and
+  buildings); zooming out afterwards is kept, dragging still stops it.
+- While following, the live map polls every 10 s (a live phone sends every
+  10 s) instead of 30 s. The followed marker glides linearly over the time
+  since its last update (2–15 s), starting from where it's drawn, so a drive
+  moves continuously rather than hopping; the camera follows each frame
+  (`moveCamera`). Other markers keep the short ease-out glide.
+- Straight-line gliding between 10 s updates can cut a corner at speed; the
+  history track still shows the real path.
+
 ## 2026-11 — Live only while watched (v0.821.1)
 
 - Pings repeat at most every 90 s per person (was 5 min) with a 60 s TTL,
