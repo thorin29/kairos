@@ -25,8 +25,10 @@ export type PersonView = {
   avatarPosition: string;
   tracked: boolean;
   entityId: string;
-  /** Where their newest point came from (v0.819), e.g. "Kairos app · walking". */
-  source: string | null;
+  /** Is their location coming in, and from where (v0.826). */
+  status: { text: string; warn?: boolean }[];
+  /** Their signed-in phones (v0.826): model, app version, last check-in; push set up. */
+  phones: { text: string; push: boolean }[];
   /** Parents can always confirm everyone's places (v0.812). */
   parent: boolean;
   confirmAll: boolean;
@@ -340,7 +342,17 @@ export function PlacesAdminForm(props: {
                       ? `${p.points.toLocaleString()} points`
                       : "No locations yet"}
                 </p>
-                {p.source && <p className="text-xs font-medium">{p.source}</p>}
+                {p.status.map((l) => (
+                  <p key={l.text} className={`text-xs ${l.warn ? "font-semibold text-amber-700" : "font-medium"}`}>
+                    {l.text}
+                  </p>
+                ))}
+                {p.phones.map((d, i) => (
+                  <p key={i} className="text-xs text-muted">
+                    {d.text}
+                    {!d.push && <span className="font-semibold text-amber-700"> · no push</span>}
+                  </p>
+                ))}
               </div>
               <input
                 id={`ent-${p.id}`}

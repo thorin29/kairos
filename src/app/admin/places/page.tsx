@@ -23,12 +23,27 @@ function ago(iso: string, now: number): string {
 
 const ACTIVITY: Record<string, string> = { still: "still", walking: "walking", running: "running", riding: "riding", driving: "driving" };
 
-/** "Kairos app · walking" / "Home Assistant" for the People tab (v0.819). */
-function sourceLine(last: { source: string | null; activity: string | null } | null): string | null {
-  if (!last) return null;
-  if (last.source === "app") return ["Kairos app", last.activity ? ACTIVITY[last.activity] : null].filter(Boolean).join(" · ");
-  if (last.source === "phone") return "Kairos app (trip)";
-  return "Home Assistant";
+/** A person's line in the People tab (v0.826): is it coming in, from where. */
+type StatusLine = { text: string; warn?: boolean };
+
+const QUIET_WARN_MS = 60 * 60_000;
+
+function statusLines(
+  p: Awaited<ReturnType<typeof loadPlacesAdmin>>["people"][number],
+  when: (iso: string) => string,
+  now: number,
+): StatusLine[] {
+  const lines: StatusLine[] = [];
+  if (p.sharingOff) lines.push({ text: `Share my location turned off or location taken away · ${when(p.sharingOff)}`, warn: true });
+  if (p.tracked) {
+    const newest = [p.feeds.app, p.feeds.ha].filter((x): x is string => !!x).sort().pop();
+    if (!newest) lines.push({ text: "No location in 30 days", warn: true });
+    else if (now - new Date(newest).getTime() > QUIET_WARN_MS) lines.push({ text: `No location since ${when(newest)}`, warn: true });
+    const doing = p.last?.source === "app" && p.last.activity ? ` · ${ACTIVITY[p.last.activity] ?? p.last.activity}` : "";
+    lines.push({ text: p.feeds.app ? `Kairos app${doing}: ${when(p.feeds.app)}` : "Kairos app: nothing in 30 days" });
+    if (p.feeds.ha || p.entityId) lines.push({ text: p.feeds.ha ? `Home Assistant: ${when(p.feeds.ha)}` : "Home Assistant: nothing in 30 days" });
+  }
+  return lines;
 }
 
 export default async function PlacesAdminPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
@@ -68,7 +83,13 @@ export default async function PlacesAdminPage({ searchParams }: { searchParams: 
     avatarPosition: p.avatarPosition,
     tracked: p.tracked,
     entityId: p.entityId,
-    source: sourceLine(p.last),
+    status: statusLines(p, when, now),
+    phones: p.phones.map((d) => ({
+      text: [d.name ?? "Phone", d.version ? `app ${d.version}` : null, d.seen ? `checked in ${when(d.seen)}` : "never checked in"]
+        .filter(Boolean)
+        .join(" · "),
+      push: d.push,
+    })),
     parent: parents.has(p.id),
     confirmAll: parents.has(p.id) || confirmAll.includes(p.id),
     points: p.points,

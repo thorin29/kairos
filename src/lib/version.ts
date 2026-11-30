@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.825.1";
+export const APP_VERSION = "0.826.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -205,6 +205,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.826.0",
+    summary: [
+      "Admin → Family map → People shows whether each person's location is coming in: the newest point from the Kairos app and from Home Assistant, a warning after an hour with nothing, and Share my location turned off.",
+      "Each person's phones are listed with their app version, last check-in, and \"no push\" when live updates can't reach them.",
+    ],
+  },
   {
     version: "0.825.1",
     summary: ["Family map loads faster: waking phones for live updates no longer reads every location point of the day on each refresh."],

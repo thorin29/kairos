@@ -133,6 +133,12 @@ export type PlacesPersonRow = {
     source: string | null;
     activity: string | null;
   } | null;
+  /** v0.826: newest point from each source in the last 30 days (ISO). */
+  feeds: { app: string | null; ha: string | null };
+  /** v0.826: the person's signed-in phones. */
+  phones: { name: string | null; version: string | null; seen: string | null; push: boolean }[];
+  /** v0.826: the app reported Share my location off or location taken away (still so). */
+  sharingOff: string | null;
 };
 
 export type PlacesAdmin = {
@@ -153,6 +159,9 @@ export type PlacesAdmin = {
   firebase: { projectId: string; applicationId: string; apiKey: string; senderId: string } | null;
   push: { firebase: boolean; devices: number; waiting: number };
 };
+
+/** How far back the People tab looks for each source's newest point (v0.826). */
+const FEED_DAYS = 30;
 
 export async function loadPlacesAdmin(): Promise<PlacesAdmin> {
   const [mapKey, lookupKey, mapId, tokenHash, tokenAt, unlinkedRaw] = await Promise.all([
@@ -207,6 +216,34 @@ export async function loadPlacesAdmin(): Promise<PlacesAdmin> {
       source: string | null;
       activity: string | null;
     } | null;
+    const since = new Date(Date.now() - FEED_DAYS * 86_400_000);
+    const [app, ha, phones, off] = (await Promise.all([
+      prisma.locationPoint.findFirst({
+        where: { userId: u.id, source: "app", at: { gte: since } },
+        orderBy: { at: "desc" },
+        select: { at: true },
+      }),
+      prisma.locationPoint.findFirst({
+        where: { userId: u.id, source: null, at: { gte: since } },
+        orderBy: { at: "desc" },
+        select: { at: true },
+      }),
+      prisma.device.findMany({
+        where: { userId: u.id, revokedAt: null },
+        orderBy: { lastSeenAt: { sort: "desc", nulls: "last" } },
+        select: { name: true, clientVersion: true, lastSeenAt: true, pushToken: true },
+      }),
+      prisma.safetyAlertState.findFirst({
+        where: { aboutUserId: u.id, kind: "sharing", active: true },
+        orderBy: { at: "desc" },
+        select: { at: true },
+      }),
+    ])) as [
+      { at: Date } | null,
+      { at: Date } | null,
+      { name: string | null; clientVersion: string | null; lastSeenAt: Date | null; pushToken: string | null }[],
+      { at: Date } | null,
+    ];
     people.push({
       id: u.id,
       name: u.displayName || u.name,
@@ -226,6 +263,14 @@ export async function loadPlacesAdmin(): Promise<PlacesAdmin> {
             activity: last.activity,
           }
         : null,
+      feeds: { app: app ? app.at.toISOString() : null, ha: ha ? ha.at.toISOString() : null },
+      phones: phones.map((d) => ({
+        name: d.name,
+        version: d.clientVersion,
+        seen: d.lastSeenAt ? d.lastSeenAt.toISOString() : null,
+        push: d.pushToken != null,
+      })),
+      sharingOff: off ? off.at.toISOString() : null,
     });
   }
 

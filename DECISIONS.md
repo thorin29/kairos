@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-11 — Is their location coming in? (v0.826)
+
+- People tab, per person: newest point from the app (`source = "app"`) and
+  from Home Assistant (`source IS NULL`), each looked up within 30 days with
+  the (userId, at) index; amber "No location since …" past an hour; an
+  active `SafetyAlertState` kind "sharing" shows as Share my location off.
+  Phones: `Device` rows not revoked, with clientVersion, lastSeenAt and
+  "no push" when `pushToken` is null. Replaces the one-line source (v0.819).
+
 ## 2026-11 — Waking phones without a table scan (v0.825.1)
 
 - `wakeSharers` (v0.821) ran on every `loadLive` and asked for every app
