@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-11 — Live while Family map is open (v0.821)
+
+- `loadLive` (every view and poll of the live map, web and app) fires
+  `pingLive` for people with an app point in the last day: an FCM data
+  message `{k: "live"}`, HIGH priority, 300 s TTL, at most once per person
+  per 5 minutes (in memory). App 0.596 goes live for 10 minutes per ping, so
+  an open map keeps phones current and a closed one lets them rest again.
+  The ping never holds up the map.
+
 ## 2026-11 — Zones the phone rests in (v0.820)
 
 - `PlacesZone.trackInside` (default off), set in Admin → Family map → Zones.

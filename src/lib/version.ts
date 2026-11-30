@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.820.0";
+export const APP_VERSION = "0.821.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -203,6 +203,10 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.821.0",
+    summary: ["Family map: opening the map tells phones sharing from the Kairos app (0.596) to go live for 10 minutes, so it shows where everyone is now."],
+  },
   {
     version: "0.820.0",
     summary: [

@@ -2041,6 +2041,9 @@ The upcoming reminders feed honours `calendar` and `tasks`. Safety alerts arrive
 with `kind: "safety"`, task news with `kind: "task"`, and (v0.773) `approval`, `workout`, `chore`. After writes to events, tasks or reminders the
 server sends every registered phone a data-only `{ "k": "sync" }` message (v0.772): refresh reminders
 and screens.
+When anyone loads the live Family map (web or app), the server sends `{ "k": "live" }` (v0.821, HIGH
+priority, 5-minute TTL) to people sharing from the Kairos app, at most once per person every 5 minutes; the
+app goes live for 10 minutes (Share my location sends every 10 s).
 
 ### Push — config, token, inbox — **built (v0.759)**
 

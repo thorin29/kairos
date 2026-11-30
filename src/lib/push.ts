@@ -184,7 +184,23 @@ export function syncSoon(): void {
   syncTimer.unref?.();
 }
 
-async function pingDevices(userIds: string[] | null, kind: "inbox" | "sync", priority: "HIGH" | "NORMAL"): Promise<void> {
+/**
+ * Someone has Family map open (v0.821): tell the phones that share from the
+ * Kairos app to go live for 10 minutes (`{k: "live"}`), so the map shows
+ * where they are now rather than minutes ago. At most once per person every
+ * 5 minutes; the phone keeps itself live while pings keep coming.
+ */
+const livePinged = new Map<string, number>();
+export const LIVE_PING_MS = 5 * 60_000;
+export async function pingLive(userIds: string[]): Promise<void> {
+  const now = Date.now();
+  const due = userIds.filter((id) => now - (livePinged.get(id) ?? 0) >= LIVE_PING_MS);
+  if (due.length === 0) return;
+  for (const id of due) livePinged.set(id, now);
+  await pingDevices(due, "live", "HIGH");
+}
+
+async function pingDevices(userIds: string[] | null, kind: "inbox" | "sync" | "live", priority: "HIGH" | "NORMAL"): Promise<void> {
   const [cfg, sa] = await Promise.all([firebaseClientConfig(), serviceAccount()]);
   if (!cfg || !sa) return;
   const devices = (await prisma.device.findMany({
@@ -200,7 +216,7 @@ async function pingDevices(userIds: string[] | null, kind: "inbox" | "sync", pri
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: { token: d.pushToken, data: { k: kind }, android: { priority, ttl: "3600s" } },
+          message: { token: d.pushToken, data: { k: kind }, android: { priority, ttl: kind === "live" ? "300s" : "3600s" } },
         }),
         signal: AbortSignal.timeout(8_000),
         cache: "no-store",

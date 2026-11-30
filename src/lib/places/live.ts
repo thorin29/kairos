@@ -60,7 +60,20 @@ export async function placeFor(
   return label;
 }
 
+/** Phones that share from the Kairos app (an app point in the last day): go
+ *  live while the map is open (v0.821). Never holds up the map. */
+async function wakeSharers(): Promise<void> {
+  const rows = (await prisma.locationPoint.findMany({
+    where: { source: "app", at: { gte: new Date(Date.now() - 86_400_000) } },
+    distinct: ["userId"],
+    select: { userId: true },
+  })) as { userId: string }[];
+  const { pingLive } = await import("@/lib/push");
+  await pingLive(rows.map((r) => r.userId));
+}
+
 export async function loadLive(): Promise<LiveData> {
+  void wakeSharers().catch(() => undefined);
   const tracked = (await prisma.placesPerson.findMany({
     select: {
       user: {
