@@ -58,6 +58,7 @@ export type AdminZone = {
   lng: number | null;
   radiusM: number | null;
   wifi: string | null;
+  trackInside: boolean;
 };
 
 /** Every zone placed in Kairos or seen in the last 60 days, with its look. */
@@ -65,10 +66,21 @@ export async function zonesForAdmin(): Promise<AdminZone[]> {
   const since = new Date(Date.now() - 60 * 86_400_000);
   const [seen, rows] = (await Promise.all([
     prisma.locationPoint.findMany({ where: { zone: { not: null }, at: { gte: since } }, distinct: ["zone"], select: { zone: true } }),
-    prisma.placesZone.findMany({ select: { name: true, icon: true, color: true, lat: true, lng: true, radiusM: true, wifi: true } }),
+    prisma.placesZone.findMany({
+      select: { name: true, icon: true, color: true, lat: true, lng: true, radiusM: true, wifi: true, trackInside: true },
+    }),
   ])) as [
     { zone: string | null }[],
-    { name: string; icon: string | null; color: string | null; lat: number | null; lng: number | null; radiusM: number | null; wifi: string | null }[],
+    {
+      name: string;
+      icon: string | null;
+      color: string | null;
+      lat: number | null;
+      lng: number | null;
+      radiusM: number | null;
+      wifi: string | null;
+      trackInside: boolean;
+    }[],
   ];
   const names = new Set<string>([...seen.flatMap((s) => (s.zone ? [s.zone] : [])), ...rows.map((r) => r.name)]);
   const byName = new Map(rows.map((r) => [r.name, r]));
@@ -85,13 +97,21 @@ export async function zonesForAdmin(): Promise<AdminZone[]> {
         lng: r?.lng ?? null,
         radiusM: r?.radiusM ?? null,
         wifi: r?.wifi ?? null,
+        trackInside: r?.trackInside ?? false,
       };
     });
 }
 
 /** Place or move a zone (v0.819). */
-export async function saveZone(z: { name: string; lat: number; lng: number; radiusM: number; wifi: string | null }): Promise<void> {
-  const data = { lat: z.lat, lng: z.lng, radiusM: z.radiusM, wifi: z.wifi };
+export async function saveZone(z: {
+  name: string;
+  lat: number;
+  lng: number;
+  radiusM: number;
+  wifi: string | null;
+  trackInside: boolean;
+}): Promise<void> {
+  const data = { lat: z.lat, lng: z.lng, radiusM: z.radiusM, wifi: z.wifi, trackInside: z.trackInside };
   await prisma.placesZone.upsert({ where: { name: z.name }, create: { name: z.name, ...data }, update: data });
   bustZoneLooks();
 }

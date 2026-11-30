@@ -22,7 +22,17 @@ const toFt = (m: number) => Math.round(m / M_PER_FT / 5) * 5;
 const MIN_FT = 75;
 const MAX_FT = 2500;
 
-type Draft = { isNew: boolean; name: string; lat: number; lng: number; ft: number; wifi: string; color: string; v: number };
+type Draft = {
+  isNew: boolean;
+  name: string;
+  lat: number;
+  lng: number;
+  ft: number;
+  wifi: string;
+  trackInside: boolean;
+  color: string;
+  v: number;
+};
 
 /**
  * Zones (v0.819): where each zone is, kept in Kairos. The Kairos app's points
@@ -60,6 +70,7 @@ export function ZonesEditor({
       lng: at?.lng ?? -98.35,
       ft: z?.radiusM != null ? toFt(z.radiusM) : z?.name === "Home" || !z ? 150 : 300,
       wifi: z?.wifi ?? "",
+      trackInside: z?.trackInside ?? false,
       color: z?.color ?? ZONE_PALETTE[2],
       v: Date.now(),
     });
@@ -90,6 +101,7 @@ export function ZonesEditor({
         lng: draft.lng,
         radiusM: draft.ft * M_PER_FT,
         wifi: draft.wifi,
+        trackInside: draft.trackInside,
         color: draft.color,
       });
       if (res.error) return setMsg(res.error);
@@ -145,7 +157,9 @@ export function ZonesEditor({
                   <span className="block truncate text-sm font-medium">{z.name}</span>
                   <span className="block truncate text-xs text-muted">
                     {z.radiusM != null
-                      ? [`${toFt(z.radiusM).toLocaleString()} ft`, z.wifi ? `Wi-Fi: ${z.wifi}` : null].filter(Boolean).join(" · ")
+                      ? [`${toFt(z.radiusM).toLocaleString()} ft`, z.wifi ? `Wi-Fi: ${z.wifi}` : null, z.trackInside ? "Tracks inside" : null]
+                          .filter(Boolean)
+                          .join(" · ")
                       : "Not placed — the app can't tell when someone's here"}
                   </span>
                 </span>
@@ -230,6 +244,20 @@ export function ZonesEditor({
                 className={field}
               />
               <span className="block text-xs text-muted">On this Wi-Fi counts as here, even when GPS drifts.</span>
+            </label>
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                checked={draft.trackInside}
+                onChange={(e) => setDraft({ ...draft, trackInside: e.target.checked })}
+                className="mt-0.5 h-4 w-4 accent-[var(--color-accent)]"
+              />
+              <span>
+                <span className="block text-sm font-medium">Track inside this zone</span>
+                <span className="block text-xs text-muted">
+                  On: walking paths around the grounds (a campus). Off: GPS rests here until they leave.
+                </span>
+              </span>
             </label>
             <div className="space-y-1">
               <span className="text-sm font-medium">Colour</span>

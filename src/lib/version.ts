@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.819.1";
+export const APP_VERSION = "0.820.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -197,11 +197,19 @@ export const MIGRATIONS = [
   "182_generated_once_rtask",
   "183_place_visits",
   "184_app_location",
+  "185_zone_track_inside",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.820.0",
+    summary: [
+      "Admin → Family map → Zones: “Track inside this zone” — on for a campus (walking paths around it), off to let phones rest their GPS there.",
+      "For app 0.595: phones fetch the zones so they can rest at Home and wake when they leave.",
+    ],
+  },
   {
     version: "0.819.1",
     summary: ["Admin → Family map → Zones: the map now loads, bigger, on the left with the settings beside it."],

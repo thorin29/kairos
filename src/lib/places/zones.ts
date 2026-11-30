@@ -41,17 +41,20 @@ export async function zoneCenters(): Promise<Map<string, ZoneCenter>> {
   return centers;
 }
 
-let fenceCache: { at: number; zones: FenceZone[] } | null = null;
+let fenceCache: { at: number; zones: (FenceZone & { trackInside: boolean })[] } | null = null;
 
 /** Zones placed in Admin → Family map → Zones (v0.819), cached a minute. */
-export async function fenceZones(): Promise<FenceZone[]> {
+export async function fenceZones(): Promise<(FenceZone & { trackInside: boolean })[]> {
   const now = Date.now();
   if (fenceCache && now - fenceCache.at < 60_000) return fenceCache.zones;
   const rows = (await prisma.placesZone.findMany({
     where: { lat: { not: null }, lng: { not: null }, radiusM: { not: null } },
-    select: { name: true, lat: true, lng: true, radiusM: true, wifi: true },
-  })) as { name: string; lat: number; lng: number; radiusM: number; wifi: string | null }[];
-  fenceCache = { at: now, zones: rows.map((r) => ({ name: r.name, lat: r.lat, lng: r.lng, radiusM: r.radiusM, wifi: r.wifi })) };
+    select: { name: true, lat: true, lng: true, radiusM: true, wifi: true, trackInside: true },
+  })) as { name: string; lat: number; lng: number; radiusM: number; wifi: string | null; trackInside: boolean }[];
+  fenceCache = {
+    at: now,
+    zones: rows.map((r) => ({ name: r.name, lat: r.lat, lng: r.lng, radiusM: r.radiusM, wifi: r.wifi, trackInside: r.trackInside })),
+  };
   return fenceCache.zones;
 }
 

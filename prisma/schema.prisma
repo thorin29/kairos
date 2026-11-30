@@ -2274,6 +2274,9 @@ model PlacesZone {
   lng       Float?
   radiusM   Float?
   wifi      String?
+  /// v0.820: the app records paths inside this zone (a campus). Off = once
+  /// there, the phone's GPS rests until it leaves (Home, a gym).
+  trackInside Boolean @default(false)
   updatedAt DateTime @updatedAt
 }
 

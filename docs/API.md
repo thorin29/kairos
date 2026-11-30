@@ -1522,6 +1522,8 @@ POST /api/v1/workouts/track/fix      { "id","start"?:bool,"end"?:bool } → { "s
 GET  /api/v1/workouts/backpacking    → { "today": { "date","day","of","status":asked|hiking|skip|null,"miles","eventId","title" }|null,   // eventId, title v0.787
                                          "lastTrip": { "from","to","days","miles","minutes","gainFt","lossFt" }|null }   // v0.778; lastTrip v0.779
 POST /api/v1/places/phone-points     { "points":[{ "t" (ms),"lat","lng","acc"?,"speed"?,"alt"? }] } → { "stored" }   // v0.779, a trip's GPS
+GET  /api/v1/places/app-zones        → { "zones":[{ "name","lat","lng","radiusM","wifi","trackInside" }] }   // v0.820, device auth, on Family map;
+                                       // the app rests its GPS in zones that aren't trackInside and wakes when it leaves
 POST /api/v1/places/app-points       { "points":[{ "t" (ms),"lat","lng","acc"?,"speed"? (m/s),"course"?,"alt"?,"bat"?,"steps"?,
                                                    "act"?:still|walking|running|riding|driving,"wifi"? }] } → { "stored","zone" }
                                        // v0.819: Share my location; device auth; must be on Family map (else forbidden). Each point is

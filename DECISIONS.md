@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-11 — Zones the phone rests in (v0.820)
+
+- `PlacesZone.trackInside` (default off), set in Admin → Family map → Zones.
+  App 0.595 fetches `GET /api/v1/places/app-zones` and turns its GPS off in
+  any zone that isn't tracked inside (Home, a gym), waking when it leaves;
+  in a tracked zone (a campus) it records walking paths as anywhere else.
+- The server's zone placement (`zoneFor`) is unchanged; the flag only steers
+  how hard the phone looks.
+
 ## 2026-11 — Map on Admin → Family map (v0.819.1)
 
 - The Zones map drew grey: the wider Content-Security-Policy Google Maps

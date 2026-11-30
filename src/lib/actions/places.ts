@@ -171,6 +171,7 @@ export async function savePlacesZoneAction(input: {
   lng: number;
   radiusM: number;
   wifi: string;
+  trackInside: boolean;
   color: string | null;
 }): Promise<{ error: string | null }> {
   await requireAdmin();
@@ -184,7 +185,7 @@ export async function savePlacesZoneAction(input: {
   const { saveZone, setZoneColor } = await import("@/lib/places/zones-look");
   const { cleanColor } = await import("@/lib/places/zone-colors");
   const { bustZones } = await import("@/lib/places/zones");
-  await saveZone({ name, lat: input.lat, lng: input.lng, radiusM: Math.round(input.radiusM), wifi: wifi || null });
+  await saveZone({ name, lat: input.lat, lng: input.lng, radiusM: Math.round(input.radiusM), wifi: wifi || null, trackInside: !!input.trackInside });
   if (input.color) {
     const c = cleanColor(input.color);
     if (c) await setZoneColor(name, c);
