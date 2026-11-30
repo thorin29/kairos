@@ -26,7 +26,39 @@ import type { PlacesList, VisitSearch } from "@/lib/places/visits-types";
 const Embed = createContext(false);
 
 export function EmbedProvider({ children }: { children: React.ReactNode }) {
+  usePageLock();
   return <Embed.Provider value>{children}</Embed.Provider>;
+}
+
+/**
+ * In the app the page is a fixed frame (v0.823.1): the map and its bar stay put
+ * and only the list or timeline scrolls inside it. Lock the document itself,
+ * so a swipe that starts on an edge, a border or a gap between cards can't
+ * scroll the whole page (and the map off the screen), and a list reaching its
+ * end doesn't drag the page with it.
+ */
+function usePageLock(): void {
+  useEffect(() => {
+    const els = [document.documentElement, document.body];
+    const before = els.map((el) => ({
+      overflow: el.style.overflow,
+      height: el.style.height,
+      overscroll: el.style.overscrollBehavior,
+    }));
+    for (const el of els) {
+      el.style.overflow = "hidden";
+      el.style.height = "100%";
+      el.style.overscrollBehavior = "none";
+    }
+    window.scrollTo(0, 0);
+    return () => {
+      els.forEach((el, i) => {
+        el.style.overflow = before[i].overflow;
+        el.style.height = before[i].height;
+        el.style.overscrollBehavior = before[i].overscroll;
+      });
+    };
+  }, []);
 }
 
 export function useEmbed(): boolean {

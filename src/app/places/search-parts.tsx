@@ -219,7 +219,7 @@ function TypeList({ value, onPick, onBack }: { value: string | null; onPick: (k:
           </button>
           <h2 className="text-base font-semibold">Place type</h2>
         </div>
-        <ul role="listbox" aria-label="Place type" className="min-h-0 flex-1 overflow-y-auto">
+        <ul role="listbox" aria-label="Place type" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {PLACE_TYPES.map((t) => {
             const on = t.key === value;
             return (
@@ -338,7 +338,7 @@ export function FilterSheet({
             Clear all
           </button>
         </div>
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-3">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-3">
           <section>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Who</h3>
             <div className="flex flex-wrap gap-1.5">

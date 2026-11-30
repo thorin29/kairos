@@ -415,7 +415,7 @@ export function HistoryView({
   const t = day.totals;
 
   return (
-    <main className={embed ? "flex h-[100dvh] flex-col px-3 py-3" : "mx-auto max-w-[96rem] px-4 py-6 sm:px-6"}>
+    <main className={embed ? "flex h-[100dvh] flex-col overflow-hidden px-3 py-3" : "mx-auto max-w-[96rem] px-4 py-6 sm:px-6"}>
       {/* v0.793: the name sits on the map; the day's facts and the day picker
           sit in one row under it. The map and that row stay put — in the app
           the page doesn't scroll at all, only the timeline does (beside them
@@ -530,7 +530,7 @@ export function HistoryView({
         <aside
           aria-label="Timeline"
           className={`rounded-2xl border border-hairline bg-surface py-2 lg:h-full lg:w-96 lg:shrink-0 lg:overflow-y-auto ${
-            embed ? "min-h-0 flex-1 overflow-y-auto" : ""
+            embed ? "min-h-0 flex-1 overflow-y-auto overscroll-contain" : ""
           }`}
         >
           {day.items.length === 0 && <p className="px-4 py-3 text-sm text-muted">Nothing recorded.</p>}

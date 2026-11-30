@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-11 — Family map pages locked in the app (v0.823.1)
+
+- The embed pages (live map, a person's day, search) are fixed frames where
+  only the list/timeline scrolls, but the document itself could still scroll
+  when a swipe started on an edge, a border or a gap, sliding the map off
+  screen. `EmbedProvider` now locks `html`/`body` (overflow hidden, height
+  100%, overscroll none) while mounted; the frames clip (`overflow-hidden`)
+  and every inner scroll area and dialog list uses `overscroll-contain` so
+  reaching its end never drags the page. App 0.599 also turns off the
+  WebView's own overscroll stretch.
+
 ## 2026-11 — Elevation from the barometer (v0.823)
 
 - App 0.598 reads the barometer on Track and backpacking trips and sends

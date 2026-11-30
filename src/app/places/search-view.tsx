@@ -122,7 +122,7 @@ export function PlacesSearch({
   const refresh = () => setReload((n) => n + 1);
 
   return (
-    <main className={embed ? "flex h-[100dvh] flex-col px-3 py-3" : "mx-auto max-w-3xl px-4 py-6"}>
+    <main className={embed ? "flex h-[100dvh] flex-col overflow-hidden px-3 py-3" : "mx-auto max-w-3xl px-4 py-6"}>
       <div className="mb-3 flex items-center gap-2">
         {view === "all" ? (
           <button
@@ -145,7 +145,7 @@ export function PlacesSearch({
         <h1 className="font-display text-xl font-semibold tracking-tight">{view === "all" ? "All places" : "History"}</h1>
       </div>
 
-      <div className={embed ? "min-h-0 flex-1 overflow-y-auto pb-4" : ""}>
+      <div className={embed ? "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4" : ""}>
         {view === "search" ? (
           <div className="space-y-2.5">
             {/* All places first (v0.797.1): where places get confirmed. */}
@@ -617,7 +617,7 @@ function PlaceSheet({
         role="dialog"
         aria-modal="true"
         aria-label={row.name || "Place"}
-        className="max-h-[92dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-t-2xl bg-surface p-4 shadow-xl sm:rounded-2xl"
+        className="max-h-[92dvh] w-full max-w-md space-y-3 overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-4 shadow-xl sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-2">

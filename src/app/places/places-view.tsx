@@ -815,7 +815,7 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
 
 
   return (
-    <main className={embed ? "flex h-[100dvh] flex-col px-3 py-3" : "mx-auto max-w-[96rem] px-4 py-6 sm:px-6"}>
+    <main className={embed ? "flex h-[100dvh] flex-col overflow-hidden px-3 py-3" : "mx-auto max-w-[96rem] px-4 py-6 sm:px-6"}>
       {!embed && <h1 className="mb-4 font-display text-3xl font-semibold tracking-tight">Family map</h1>}
 
       {/* In the app (v0.793) the page itself doesn't scroll: the map stays put
@@ -995,7 +995,7 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
           )}
         </section>
 
-        <aside aria-label="People" className={`space-y-2 lg:w-80 lg:shrink-0 ${embed ? "min-h-0 flex-1 overflow-y-auto pb-1" : ""}`}>
+        <aside aria-label="People" className={`space-y-2 lg:w-80 lg:shrink-0 ${embed ? "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-1" : ""}`}>
           {data.people.map((p) => {
             const isSel = p.id === selected;
             const lowBattery = p.battery != null && p.battery < 20;
