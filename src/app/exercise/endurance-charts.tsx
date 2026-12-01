@@ -156,8 +156,27 @@ export function CardioCard({ data, onOpen }: { data: CardioCharts; onOpen: () =>
           height={48}
           label="Cardio minutes per week"
         />
+        {/* What each colour is (v0.827.2): only "this week" was named. */}
+        <CardioLegend data={data} />
       </span>
     </button>
+  );
+}
+
+/** The kinds in the bars, named. */
+function CardioLegend({ data }: { data: CardioCharts }) {
+  const keys = new Set(data.weeks.flatMap((w) => w.parts.filter((p) => p.minutes > 0).map((p) => p.key)));
+  const shown = data.activities.filter((a) => keys.has(a.key));
+  if (shown.length < 2) return null;
+  return (
+    <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+      {shown.map((a) => (
+        <span key={a.key} className="flex items-center gap-1.5 text-xs text-muted">
+          <span aria-hidden className="h-2 w-2 shrink-0 rounded-[2px]" style={{ background: a.color }} />
+          {a.label}
+        </span>
+      ))}
+    </span>
   );
 }
 

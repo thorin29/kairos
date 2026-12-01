@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-11 — Cardio legend; repeating tasks' next date (v0.827.2)
+
+- The Cardio card named only this week's kinds, so an earlier week's colour
+  (Walking's purple) had no name. A legend under the bars lists every kind in
+  the 12 weeks (from `activities`), when there are two or more.
+- Tasks: a repeating task reads "Every 90 days · next due Dec 14" (its
+  soonest open occurrence), overdue in red like any task.
+
 ## 2026-11 — Saved places are everyone's (v0.827.1)
 
 - The owner: what matters is an accurate place, not private names; everyone

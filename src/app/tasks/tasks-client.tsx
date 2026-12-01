@@ -145,7 +145,10 @@ function TasksModal({
                 )}
                 <span className="flex-1 font-medium">{t.title}</span>
                 {t.recurring ? (
-                  <span className="text-xs text-muted">{t.repeat}</span>
+                  // The next due date too (v0.827.2).
+                  <span className={`tabular text-xs ${t.overdue ? "font-medium text-red-700" : "text-muted"}`}>
+                    {t.repeat} · next due {formatShort(t.dueISO)}
+                  </span>
                 ) : (
                   <span className={`tabular text-xs ${t.overdue ? "font-medium text-red-700" : "text-muted"}`}>
                     due {formatShort(t.dueISO)}
