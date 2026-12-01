@@ -35,18 +35,7 @@ describe("motionOf", () => {
   });
 });
 
-import { cleanZone } from "@/lib/places/ingest-parse";
 import { planDay } from "@/lib/places/day";
-
-describe("cleanZone", () => {
-  it("turns HA person states into zone names", () => {
-    expect(cleanZone("home")).toBe("Home");
-    expect(cleanZone("Work")).toBe("Work");
-    expect(cleanZone("not_home")).toBeNull();
-    expect(cleanZone("unknown")).toBeNull();
-    expect(cleanZone(undefined)).toBeNull();
-  });
-});
 
 describe("stop zones", () => {
   it("names a stop with the zone most of its reports were in", () => {

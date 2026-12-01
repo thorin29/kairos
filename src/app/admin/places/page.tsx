@@ -36,12 +36,11 @@ function statusLines(
   const lines: StatusLine[] = [];
   if (p.sharingOff) lines.push({ text: `Share my location turned off or location taken away · ${when(p.sharingOff)}`, warn: true });
   if (p.tracked) {
-    const newest = [p.feeds.app, p.feeds.ha].filter((x): x is string => !!x).sort().pop();
+    const newest = p.feeds.app;
     if (!newest) lines.push({ text: "No location in 30 days", warn: true });
     else if (now - new Date(newest).getTime() > QUIET_WARN_MS) lines.push({ text: `No location since ${when(newest)}`, warn: true });
     const doing = p.last?.source === "app" && p.last.activity ? ` · ${ACTIVITY[p.last.activity] ?? p.last.activity}` : "";
     lines.push({ text: p.feeds.app ? `Kairos app${doing}: ${when(p.feeds.app)}` : "Kairos app: nothing in 30 days" });
-    if (p.feeds.ha || p.entityId) lines.push({ text: p.feeds.ha ? `Home Assistant: ${when(p.feeds.ha)}` : "Home Assistant: nothing in 30 days" });
   }
   return lines;
 }
@@ -82,7 +81,6 @@ export default async function PlacesAdminPage({ searchParams }: { searchParams: 
     avatarPath: p.avatarPath,
     avatarPosition: p.avatarPosition,
     tracked: p.tracked,
-    entityId: p.entityId,
     status: statusLines(p, when, now),
     phones: p.phones.map((d) => ({
       text: [d.name ?? "Phone", d.version ? `app ${d.version}` : null, d.seen ? `checked in ${when(d.seen)}` : "never checked in"]
@@ -106,7 +104,7 @@ export default async function PlacesAdminPage({ searchParams }: { searchParams: 
   // Tabs (v0.797) instead of one long page.
   const tabs = [
     { key: "status", label: "Status" },
-    { key: "people", label: "People", badge: data.unlinked ? 1 : 0 },
+    { key: "people", label: "People" },
     { key: "places", label: "Places" },
     { key: "zones", label: "Zones" },
     { key: "setup", label: "Setup" },
@@ -121,8 +119,7 @@ export default async function PlacesAdminPage({ searchParams }: { searchParams: 
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight">Family map</h1>
           <p className="mt-1 max-w-xl text-sm text-muted">
-            Each phone shares its location from the Kairos app (Settings &rarr; Share my location), or
-            Home Assistant sends it (docs/places-home-assistant.md).
+            Each phone shares its location from the Kairos app (Settings &rarr; Share my location).
           </p>
         </div>
       </header>
@@ -136,9 +133,7 @@ export default async function PlacesAdminPage({ searchParams }: { searchParams: 
         mapKeySet={data.mapKeySet}
         lookupKeySet={data.lookupKeySet}
         mapId={data.mapId}
-        tokenMade={data.tokenCreatedAt ? time.format(new Date(data.tokenCreatedAt)) : null}
         lastReceived={data.lastReceivedAt ? when(data.lastReceivedAt) : null}
-        unlinked={data.unlinked ? { entityId: data.unlinked.entityId, when: when(data.unlinked.at) } : null}
         totalPoints={data.totalPoints}
         usage={usage}
         named={data.named}

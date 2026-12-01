@@ -37,16 +37,6 @@ export async function zoneLook(name: string): Promise<ZoneLook> {
   };
 }
 
-/** Remember the icons Home Assistant sent with zone names (only when changed). */
-export async function noteZoneIcons(icons: Map<string, string>): Promise<void> {
-  for (const [name, icon] of icons) {
-    const known = (await prisma.placesZone.findUnique({ where: { name }, select: { icon: true } })) as { icon: string | null } | null;
-    if (known?.icon === icon) continue;
-    await prisma.placesZone.upsert({ where: { name }, create: { name, icon }, update: { icon } });
-    bustZoneLooks();
-  }
-}
-
 /** A zone for Admin → Family map → Zones (v0.819): its look, and where it is
  *  when placed in Kairos. */
 export type AdminZone = {

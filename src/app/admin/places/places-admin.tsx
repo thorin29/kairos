@@ -6,7 +6,6 @@ import { Avatar } from "@/components/avatar";
 import { SelectField } from "@/components/select-field";
 import { DateField } from "@/components/date-field";
 import {
-  createPlacesTokenAction,
   deletePlaceNameAction,
   deletePlacesHistoryAction,
   saveFirebaseAction,
@@ -24,7 +23,6 @@ export type PersonView = {
   avatarPath: string | null;
   avatarPosition: string;
   tracked: boolean;
-  entityId: string;
   /** Is their location coming in, and from where (v0.826). */
   status: { text: string; warn?: boolean }[];
   /** Their signed-in phones (v0.826): model, app version, last check-in; push set up. */
@@ -74,9 +72,7 @@ export function PlacesAdminForm(props: {
   mapKeySet: boolean;
   lookupKeySet: boolean;
   mapId: string;
-  tokenMade: string | null;
   lastReceived: string | null;
-  unlinked: { entityId: string; when: string } | null;
   totalPoints: number;
   storageBytes: number;
   visitStore: { visits: number; places: number; bytes: number; error: { day: string; message: string } | null };
@@ -90,32 +86,7 @@ export function PlacesAdminForm(props: {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  // Token
-  const [token, setToken] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const makeToken = () => {
-    if (props.tokenMade && !confirm("Make a new token? The old one stops working until Home Assistant has the new one.")) return;
-    startTransition(async () => {
-      const res = await createPlacesTokenAction();
-      setToken(res.token);
-      setCopied(false);
-      router.refresh();
-    });
-  };
-  const copy = async () => {
-    if (!token) return;
-    try {
-      await navigator.clipboard.writeText(token);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   // People
-  const [entities, setEntities] = useState<Record<string, string>>(
-    Object.fromEntries(props.people.map((p) => [p.id, p.entityId])),
-  );
   const [tracked, setTracked] = useState<Record<string, boolean>>(
     Object.fromEntries(props.people.map((p) => [p.id, p.tracked])),
   );
@@ -127,7 +98,7 @@ export function PlacesAdminForm(props: {
     startTransition(async () => {
       setPeopleMsg(null);
       const res = await savePlacesPeopleAction(
-        props.people.map((p) => ({ userId: p.id, tracked: !!tracked[p.id] || !!(entities[p.id] ?? "").trim(), entityId: entities[p.id] ?? "" })),
+        props.people.map((p) => ({ userId: p.id, tracked: !!tracked[p.id] })),
       );
       if (!res.error) await savePlacesConfirmAllAction(props.people.filter((p) => !p.parent && confirmAll[p.id]).map((p) => p.id));
       setPeopleMsg(res.error ? { ok: false, text: res.error } : { ok: true, text: "Saved." });
@@ -219,12 +190,6 @@ export function PlacesAdminForm(props: {
           />
           {props.lastReceived ? `Last location received ${props.lastReceived}` : "Nothing received yet"}
         </p>
-        {props.unlinked && (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            <span className="font-mono">{props.unlinked.entityId}</span> sent a location ({props.unlinked.when})
-            but isn&rsquo;t linked to anyone. Link it under People.
-          </p>
-        )}
         <p className="text-sm text-muted">
           {props.totalPoints.toLocaleString()} point{props.totalPoints === 1 ? "" : "s"} stored · {size(props.storageBytes)}
         </p>
@@ -295,34 +260,6 @@ export function PlacesAdminForm(props: {
       </section>
       )}
 
-      {props.tab === "setup" && (
-      <section className={card}>
-        <h2 className={label}>Home Assistant token</h2>
-        {token ? (
-          <div className="space-y-3">
-            <div className="flex gap-2">
-              <input
-                readOnly
-                value={token}
-                aria-label="New token"
-                onFocus={(e) => e.currentTarget.select()}
-                className={`${field} font-mono`}
-              />
-              <button type="button" onClick={copy} className={secondary}>
-                {copied ? "Copied" : "Copy"}
-              </button>
-            </div>
-            <p className="text-sm font-medium text-amber-800">Copy it now. It isn&rsquo;t shown again.</p>
-          </div>
-        ) : (
-          <p className="text-sm">{props.tokenMade ? `Made ${props.tokenMade}` : "No token yet"}</p>
-        )}
-        <button type="button" onClick={makeToken} disabled={pending} className={props.tokenMade ? secondary : primary}>
-          {props.tokenMade ? "New token" : "Make token"}
-        </button>
-      </section>
-      )}
-
       {props.tab === "people" && (
       <section className={card}>
         <h2 className={label}>People</h2>
@@ -332,9 +269,7 @@ export function PlacesAdminForm(props: {
             <li key={p.id} className="flex flex-wrap items-center gap-3">
               <Avatar name={p.name} color={p.color} avatarPath={p.avatarPath} avatarPosition={p.avatarPosition} size="sm" />
               <div className="min-w-0 flex-1 basis-56">
-                <label htmlFor={`ent-${p.id}`} className="block text-sm font-medium">
-                  {p.name}
-                </label>
+                <p className="block text-sm font-medium">{p.name}</p>
                 <p className="text-xs text-muted">
                   {p.last
                     ? [p.last.when, p.last.accuracy, p.last.battery, p.last.speed].filter(Boolean).join(" · ")
@@ -354,26 +289,15 @@ export function PlacesAdminForm(props: {
                   </p>
                 ))}
               </div>
-              <input
-                id={`ent-${p.id}`}
-                value={entities[p.id] ?? ""}
-                onChange={(e) => setEntities({ ...entities, [p.id]: e.target.value })}
-                placeholder="Home Assistant entity (optional)"
-                autoCapitalize="none"
-                autoComplete="off"
-                spellCheck={false}
-                className={`${field} basis-64 flex-1 font-mono`}
-              />
               <label className="flex basis-full items-center gap-2 pl-11 text-sm">
                 <input
                   type="checkbox"
-                  checked={!!tracked[p.id] || !!(entities[p.id] ?? "").trim()}
-                  disabled={!!(entities[p.id] ?? "").trim()}
+                  checked={!!tracked[p.id]}
                   onChange={(e) => setTracked({ ...tracked, [p.id]: e.target.checked })}
                   className="h-4 w-4 accent-[var(--color-accent)]"
                 />
                 <span>On Family map</span>
-                <span className="text-xs text-muted">Shares from the Kairos app, or Home Assistant if an entity is set</span>
+                <span className="text-xs text-muted">Shares from the Kairos app</span>
               </label>
               <label className="flex basis-full items-center gap-2 pl-11 text-sm">
                 <input

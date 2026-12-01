@@ -68,16 +68,6 @@ export function bustZones(): void {
  *  source (v0.819): Home Assistant's points are then kept but not acted on. */
 export const APP_SOURCE_MS = 15 * 60_000;
 
-/** People whose Kairos app sent a point in the last 15 minutes. */
-export async function sharingFromApp(userIds: string[]): Promise<Set<string>> {
-  if (userIds.length === 0) return new Set();
-  const rows = (await prisma.locationPoint.findMany({
-    where: { userId: { in: userIds }, source: "app", at: { gte: new Date(Date.now() - APP_SOURCE_MS) } },
-    distinct: ["userId"],
-    select: { userId: true },
-  })) as { userId: string }[];
-  return new Set(rows.map((r) => r.userId));
-}
 
 /** How close a stop's middle must be to a zone's centre to count as in it
  *  when the phone didn't say so (v0.813.2). */

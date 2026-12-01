@@ -8,7 +8,6 @@ import { notify, saveFirebase } from "@/lib/push";
 import { clearSetting, setSetting } from "@/lib/settings";
 import { CONFIRM_ALL } from "@/lib/places/visits";
 import {
-  createIngestToken,
   deleteHistory,
   savePeople,
   saveKeys,
@@ -30,16 +29,8 @@ export async function savePlacesKeysAction(input: {
   return { error: null };
 }
 
-/** Make a new Places token (the old one stops working). Returned once. */
-export async function createPlacesTokenAction(): Promise<{ token: string }> {
-  await requireAdmin();
-  const token = await createIngestToken();
-  revalidatePath("/admin/places");
-  return { token };
-}
-
 export async function savePlacesPeopleAction(
-  rows: { userId: string; tracked: boolean; entityId: string }[],
+  rows: { userId: string; tracked: boolean }[],
 ): Promise<{ error: string | null }> {
   await requireAdmin();
   const res = await savePeople(rows);

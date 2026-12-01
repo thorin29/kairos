@@ -110,7 +110,7 @@ const TILES: Tile[] = [
   {
     href: "/admin/places",
     label: "Family map",
-    blurb: "Family locations from Home Assistant",
+    blurb: "Family locations from the Kairos app",
     icon: <MapIcon className="h-7 w-7" />,
     ready: true,
   },

@@ -37,8 +37,8 @@ type Draft = {
 /**
  * Zones (v0.819): where each zone is, kept in Kairos. The Kairos app's points
  * are placed in a zone by its circle, or by its Wi-Fi (Home). Also each
- * zone's colour on Family map. Zones only Home Assistant knows about show as
- * not placed.
+ * zone's colour on Family map. Zone names seen in older points (from Home
+ * Assistant, before v0.828) show as not placed until they age out.
  */
 export function ZonesEditor({
   zones,

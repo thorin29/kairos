@@ -1,5 +1,18 @@
 # Decisions
 
+## 2026-12 — Home Assistant out of Family map (v0.828)
+
+- The Kairos app's Share my location does the collecting now, so Kairos no
+  longer takes locations from Home Assistant. Removed: `POST
+  /api/v1/places/ingest` and its parser, the Places token (create action,
+  Admin → Family map → Setup card, `places.ingestTokenHash/CreatedAt` and
+  `places.unlinked` settings), `PlacesPerson.entityId` (migration
+  190_drop_ha_ingest) and its People-tab box and "Home Assistant:" line, HA
+  zone icons (`noteZoneIcons`), `sharingFromApp`, docs/places-home-assistant.md.
+- Kept: every point HA sent (`source` null) as history, and the code that reads
+  them (day building prefers app points; live prefers app rows). Telling HA
+  when someone's home (the other direction) is a later, separate feature.
+
 ## 2026-11 — Cardio legend; repeating tasks' next date (v0.827.2)
 
 - The Cardio card named only this week's kinds, so an earlier week's colour

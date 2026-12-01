@@ -49,14 +49,14 @@ parties holding your family's schedule.
   totals to `/api/v1/game-time/ingest`; Kairos owns the durable history.
 - **Family map** (Places in the code). One Google map with everyone on it: where each person is (a
   saved address, a store name or a street address), since when, when their
-  phone last reported, and battery, with a full-screen map. Home Assistant
-  sends each phone's location to `/api/v1/places/ingest`; Kairos keeps the
+  phone last reported, and battery, with a full-screen map. Each phone shares
+  its location from the Kairos app (Settings → Share my location); Kairos keeps the
   history and caches Google's answers so the same place is never looked up
   twice. Speed while driving, Follow someone, today's tracks per person
   (drives on the roads), a History page per person (stops, drives, totals,
   replay), "Not right?" to fix a place's name, and arrive/leave notification
-  rules (delivered by the app; instant with optional Firebase). Setup:
-  `docs/places-home-assistant.md`.
+  rules (delivered by the app; instant with optional Firebase). Zones (Home,
+  work, school) are set under Admin → Family map → Zones.
 - **Shopping.** A shared shopping list that learns the items you buy and their
   icons — including a custom set of 244 colourful icons for the items and stores
   that emoji handle badly, offered as suggestions and searchable from the admin

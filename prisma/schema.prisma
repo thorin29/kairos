@@ -2226,12 +2226,11 @@ model ClassPlanUnit {
 }
 
 // Places (v0.755): who is on Family map. No row means the person isn't
-// tracked. `entityId` is the Home Assistant entity that reports for them;
-// null when only the Kairos app sends their location (v0.819).
+// tracked. Their location comes from the Kairos app (the Home Assistant
+// entity link went in v0.828).
 model PlacesPerson {
   userId    String   @id
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  entityId  String?  @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -2251,12 +2250,12 @@ model LocationPoint {
   courseDeg Float?
   altitudeM Float?
   battery   Int?
-  // The Home Assistant zone the person was in (v0.760), e.g. "Home", "Work";
-  // null when in none or when the source isn't Home Assistant.
+  // The zone the person was in, e.g. "Home", "Work": Kairos's own zones for
+  // the app's points (v0.819); Home Assistant's for points before v0.828.
   zone      String?
   /// "phone" for the Kairos app's own GPS on a backpacking trip (v0.779),
   /// "app" for the app's everyday location sharing (v0.819); null for Home
-  /// Assistant.
+  /// Assistant (points before v0.828, when it stopped sending).
   source    String?
   /// From the app (v0.819): steps counted since the previous point, and what
   /// the phone worked out it was doing ("still", "walking", "running",
@@ -2271,8 +2270,8 @@ model LocationPoint {
   @@unique([userId, at])
 }
 
-// A zone on Family map. Its look (v0.779): icon (sent by the HA automation)
-// and the colour picked in Admin. Where it is (v0.819), set in Admin → Family
+// A zone on Family map. Its look (v0.779): icon (Home Assistant sent these
+// before v0.828) and the colour picked in Admin. Where it is (v0.819), set in Admin → Family
 // map → Zones: the app's points are placed in a zone by these. `wifi` = the
 // network name that also counts as being there (Home).
 model PlacesZone {
@@ -2454,8 +2453,8 @@ model PlacesNotifyRule {
   placeName      PlaceName?    @relation(fields: [placeNameId], references: [id], onDelete: Cascade)
   savedAddressId String?
   savedAddress   SavedAddress? @relation(fields: [savedAddressId], references: [id], onDelete: Cascade)
-  // A Home Assistant zone name instead (v0.760): arrive/leave follow HA's own
-  // zone changes (its boundaries and home-network detection).
+  // A zone name instead (v0.760): arrive/leave follow the zone the person's
+  // points are in (Kairos's zones and Wi-Fi since v0.819).
   zone           String?
   onArrive       Boolean       @default(true)
   onLeave        Boolean       @default(false)
