@@ -22,4 +22,12 @@ describe("pickPlace (v0.795)", () => {
   it("asks which one when two are nearly as close", () => {
     expect(pickPlace([place("a", 0, 60), place("b", 30, 60)], at(14))).toEqual({ placeNameId: "a", altPlaceNameId: "b" });
   });
+  it("doesn't ask when the two are the same place confirmed twice (v0.826.2)", () => {
+    const a = { ...place("a", 0, 60), name: "Pizza Place" };
+    const b = { ...place("b", 30, 60), name: "pizza place " };
+    expect(pickPlace([a, b], at(14))).toEqual({ placeNameId: "a", altPlaceNameId: null });
+    const g1 = { ...place("a", 0, 60), name: "Cafe", googlePlaceId: "g1" };
+    const g2 = { ...place("b", 30, 60), name: "Bakery", googlePlaceId: "g1" };
+    expect(pickPlace([g1, g2], at(14))).toEqual({ placeNameId: "a", altPlaceNameId: null });
+  });
 });

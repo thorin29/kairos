@@ -31,7 +31,23 @@ const KEEP_MS = 30 * 24 * 60 * 60_000;
 const PER_TICK = 6;
 const PAGE = 50;
 
-type NameRow = { id: string; lat: number; lng: number; radiusM: number; userId: string | null };
+type NameRow = {
+  id: string;
+  lat: number;
+  lng: number;
+  radiusM: number;
+  userId: string | null;
+  name?: string | null;
+  googlePlaceId?: string | null;
+};
+
+/** Two confirmed places that are really one (same Google place or name; v0.826.2). */
+function samePlace(a: NameRow, b: NameRow): boolean {
+  if (a.googlePlaceId && a.googlePlaceId === b.googlePlaceId) return true;
+  // Same name within a few metres of each other: one place, whatever ids Google gave.
+  const n = (x: NameRow) => (x.name ?? "").trim().toLowerCase();
+  return n(a) !== "" && n(a) === n(b);
+}
 
 async function namesNear(p: Pt, userId: string): Promise<NameRow[]> {
   const b = boxAround(p, 300);
@@ -42,7 +58,7 @@ async function namesNear(p: Pt, userId: string): Promise<NameRow[]> {
       lat: { gte: b.minLat, lte: b.maxLat },
       lng: { gte: b.minLng, lte: b.maxLng },
     },
-    select: { id: true, lat: true, lng: true, radiusM: true, userId: true },
+    select: { id: true, lat: true, lng: true, radiusM: true, userId: true, name: true, googlePlaceId: true },
   })) as NameRow[];
 }
 
@@ -53,7 +69,9 @@ export function pickPlace(rows: NameRow[], p: Pt): { placeNameId: string | null;
     .filter((x) => x.d <= x.r.radiusM)
     .sort((a, b) => a.d - b.d);
   if (inside.length === 0) return { placeNameId: null, altPlaceNameId: null };
-  const alt = inside.length > 1 && inside[1].d - inside[0].d < TIE_M ? inside[1].r.id : null;
+  // The same place confirmed twice is no toss-up (v0.826.2).
+  const other = inside.slice(1).find((x) => !samePlace(x.r, inside[0].r));
+  const alt = other && other.d - inside[0].d < TIE_M ? other.r.id : null;
   return { placeNameId: inside[0].r.id, altPlaceNameId: alt };
 }
 
@@ -318,7 +336,14 @@ function toRow(v: VisitRow): PlaceVisitRow {
     address: v.zone ? null : shortAddress(v.placeName?.address ?? spotAddr ?? null),
     confirmed: Boolean(v.zone || v.placeName),
     placeKey: v.zone ? `zone:${v.zone}` : v.placeName ? `name:${v.placeName.id}` : v.spot ? `spot:${v.spot.id}` : null,
-    choices: v.altPlaceName && v.placeName ? [{ id: v.placeName.id, name: v.placeName.name }, { id: v.altPlaceName.id, name: v.altPlaceName.name }] : null,
+    // Two of the same name isn't a choice (v0.826.2).
+    choices:
+      v.altPlaceName && v.placeName && (v.altPlaceName.name ?? "").trim().toLowerCase() !== (v.placeName.name ?? "").trim().toLowerCase()
+        ? [
+            { id: v.placeName.id, name: v.placeName.name },
+            { id: v.altPlaceName.id, name: v.altPlaceName.name },
+          ]
+        : null,
   };
 }
 
@@ -536,6 +561,19 @@ export async function confirmSpot(
   if (!s.label || !fresh(s.labelAt)) return { error: "No name to confirm. Pick or type one." };
   const radiusM = radiusFor(kind, size) ?? SIZES.normal;
   const c = movedTo(s, at);
+  // Already confirmed (another visit there, maybe on another day): use that
+  // one instead of making a second "Which one?" twin (v0.826.2).
+  const b = boxAround(c, 300);
+  const same = (await prisma.placeName.findFirst({
+    where: s.googlePlaceId
+      ? { googlePlaceId: s.googlePlaceId }
+      : { name: s.label, lat: { gte: b.minLat, lte: b.maxLat }, lng: { gte: b.minLng, lte: b.maxLng } },
+    select: { id: true, lat: true, lng: true, radiusM: true },
+  })) as { id: string; lat: number; lng: number; radiusM: number } | null;
+  if (same) {
+    await rematchAround(s, Math.max(same.radiusM, radiusM) + metres(s, same));
+    return { error: null };
+  }
   await prisma.placeName.create({
     data: { name: s.label, address: s.address, googlePlaceId: s.googlePlaceId, lat: c.lat, lng: c.lng, radiusM, kind: cleanKind(kind) },
   });

@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-11 — No "Which one?" between twins (v0.826.2)
+
+- `confirmSpot` always created a new `PlaceName`, so confirming a second
+  spot at a place already saved (another day's visit) made a twin; the next
+  visit there landed between the two and asked "Which one?" with the same
+  name twice. Now it reuses a place with the same Google id (or the same name
+  within 300 m), as `moveVisit` already did. `pickPlace` skips an alternative
+  that's the same place (same Google id or name), and the visit list drops
+  the choice when both names match, for visits matched before.
+
 ## 2026-11 — Family map refresh in parallel (v0.826.1)
 
 - `loadLive` built each person one after another (2–3 queries and a place
