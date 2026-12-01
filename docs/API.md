@@ -1998,7 +1998,8 @@ map. Web sign-in is for parents, so the device hands itself over:
 - "Not right?" in the app (v0.768): `GET /api/v1/places/view/choices?lat=&lng=&acc=` (nearby
   businesses), `GET /api/v1/places/view/search?lat=&lng=&q=` (Text Search near the spot, 40 a day →
   `{ choices: [{ name, address, placeId, lat, lng, distanceM }], error }`), and
-  `POST /api/v1/places/view/name` `{ lat, lng, name, address, placeId, placeLat, placeLng, forUserId }`.
+  `POST /api/v1/places/view/name` `{ lat, lng, name, address, placeId, placeLat, placeLng, forUserId }`
+  (`forUserId` is ignored since v0.827.1: every saved place is everyone's).
   These three need the header `x-kairos-embed: 1` (or a device token), which another site can't
   send with the cookie.
 - Day corrections (v0.769), parents only, same header: `POST /api/v1/places/view/stops` with

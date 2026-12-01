@@ -126,7 +126,6 @@ export function PlaceFix({
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<PlaceChoice[] | null>(null);
   const [searching, setSearching] = useState(false);
-  const [forOne, setForOne] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -174,7 +173,7 @@ export function PlaceFix({
         placeId: c.placeId,
         placeLat: c.lat,
         placeLng: c.lng,
-        forUserId: forOne && !everyoneOnly ? personId : null,
+        forUserId: null,
         ...(extra ?? {}),
       });
       if (res.error) setError(res.error);
@@ -221,19 +220,6 @@ export function PlaceFix({
 
       {controls}
 
-      {!onPick && !everyoneOnly && (
-      <fieldset className="flex flex-wrap gap-x-5">
-        <legend className="sr-only">Who sees this name</legend>
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="radio" name="who" checked={!forOne} onChange={() => setForOne(false)} className="h-4 w-4" />
-          For everyone
-        </label>
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="radio" name="who" checked={forOne} onChange={() => setForOne(true)} className="h-4 w-4" />
-          Just {personName}
-        </label>
-      </fieldset>
-      )}
 
       {error && <p className="text-sm text-red-700">{error}</p>}
 

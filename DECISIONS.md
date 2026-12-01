@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-11 — Saved places are everyone's (v0.827.1)
+
+- The owner: what matters is an accurate place, not private names; everyone
+  can share the same saved places. Migration 189_places_for_everyone merges
+  twins across people (same Google id, or same name within 150 m; keeps the
+  family-wide one, else the oldest, at its own size), sets every
+  `PlaceName.userId` to NULL, and re-runs the Google-place match for waiting
+  stops. `saveFamilyName` ignores `forUserId`; the "For everyone / Just X"
+  choice is gone from the name sheet. The column stays for now.
+
 ## 2026-11 — Merge place twins; match by Google place (v0.827)
 
 - Migration 188_merge_place_twins (data only): `PlaceName` rows for the same

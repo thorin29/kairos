@@ -8,7 +8,6 @@ import { textSearch } from "@/lib/places/google";
 import { bump, canCall } from "@/lib/places/usage";
 import { bustPlaceMemo } from "@/lib/places/live";
 import { candidatesNear } from "@/lib/places/resolve";
-import { trackedIds } from "@/lib/places/tracks";
 
 /**
  * "Not right?" (v0.768): the family says what a spot really is. Nearby
@@ -73,7 +72,6 @@ export async function saveFamilyName(input: {
   const name = input.name.trim().slice(0, 80);
   if (!name) return { error: "Type a name." };
   if (!usable(input.lat, input.lng)) return { error: "That spot has no usable position." };
-  if (input.forUserId && (await trackedIds([input.forUserId])).length === 0) return { error: "That person isn't tracked." };
   let radiusM = 120;
   if (input.placeLat != null && input.placeLng != null && usable(input.placeLat, input.placeLng)) {
     const d = metres({ lat: input.lat, lng: input.lng }, { lat: input.placeLat, lng: input.placeLng });
@@ -88,7 +86,8 @@ export async function saveFamilyName(input: {
       name,
       address: input.address?.trim().slice(0, 200) || null,
       googlePlaceId: input.placeId?.slice(0, 300) || null,
-      userId: input.forUserId,
+      // Every saved place is everyone's (v0.827.1): `forUserId` is ignored.
+      userId: null,
       radiusM,
       kind: cleanKind(input.kind),
     },

@@ -110,8 +110,8 @@ Kept here so they don't come back as open items.
 
 ## Versions
 
-- Web 0.827.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
-  188_merge_place_twins, all registered in `MIGRATIONS`.
+- Web 0.827.1 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
+  189_places_for_everyone, all registered in `MIGRATIONS`.
 - App 0.603.4 (versionCode 691, CLIENT_BUILD 691).
 - ice-time 0.1.3.
 - Game-time collector 5.0.0.

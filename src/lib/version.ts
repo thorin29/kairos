@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.827.0";
+export const APP_VERSION = "0.827.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -201,11 +201,16 @@ export const MIGRATIONS = [
   "186_baro_elevation",
   "187_sos",
   "188_merge_place_twins",
+  "189_places_for_everyone",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.827.1",
+    summary: ["Every saved place is for the whole family: places saved just for one person are now everyone's, copies of the same place merge, and naming a place no longer asks who it's for."],
+  },
   {
     version: "0.827.0",
     summary: [
