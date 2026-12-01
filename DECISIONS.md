@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12 — Today's reading (v0.829)
+
+- The Bible tile on a person's page grew a check line per late day plus the
+  personal reading. Now `BibleTile`: two lines at most, green when all read,
+  red with the family plan's late count; it links to /person/[id]/bible,
+  which is now Today's reading: a card per plan (family, then own), today's
+  reading with a big check, missed days inside the card with Mark all read,
+  and "Plans and progress" to /bible. Own-plan missed days are the last week's
+  unread days (the personal plan's window), from the plan's start.
+- `readingToday` (src/lib/bible/today.ts) feeds the page and GET
+  /api/v1/reading/today for the app (0.604).
+
 ## 2026-12 — Home Assistant out of Family map (v0.828)
 
 - The Kairos app's Share my location does the collecting now, so Kairos no

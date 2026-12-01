@@ -839,6 +839,28 @@ Passages are addressed by body, not a `{ref}` path — they carry spaces and
 dashes ("Acts 27-28"). This supersedes the earlier `POST /reading/{ref}/complete`
 sketch.
 
+### Bible reading — today — **built (v0.829)**
+
+`GET /api/v1/reading/today` (device auth). What the Bible home tile opens.
+
+```jsonc
+{
+  "family": {
+    "plan": "Bible in a year",                       // null when unknown
+    "today": [{ "id": "…", "passage": "Psalm 23", "done": false }],
+    "late": [{ "id": "…", "passage": "Psalm 21", "dueISO": "2026-11-29" }]   // oldest first
+  },
+  "personal": {                                      // null without an own plan
+    "plan": "Gospels in 90 days",
+    "today": { "passage": "John 3", "iso": "2026-12-01", "read": true },   // or null
+    "late": [{ "passage": "John 2", "iso": "2026-11-30", "read": false }]  // last week, unread
+  }
+}
+```
+
+Tick family readings with `tasks/{id}/complete` / `uncomplete`, own-plan
+readings with `reading/mark` (`{ passage, read, iso }`).
+
 ### Workouts — **built** (day-level v0.186; detailed logging v0.191; reworked v0.537–0.579)
 Day-level "did you work out / rest" — the lightweight path (no set-by-set
 detail). Body `{ "date": "YYYY-MM-DD" }` optional, defaults today. All idempotent.

@@ -10,6 +10,7 @@ import { loadSchoolGetAhead } from "@/lib/queries/school-get-ahead";
 import { loadSchoolProgress } from "@/lib/queries/school-card";
 import { SchoolTile } from "@/components/school-card";
 import { ChoresTile } from "@/components/chores-card";
+import { BibleTile } from "@/components/bible-tile";
 import {
   loadWorkoutPlanNames,
   loadWorkoutDayExtras,
@@ -267,15 +268,17 @@ export default async function PersonPage({
   // School, Workouts, then Tasks and the rest.
   const tiles: React.ReactNode[] = [];
   if (catRows("BIBLE").length > 0 || personalToday) {
+    // A summary tile (v0.829); Today's reading is where they're ticked.
+    const famToday = catToday("BIBLE")[0];
     tiles.push(
-      <ListTile
+      <BibleTile
         key="bible"
         icon={<BibleIcon className="h-[18px] w-[18px]" />}
         color={CATEGORY_COLORS.BIBLE}
-        label="Bible"
         href={`/person/${id}/bible`}
-        lines={lines("BIBLE")}
-        personal={personalToday ? { userId: id, passage: personalToday.passage, dayISO: personalToday.iso, read: personalToday.read } : null}
+        family={famToday ? { passage: famToday.title, done: famToday.status === "COMPLETE" } : null}
+        late={catOverdue("BIBLE").filter((r) => r.status !== "COMPLETE").length}
+        personal={personalToday ? { passage: personalToday.passage, read: personalToday.read } : null}
       />,
     );
   }

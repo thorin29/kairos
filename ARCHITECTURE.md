@@ -123,6 +123,11 @@ Every chapter read is a row (`BibleRead`), so counts and timing are worked
 out from the ledger each time (`src/lib/bible/tracker.ts`, pure) rather than
 stored: a level has been read as many times as its least-read chapter.
 
+Today's reading (v0.829, `src/lib/bible/today.ts`) is what the Bible home tile
+opens: the family plan's reading today and missed days (tasks), and the
+person's own plan's (marked in `BibleRead`), for the web page and
+`GET /api/v1/reading/today`.
+
 ### Position is laid out, not scrolled to
 
 The reading deck centres today by pushing every card sideways by its distance

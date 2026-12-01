@@ -110,9 +110,9 @@ Kept here so they don't come back as open items.
 
 ## Versions
 
-- Web 0.828.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
+- Web 0.829.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
   190_drop_ha_ingest, all registered in `MIGRATIONS`.
-- App 0.603.6 (versionCode 693, CLIENT_BUILD 693).
+- App 0.604.0 (versionCode 694, CLIENT_BUILD 694).
 - ice-time 0.1.3.
 - Game-time collector 5.0.0.
 
