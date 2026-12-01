@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.826.2";
+export const APP_VERSION = "0.827.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -200,11 +200,19 @@ export const MIGRATIONS = [
   "185_zone_track_inside",
   "186_baro_elevation",
   "187_sos",
+  "188_merge_place_twins",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.827.0",
+    summary: [
+      "Places saved twice are merged into one (the oldest, at its own size), so they no longer show twice or ask \"Which one?\".",
+      "A stop just outside a confirmed place (within about 100 ft of its edge) that Google names as that same place goes to it without asking.",
+    ],
+  },
   {
     version: "0.826.2",
     summary: ["Family map history no longer asks \"Which one?\" between two places with the same name, and confirming a place that's already saved reuses it instead of adding a twin."],

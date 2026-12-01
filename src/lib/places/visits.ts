@@ -23,6 +23,10 @@ import { getSetting } from "@/lib/settings";
 export const SIZES = { small: 60, normal: 120, large: 250 } as const;
 /** Two places this close in distance from a stop are a toss-up: "Which one?". */
 const TIE_M = 25;
+/** Same name this close: the same place saved twice (v0.827). */
+const TWIN_M = 150;
+/** A stop Google names as a confirmed place, this far past its edge at most, is that place (v0.827; ~100 ft). */
+const AUTO_EDGE_M = 30;
 /** An unconfirmed stop this close to an existing spot is the same spot. */
 const SPOT_M = 50;
 /** Google lets its answers be kept 30 days. */
@@ -140,6 +144,28 @@ async function spotFor(p: Pt, typed: { name: string | null; address: string | nu
   return row.id;
 }
 
+/**
+ * A stop outside every confirmed circle that Google names as a place the
+ * family already confirmed, just past its edge: that place, nothing to
+ * confirm (v0.827). Same Google place only, never just the same name, and
+ * the place keeps its size.
+ */
+async function confirmedByGoogle(p: Pt, spotId: string, userId: string): Promise<string | null> {
+  const spot = (await prisma.placeSpot.findUnique({ where: { id: spotId }, select: { googlePlaceId: true } })) as {
+    googlePlaceId: string | null;
+  } | null;
+  if (!spot?.googlePlaceId) return null;
+  const rows = (await prisma.placeName.findMany({
+    where: { googlePlaceId: spot.googlePlaceId, OR: [{ userId: null }, { userId }] },
+    select: { id: true, lat: true, lng: true, radiusM: true },
+  })) as { id: string; lat: number; lng: number; radiusM: number }[];
+  const hit = rows
+    .map((r) => ({ r, d: metres(p, r) }))
+    .filter((x) => x.d <= x.r.radiusM + AUTO_EDGE_M)
+    .sort((a, b) => a.d - b.d)[0];
+  return hit?.r.id ?? null;
+}
+
 /** Write one person's finished day as visits (again, if it was written). */
 export async function snapshotDay(userId: string, dayISO: string): Promise<number> {
   const day = await loadDay(userId, dayISO, { names: false, snap: false });
@@ -175,6 +201,11 @@ export async function snapshotDay(userId: string, dayISO: string): Promise<numbe
       if (!placeNameId) {
         const typed = s.editId && s.place?.name ? { name: s.place.name, address: s.place.address ?? null } : null;
         spotId = await spotFor(p, typed);
+        const known = typed ? null : await confirmedByGoogle(p, spotId, userId);
+        if (known) {
+          placeNameId = known;
+          spotId = null;
+        }
       }
     }
     rows.push({
@@ -273,6 +304,7 @@ export async function rematchAround(p: Pt, radiusM: number): Promise<void> {
   for (const v of visits) {
     const p2 = { lat: v.lat, lng: v.lng };
     const got = pickPlace(await namesNear(p2, v.userId), p2);
+    if (!got.placeNameId && v.spotId) got.placeNameId = await confirmedByGoogle(p2, v.spotId, v.userId);
     if (got.placeNameId === v.placeNameId && got.altPlaceNameId === v.altPlaceNameId && (got.placeNameId ? !v.spotId : true)) continue;
     await prisma.placeVisit.update({
       where: { id: v.id },
@@ -562,8 +594,9 @@ export async function confirmSpot(
   const radiusM = radiusFor(kind, size) ?? SIZES.normal;
   const c = movedTo(s, at);
   // Already confirmed (another visit there, maybe on another day): use that
-  // one instead of making a second "Which one?" twin (v0.826.2).
-  const b = boxAround(c, 300);
+  // one instead of making a second "Which one?" twin (v0.826.2; v0.827
+  // same name within 150 m).
+  const b = boxAround(c, TWIN_M);
   const same = (await prisma.placeName.findFirst({
     where: s.googlePlaceId
       ? { googlePlaceId: s.googlePlaceId }

@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-11 — Merge place twins; match by Google place (v0.827)
+
+- Migration 188_merge_place_twins (data only): `PlaceName` rows for the same
+  people (`userId`, or both family-wide) that share a Google place id, or the
+  same name within 150 m, merge into the oldest; visits, alternatives, notify
+  rules repoint, alert state for the twin is dropped, the keeper takes a
+  missing kind/address/Google id. The keeper keeps its own size.
+- Unconfirmed stops (`spotId`) whose spot Google named as a confirmed place,
+  within that place's radius + 30 m (~100 ft), move to it — in the migration
+  for what's there and in `snapshotDay`/`rematchAround` from now on
+  (`confirmedByGoogle`). Same Google id only, never the name alone; a place
+  never grows by itself. The owner wanted small places and no 300 m reach.
+- `confirmSpot` reuse by name now within 150 m (was 300).
+
 ## 2026-11 — No "Which one?" between twins (v0.826.2)
 
 - `confirmSpot` always created a new `PlaceName`, so confirming a second
