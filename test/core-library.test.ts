@@ -3,6 +3,7 @@ import {
   ARMS_LIBRARY,
   CORE_LIBRARY,
   coreDayName,
+  withoutLaterTest,
   libraryCoreWorkout,
   PLANK_TEST,
   cleanCoreDay,
@@ -209,5 +210,24 @@ describe("isometric days (v0.661)", () => {
     expect(moves.filter((n) => n === "Wall sit").length).toBe(1);
     expect(testTitleFor("iso")).toBe("Monthly test");
     expect(testTitleFor("core")).toBe("Plank test");
+  });
+});
+
+describe("withoutLaterTest (v0.828.1)", () => {
+  const core = { withTest: true, kind: undefined };
+  const ex = ["plank", "a", "b"];
+  it("drops this month's test from a day in an earlier month", () => {
+    expect(withoutLaterTest(core, ex, "2026-11-25", "2026-12-01")).toEqual({ exercises: ["a", "b"], dropped: true });
+  });
+  it("keeps the test on a day in this month", () => {
+    expect(withoutLaterTest(core, ex, "2026-12-02", "2026-12-09").dropped).toBe(false);
+  });
+  it("leaves a day without the test alone", () => {
+    expect(withoutLaterTest({ withTest: false }, ex, "2026-11-25", "2026-12-01").exercises).toEqual(ex);
+  });
+  it("drops all three isometric holds", () => {
+    const iso = { withTest: true, kind: "iso" };
+    const r = withoutLaterTest(iso, ["h1", "h2", "h3", "x"], "2026-11-25", "2026-12-01");
+    expect(r.exercises).toEqual(["x"]);
   });
 });

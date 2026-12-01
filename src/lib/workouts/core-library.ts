@@ -507,3 +507,21 @@ export function rotationStepsAhead(dayISO: string, loggedOn: readonly string[], 
   if (!logged.length) while (wd(base) !== dow) base = plusDays(base, 1);
   return Math.max(0, Math.round((Date.parse(`${dayISO}T12:00:00Z`) - Date.parse(`${base}T12:00:00Z`)) / (7 * 86_400_000)));
 }
+
+/**
+ * A rotation entry seen on a past day (v0.828.1). The entry is rewritten in
+ * place, so on the 1st of a month it picks up that month's test while the
+ * workout last logged is still in place (the rotation moves on a week after
+ * its log). Read back for a day in an earlier month, that test was never part
+ * of the day: drop it, so a finished day doesn't turn overdue.
+ */
+export function withoutLaterTest<E>(
+  core: { withTest?: boolean; kind?: string } | null | undefined,
+  exercises: E[],
+  dayISO: string,
+  todayISO: string,
+): { exercises: E[]; dropped: boolean } {
+  const n = testCountFor(core);
+  if (n === 0 || dayISO.slice(0, 7) === todayISO.slice(0, 7)) return { exercises, dropped: false };
+  return { exercises: exercises.slice(n), dropped: true };
+}

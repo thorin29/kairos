@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.828.0";
+export const APP_VERSION = "0.828.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -208,6 +208,10 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.828.1",
+    summary: ["A new month's plank or isometric test no longer lands on last month's finished rotation day and turns it overdue: it waits for this month's first Core or Isometric day."],
+  },
   {
     version: "0.828.0",
     summary: ["Family map takes locations only from the Kairos app: Home Assistant no longer sends them, and its token and entity settings are gone. Past locations stay."],

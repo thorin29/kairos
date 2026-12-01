@@ -68,6 +68,7 @@ import {
   switchesSides,
   testCountFor,
   testTitleFor,
+  withoutLaterTest,
   type CoreWorkout,
 } from "@/lib/workouts/core-library";
 
@@ -3325,6 +3326,7 @@ async function asLoggedRotation<P extends { id: string; name: string; category: 
 ): Promise<P[]> {
   const rot = plans.filter((p) => p.core && p.name.includes(" \u00b7 "));
   if (rot.length === 0) return plans;
+  const today = todayISO();
   const sessions = (await prisma.workoutSession.findMany({
     where: { userId, date: toDateColumn(dayISO), isRest: false },
     select: {
@@ -3346,7 +3348,12 @@ async function asLoggedRotation<P extends { id: string; name: string; category: 
     const done = sessions.find(
       (x) => x.name && x.name !== p.name && x.name.startsWith(prefix) && (x.category ?? null) === ((p.category as string | null) ?? null),
     );
-    if (!done || done.sets.length === 0) return p;
+    if (!done || done.sets.length === 0) {
+      // Still the workout in place: without a later month's test (v0.828.1).
+      const cut = withoutLaterTest(p.core as { withTest?: boolean; kind?: string }, p.exercises, dayISO, today);
+      if (!cut.dropped) return p;
+      return { ...p, exercises: cut.exercises, core: { ...(p.core as Record<string, unknown>), withTest: false } };
+    }
     const seen = new Set<string>();
     const exercises: unknown[] = [];
     for (const st of done.sets) {
