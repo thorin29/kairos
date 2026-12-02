@@ -2007,7 +2007,9 @@ model MoneyEntry {
 enum CoopStatus {
   PROPOSED // suggested, collecting votes
   SELECTED // the admin-chosen reward for this season
-  GRANTED  // handed out once the participation gate was met
+  GRANTED  // done: handed out once the participation gate was met
+  EARNED   // v0.830: the month ended with every child finished; still to do
+  MISSED   // v0.830: the month ended short
 }
 
 // A proposed family (co-op) reward for a season. Anyone can propose; everyone
@@ -2020,6 +2022,13 @@ model CoopProposal {
   proposedById String
   proposedBy   User       @relation(fields: [proposedById], references: [id], onDelete: Cascade)
   status       CoopStatus @default(PROPOSED)
+  // v0.830: when the family plans to do an earned reward (Plan it), whether
+  // that's a whole day, the family calendar event made for it, and when it was
+  // done (We did it).
+  plannedFor    DateTime?
+  plannedAllDay Boolean   @default(false)
+  eventId       String?
+  doneAt        DateTime?
   votes        CoopVote[]
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt

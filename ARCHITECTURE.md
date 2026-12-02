@@ -200,7 +200,9 @@ production:
 | One event from an `.ics` file | `readIcsFile` in `src/lib/calendar/ics-import.ts` |
 | Which companions you own, at which stage | `loadOwnedCompanions` in `src/lib/companions-owned.ts` (gallery + profile picture) |
 | A family-goal vote (one per person per month, movable) | `toggleCoopVoteCore` in `src/lib/coop-core.ts` |
-| What the home card says before a goal is chosen | `coopHomeNudge` in `src/lib/coop-nudge.ts` (web banner + `/api/v1/coop`) |
+| What the home card asks of a viewer (vote, or pick on a tie) | `coopHomeNudge` in `src/lib/coop-nudge.ts` (web tile + `/api/v1/coop`) |
+| Family goal lifecycle: close day, winner, Earned/Missed | `resolveCoop` in `src/lib/coop-lifecycle.ts`, applied on read in `loadCoop` |
+| What the home family-goal card shows (one state) | `coopCard` in `src/lib/coop-card.ts` |
 | Who a shared chore is available for (none set = everyone) | `loadPoolEligibility` / `isAvailableTo` in `src/lib/chores/pool-eligibility.ts` |
 | Whose turn a shared chore is | `furthestBehind` in `loadOpenTasks` (`src/lib/queries/overview.ts`), honouring `PoolReminderOptOut` |
 | The least growth a returning companion keeps | `bankedGrowthFloor` in `src/lib/companions.ts` (read in progression) |

@@ -3,203 +3,332 @@
 import { useState, useTransition } from "react";
 import { fmtGrowth } from "@/lib/companions-growth";
 import { Avatar } from "@/components/avatar";
-import { TrophyIcon, CheckIcon, PlusIcon, TrashIcon } from "@/components/icons";
+import { TrophyIcon, CheckIcon, PlusIcon, TrashIcon, CalendarIcon, XIcon } from "@/components/icons";
+import { GoalCheckOff } from "@/components/family-goal-checkoff";
 import {
   proposeCoopReward,
   toggleCoopVote,
   selectCoopReward,
-  grantCoopReward,
   removeCoopProposal,
+  planCoopReward,
 } from "@/lib/actions/coop";
-import type { CoopData, CoopProposalView } from "@/lib/queries/coop";
+import type { CoopData, CoopHistoryEntry, CoopProposalView } from "@/lib/queries/coop";
 
 export function CoopBoard({ data, isAdmin }: { data: CoopData; isAdmin: boolean }) {
   const meterPct = data.familyPct;
+  const others = data.proposals
+    .filter((p) => p.id !== data.winner?.id)
+    .sort((a, b) => b.votes - a.votes);
 
   return (
     <div className="space-y-8">
-      {data.carried && <CarriedGoal goal={data.carried} isAdmin={isAdmin} />}
+      {data.tie && <TieCard tie={data.tie} isAdmin={isAdmin} />}
 
-      {/* Meter */}
-      <section className="rounded-2xl border border-hairline bg-surface p-5">
-        <div className="mb-1 flex items-center justify-between">
-          <p className="font-display text-lg font-semibold">Family goal</p>
-          <span className="tabular text-sm text-muted">
-            {data.childrenMeeting} of {data.childrenTotal} finished their month
-          </span>
-        </div>
+      {data.todo.length > 0 && (
+        <section>
+          <SectionTitle>Still to do</SectionTitle>
+          <div className="space-y-3">
+            {data.todo.map((g) => (
+              <TodoCard key={g.id} goal={g} isAdmin={isAdmin} />
+            ))}
+          </div>
+        </section>
+      )}
 
-        <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-hairline">
-          <div
-            className={`h-full rounded-full ${data.gateMet ? "bg-emerald-500" : "bg-accent"}`}
-            style={{ width: `${meterPct}%` }}
-          />
-        </div>
-
-        <div className="mt-3 flex flex-wrap gap-2">
-          {data.children.map((c) => (
-            <span
-              key={c.id}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
-                c.meets
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-hairline text-muted"
-              }`}
-              title={`${fmtGrowth(c.credit)} of ${data.target} days this month`}
-            >
-              <Avatar name={c.name} color={c.color} avatarPath={c.avatarPath} avatarPosition={c.avatarPosition} size="xs" />
-              {c.name}
-              {c.meets ? <CheckIcon className="h-3.5 w-3.5" /> : <span className="tabular">{fmtGrowth(c.credit)}/{data.target}</span>}
+      {/* This month */}
+      <section>
+        <SectionTitle>{data.seasonLabel}</SectionTitle>
+        <div className="rounded-2xl border border-hairline bg-surface p-5">
+          <div className="mb-1 flex items-center justify-between gap-3">
+            <p className="font-display text-lg font-semibold">
+              {data.winner ? data.winner.title : "Family goal"}
+            </p>
+            <span className="tabular shrink-0 text-sm text-muted">
+              {data.childrenMeeting} of {data.childrenTotal} finished
             </span>
-          ))}
-          {data.childrenTotal === 0 && (
-            <span className="text-sm text-muted">
-              No child accounts yet — set someone to Child in Setup.
-            </span>
+          </div>
+          <p className="text-sm text-muted">
+            {data.winner
+              ? data.winner.status === "GRANTED"
+                ? `Done${data.winner.doneLabel ? ` ${data.winner.doneLabel}` : ""}`
+                : `Winner \u00b7 ${data.winner.votes} ${data.winner.votes === 1 ? "vote" : "votes"}`
+              : data.votingOpen
+                ? `Voting ends ${data.closeLabel}. Most votes wins.`
+                : data.tie?.seasonKey === data.seasonKey
+                  ? "Tie \u2014 a parent picks the winner."
+                  : `Voting closed ${data.closeLabel}.`}
+          </p>
+
+          <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-hairline">
+            <div
+              className={`h-full rounded-full ${data.gateMet ? "bg-emerald-500" : "bg-[#ca8a04]"}`}
+              style={{ width: `${meterPct}%` }}
+            />
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {data.children.map((c) => (
+              <span
+                key={c.id}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
+                  c.meets
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border-hairline text-muted"
+                }`}
+                title={`${fmtGrowth(c.credit)} of ${data.target} days this month`}
+              >
+                <Avatar name={c.name} color={c.color} avatarPath={c.avatarPath} avatarPosition={c.avatarPosition} size="xs" />
+                {c.name}
+                {c.meets ? <CheckIcon className="h-3.5 w-3.5" /> : <span className="tabular">{fmtGrowth(c.credit)}/{data.target}</span>}
+              </span>
+            ))}
+            {data.childrenTotal === 0 && (
+              <span className="text-sm text-muted">
+                No child accounts yet — set someone to Child in Setup.
+              </span>
+            )}
+          </div>
+          {data.winner?.status === "SELECTED" && !data.gateMet && (
+            <p className="mt-3 text-xs text-muted">Earned when every kid finishes their month.</p>
           )}
         </div>
-
-        <StatusLine data={data} isAdmin={isAdmin} />
       </section>
 
-      {/* Proposals + voting */}
+      {/* Ideas + voting */}
       <section>
-        <h2 className="mb-3 text-[0.65rem] font-semibold uppercase tracking-widest text-muted">
-          Reward ideas &mdash; propose one, everyone votes
-        </h2>
+        <SectionTitle>
+          {data.votingOpen ? "Ideas \u2014 propose one, everyone votes" : "This month\u2019s ideas"}
+        </SectionTitle>
         <div className="space-y-3">
-          {data.proposals.length === 0 && (
+          {others.length === 0 && (
             <p className="text-sm text-muted">
-              No ideas yet. Add the first family reward below.
+              {data.votingOpen ? "No ideas yet. Add the first family reward below." : "No other ideas."}
             </p>
           )}
-          {[...data.proposals]
-            .sort((a, b) => b.votes - a.votes)
-            .map((p) => (
-              <ProposalCard
-                key={p.id}
-                proposal={p}
-                people={data.people}
-                isAdmin={isAdmin}
-                canGrant={data.gateMet}
-              />
-            ))}
+          {others.map((p) => (
+            <ProposalCard
+              key={p.id}
+              proposal={p}
+              people={data.people}
+              isAdmin={isAdmin}
+              canVote={data.votingOpen}
+            />
+          ))}
         </div>
-
-        <ProposeForm people={data.people} />
+        {data.votingOpen && <ProposeForm people={data.people} />}
       </section>
 
+      {data.history.length > 0 && (
+        <section>
+          <SectionTitle>Past rewards</SectionTitle>
+          <div className="divide-y divide-hairline rounded-2xl border border-hairline bg-surface">
+            {data.history.map((h) => (
+              <HistoryRow key={h.seasonKey} entry={h} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
 
-/**
- * A goal chosen in an earlier month and never checked off.
- *
- * Shown first and framed as outstanding, not as history. Its gate is the one
- * for ITS month, already decided — so either a parent can check it off now, or
- * that month genuinely wasn't finished and it says so.
- */
-function CarriedGoal({
-  goal,
-  isAdmin,
-}: {
-  goal: CoopProposalView;
-  isAdmin: boolean;
-}) {
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="mb-3 text-[0.65rem] font-semibold uppercase tracking-widest text-muted">{children}</h2>
+  );
+}
+
+/** A month whose top was a tie: parents pick; everyone else sees who's tied. */
+function TieCard({ tie, isAdmin }: { tie: NonNullable<CoopData["tie"]>; isAdmin: boolean }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-
   return (
-    <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5">
-      <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-amber-800">
-        Still to check off &mdash; {goal.seasonLabel}
+    <section className="rounded-2xl border-[1.5px] border-[#ca8a04]/45 bg-surface p-5">
+      <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-[#a16207]">
+        {tie.seasonLabel} &mdash; it&rsquo;s a tie
       </p>
-      <p className="mt-1 font-display text-lg font-semibold">{goal.title}</p>
-      {goal.detail && <p className="mt-0.5 text-sm text-muted">{goal.detail}</p>}
-
-      {goal.gateMet ? (
-        isAdmin ? (
-          <>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() =>
-                start(async () => {
-                  const r = await grantCoopReward(goal.id);
-                  setError(r.error);
-                })
-              }
-              className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-emerald-600 px-5 text-sm font-medium text-white shadow-sm hover:brightness-110 disabled:opacity-50"
-            >
-              <TrophyIcon className="h-4 w-4" />
-              {pending ? "Saving\u2026" : "We did it"}
-            </button>
-            {error && <p className="mt-1.5 text-sm text-red-700">{error}</p>}
-          </>
-        ) : (
-          <p className="mt-2 text-sm font-medium text-emerald-700">
-            Everyone finished {goal.seasonLabel} &mdash; waiting for a parent to hand it out.
-          </p>
-        )
-      ) : (
-        <p className="tabular mt-2 text-sm text-muted">
-          {goal.childrenMeeting} finished {goal.seasonLabel}, so this one never unlocked.
-        </p>
-      )}
+      <p className="mt-1 text-sm text-muted">
+        {isAdmin ? "Pick the winner." : "A parent picks the winner."}
+      </p>
+      <div className="mt-3 space-y-2">
+        {tie.candidates.map((c) => (
+          <div key={c.id} className="flex items-center gap-3 rounded-xl border border-hairline px-3 py-2">
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">{c.title}</p>
+              <p className="text-xs text-muted">
+                {c.votes} {c.votes === 1 ? "vote" : "votes"} &middot; by {c.proposedByName}
+              </p>
+            </div>
+            {isAdmin && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  start(async () => {
+                    const r = await selectCoopReward(c.id);
+                    setError(r.error);
+                  })
+                }
+                className="inline-flex h-9 shrink-0 items-center rounded-full bg-[#ca8a04] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50"
+              >
+                Pick
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
     </section>
   );
 }
 
-function StatusLine({ data, isAdmin }: { data: CoopData; isAdmin: boolean }) {
-  const [pending, start] = useTransition();
-
-  if (data.granted) {
-    return (
-      <p className="mt-4 flex items-center gap-2 text-sm font-medium text-emerald-700">
-        <TrophyIcon className="h-4 w-4" />
-        Earned: {data.granted.title} &mdash; enjoy!
-      </p>
-    );
-  }
-  if (!data.selected) {
-    return (
-      <p className="mt-4 text-sm text-muted">
-        No reward chosen yet{isAdmin ? " — pick one from the ideas below." : "."}
-      </p>
-    );
-  }
+/** An earned reward not done yet: plan it, then mark it done. */
+function TodoCard({ goal, isAdmin }: { goal: CoopProposalView; isAdmin: boolean }) {
+  const [planning, setPlanning] = useState(false);
   return (
-    <div className="mt-4">
-      <p className="text-sm">
-        Working toward: <span className="font-medium">{data.selected.title}</span>
-      </p>
-      {data.gateMet ? (
-        isAdmin ? (
+    <div className="rounded-2xl border-[1.5px] border-[#ca8a04]/45 bg-surface p-4">
+      <div className="flex items-start gap-3">
+        <TrophyIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#ca8a04]" />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">{goal.title}</p>
+          <p className="mt-0.5 text-xs text-muted">
+            Earned &middot; {goal.seasonLabel}
+            {goal.plannedLabel && (
+              <>
+                {" "}&middot; <span className="font-medium text-ink">Planned {goal.plannedLabel}</span>
+                {goal.eventId && " (on the calendar)"}
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+      {isAdmin && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={pending}
+            onClick={() => setPlanning(true)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline bg-surface px-4 text-sm font-medium hover:border-[#ca8a04]"
+          >
+            <CalendarIcon className="h-4 w-4" />
+            {goal.plannedLabel ? "Change plan" : "Plan it"}
+          </button>
+          <GoalCheckOff proposalId={goal.id} />
+        </div>
+      )}
+      {planning && <PlanDialog goal={goal} onClose={() => setPlanning(false)} />}
+    </div>
+  );
+}
+
+/** Plan it: a day, an optional time, and whether it goes on the family
+ *  calendar. Opens as an overlay. */
+function PlanDialog({ goal, onClose }: { goal: CoopProposalView; onClose: () => void }) {
+  const initial = planParts(goal);
+  const [date, setDate] = useState(initial.date);
+  const [time, setTime] = useState(initial.time);
+  const [cal, setCal] = useState(goal.plannedFor ? !!goal.eventId : true);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-label="Plan it"
+        className="w-full max-w-sm rounded-2xl bg-surface p-5 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between">
+          <p className="font-display text-lg font-semibold">Plan it</p>
+          <button type="button" aria-label="Close" onClick={onClose} className="rounded-full p-1 text-muted hover:bg-ink/5">
+            <XIcon className="h-5 w-5" />
+          </button>
+        </div>
+        <p className="mt-0.5 truncate text-sm text-muted">{goal.title}</p>
+        <label className="mt-4 block text-sm font-medium">
+          Day
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="mt-1 h-10 w-full rounded-lg border border-hairline bg-surface px-3 text-sm"
+          />
+        </label>
+        <label className="mt-3 block text-sm font-medium">
+          Time <span className="font-normal text-muted">(optional)</span>
+          <input
+            type="time"
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+            className="mt-1 h-10 w-full rounded-lg border border-hairline bg-surface px-3 text-sm"
+          />
+        </label>
+        <label className="mt-4 flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={cal} onChange={(e) => setCal(e.target.checked)} className="h-4 w-4" />
+          Add to family calendar
+        </label>
+        {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="h-10 rounded-full px-4 text-sm font-medium text-muted hover:bg-ink/5">
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={pending || !date}
             onClick={() =>
               start(async () => {
-                const r = await grantCoopReward(data.selected!.id);
-                if (r.error) alert(r.error);
+                const r = await planCoopReward({ proposalId: goal.id, date, time: time || null, addToCalendar: cal });
+                if (r.error) setError(r.error);
+                else onClose();
               })
             }
-            className="mt-2 inline-flex h-10 items-center gap-1.5 rounded-full bg-emerald-600 px-5 text-sm font-medium text-white shadow-sm hover:brightness-110 disabled:opacity-50"
+            className="h-10 rounded-full bg-[#ca8a04] px-5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50"
           >
-            <TrophyIcon className="h-4 w-4" />
-            {pending ? "Granting\u2026" : "Grant the reward"}
+            {pending ? "Saving\u2026" : "Save"}
           </button>
-        ) : (
-          <p className="mt-1 text-sm font-medium text-emerald-700">
-            Everyone made it! Waiting for a parent to hand it out.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The plan as the household's local day and time, for the dialog. */
+function planParts(goal: CoopProposalView): { date: string; time: string } {
+  if (!goal.plannedFor) return { date: "", time: "" };
+  if (goal.plannedAllDay) return { date: goal.plannedFor.slice(0, 10), time: "" };
+  const at = new Date(goal.plannedFor);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    date: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`,
+    time: `${pad(at.getHours())}:${pad(at.getMinutes())}`,
+  };
+}
+
+/** One past month: who won, by how much, and how it ended. */
+function HistoryRow({ entry }: { entry: CoopHistoryEntry }) {
+  const w = entry.winner;
+  const pill =
+    entry.outcome === "DONE"
+      ? { text: `Done${w?.doneLabel ? ` ${w.doneLabel}` : ""}`, cls: "bg-emerald-50 text-emerald-700" }
+      : entry.outcome === "EARNED"
+        ? { text: "Earned", cls: "bg-[#ca8a04]/10 text-[#a16207]" }
+        : entry.outcome === "MISSED"
+          ? { text: "Missed", cls: "bg-ink/5 text-muted" }
+          : entry.outcome === "TIE"
+            ? { text: "Tie", cls: "bg-[#ca8a04]/10 text-[#a16207]" }
+            : { text: "No ideas", cls: "bg-ink/5 text-muted" };
+  return (
+    <div className="flex items-center gap-3 px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-muted">{entry.seasonLabel}</p>
+        <p className="truncate font-medium">{w ? w.title : "\u2014"}</p>
+        {w && (
+          <p className="truncate text-xs text-muted">
+            {w.votes} {w.votes === 1 ? "vote" : "votes"}
+            {entry.runnerUp && ` \u00b7 runner-up ${entry.runnerUp.title} (${entry.runnerUp.votes})`}
           </p>
-        )
-      ) : (
-        <p className="mt-1 text-xs text-muted">
-          Unlocks when every kid finishes their month.
-        </p>
-      )}
+        )}
+      </div>
+      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${pill.cls}`}>{pill.text}</span>
     </div>
   );
 }
@@ -208,12 +337,12 @@ function ProposalCard({
   proposal,
   people,
   isAdmin,
-  canGrant,
+  canVote,
 }: {
   proposal: CoopProposalView;
   people: CoopData["people"];
   isAdmin: boolean;
-  canGrant: boolean;
+  canVote: boolean;
 }) {
   const [pending, start] = useTransition();
   const voters = new Set(proposal.voterIds);
@@ -241,21 +370,6 @@ function ProposalCard({
         </div>
         {isAdmin && !granted && (
           <div className="flex shrink-0 items-center gap-1.5">
-            {!selected && (
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() =>
-                  start(async () => {
-                    const r = await selectCoopReward(proposal.id);
-                    if (r.error) alert(r.error);
-                  })
-                }
-                className="inline-flex h-8 items-center rounded-full border border-hairline bg-surface px-3 text-xs font-medium hover:border-accent hover:text-accent disabled:opacity-50"
-              >
-                Make the goal
-              </button>
-            )}
             <button
               type="button"
               aria-label="Remove"
@@ -274,7 +388,8 @@ function ProposalCard({
         )}
       </div>
 
-      {/* Vote row: tap your face */}
+      {/* Vote row: tap your face (while voting is open) */}
+      {canVote && (
       <div className="mt-3 flex flex-wrap gap-1.5">
         {people.map((person) => {
           const voted = voters.has(person.id);
@@ -311,6 +426,7 @@ function ProposalCard({
           );
         })}
       </div>
+      )}
     </div>
   );
 }

@@ -70,6 +70,19 @@ export async function getMonthGoalDays(): Promise<number> {
   return Math.min(28, Math.max(1, n));
 }
 
+// The day of the month family-goal voting closes (v0.830); the most votes then
+// wins on its own. Day N of the window in N-week seasons. Votes count through
+// the close day itself.
+export const COOP_VOTE_CLOSE_DAY = "coop.voteCloseDay";
+export const COOP_VOTE_CLOSE_DAY_DEFAULT = 20;
+
+export async function getCoopVoteCloseDay(): Promise<number> {
+  const raw = await getSetting(COOP_VOTE_CLOSE_DAY);
+  const n = Number.parseInt(raw ?? "", 10);
+  if (!Number.isFinite(n)) return COOP_VOTE_CLOSE_DAY_DEFAULT;
+  return Math.min(28, Math.max(1, n));
+}
+
 // How many days before a reading goal's due date it surfaces as an action item
 // on the reading button — a lead time, stored in days (the UI offers days/weeks/
 // months and converts). 0 means no early surfacing: only the current (earliest

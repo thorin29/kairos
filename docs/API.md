@@ -580,12 +580,20 @@ GET  /api/v1/characters/collection                                        // you
 GET  /api/v1/coop                                                         // family goal: season, children progress, reward proposals + your votes
 POST /api/v1/coop/propose            { "title","detail?" }                // propose a family reward (proposer = you)
 POST /api/v1/coop/vote               { "proposalId" }                     // one vote a month: same idea = take it back, another = move it (v0.583)
-POST /api/v1/coop/select             { "proposalId" }                     // parents/admins: pick the season reward
-POST /api/v1/coop/grant              { "proposalId" }                     // parents/admins: hand out the reward
+POST /api/v1/coop/select             { "proposalId" }                     // parents/admins: break a tie once voting has closed (v0.830)
+POST /api/v1/coop/grant              { "proposalId" }                     // parents/admins: We did it (SELECTED with the gate met, or EARNED); sets doneAt
+POST /api/v1/coop/plan               { "proposalId","date","time?","addToCalendar" } // parents/admins: Plan it (v0.830); date YYYY-MM-DD, time HH:MM or null for all day
 POST /api/v1/coop/remove             { "proposalId" }                     // parents/admins: remove a proposal
-// GET /coop also carries "homeNudge": "vote" | "pick" | null (v0.583) — what the
-//   home card says while no goal is chosen, for THIS person: "vote" until they've
-//   voted this month, "pick" for a parent/admin, null otherwise (src/lib/coop-nudge.ts).
+// GET /coop also carries "homeNudge": "vote" | "pick" | null — "vote" while voting
+//   is open and THIS person hasn't voted, "pick" for a parent/admin on a tie (v0.830;
+//   src/lib/coop-nudge.ts).
+// v0.830 appends: closeLabel ("Dec 20"), votingOpen, card { state: tie|planned|earned|
+//   missed|voting|working|done, goal } (src/lib/coop-card.ts), winner, tie { seasonLabel,
+//   candidates }, todo (earned, not done), history [{ seasonLabel, outcome: DONE|EARNED|
+//   MISSED|TIE|NONE, winner, runnerUp { title, votes } }]. A goal: id, title, detail,
+//   seasonLabel, status, votes, gateMet, childrenMeeting, plannedLabel, plannedDate,
+//   plannedTime (household local; null time = all day), onCalendar, doneLabel.
+//   Proposal status may now be EARNED or MISSED. Votes and new ideas stop after close.
 // Anyone may vote, parents included; nobody has to. Select / grant / remove are
 //   parent-or-admin on the device API; on the web they need the admin PIN.
 ```

@@ -3,6 +3,9 @@ import { apiOk } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
 import { loadCoop } from "@/lib/queries/coop";
 import { coopHomeNudge } from "@/lib/coop-nudge";
+import { coopCard } from "@/lib/coop-card";
+import { localParts, householdTz } from "@/lib/dates";
+import type { CoopProposalView } from "@/lib/queries/coop";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +19,7 @@ export async function GET(req: NextRequest) {
   const isAdmin = me.role === "ADMIN" || me.kind === "PARENT";
 
   const data = await loadCoop();
+  const card = coopCard(data);
   return apiOk({
     seasonLabel: data.seasonLabel,
     floor: data.floor,
@@ -66,5 +70,53 @@ export async function GET(req: NextRequest) {
     // (v0.583): "vote" until they've voted, "pick" for a parent/admin, else
     // null. Same rule as the web banner (coopHomeNudge). Appended at the end.
     homeNudge: coopHomeNudge(data, { id: me.id, isParent: isAdmin }),
+    // ---- v0.830 lifecycle, appended at the end ----
+    closeLabel: data.closeLabel,
+    votingOpen: data.votingOpen,
+    // What the home card shows, one state at a time (coopCard).
+    card: card ? { state: card.state, goal: card.goal ? goalDto(card.goal) : null } : null,
+    winner: data.winner ? goalDto(data.winner) : null,
+    tie: data.tie
+      ? { seasonLabel: data.tie.seasonLabel, candidates: data.tie.candidates.map(goalDto) }
+      : null,
+    todo: data.todo.map(goalDto),
+    history: data.history.map((h) => ({
+      seasonLabel: h.seasonLabel,
+      outcome: h.outcome,
+      winner: h.winner ? goalDto(h.winner) : null,
+      runnerUp: h.runnerUp,
+    })),
   });
+}
+
+/** A reward as the app needs it, with the plan split into the household's
+ *  local day and time so the Plan it sheet can start from it. */
+function goalDto(v: CoopProposalView) {
+  let plannedDate: string | null = null;
+  let plannedTime: string | null = null;
+  if (v.plannedFor) {
+    const at = new Date(v.plannedFor);
+    if (v.plannedAllDay) {
+      plannedDate = v.plannedFor.slice(0, 10);
+    } else {
+      const lp = localParts(at, householdTz());
+      plannedDate = lp.iso;
+      plannedTime = `${String(Math.floor(lp.minutes / 60)).padStart(2, "0")}:${String(lp.minutes % 60).padStart(2, "0")}`;
+    }
+  }
+  return {
+    id: v.id,
+    title: v.title,
+    detail: v.detail,
+    seasonLabel: v.seasonLabel,
+    status: v.status,
+    votes: v.votes,
+    gateMet: v.gateMet,
+    childrenMeeting: v.childrenMeeting,
+    plannedLabel: v.plannedLabel,
+    plannedDate,
+    plannedTime,
+    onCalendar: !!v.eventId,
+    doneLabel: v.doneLabel,
+  };
 }

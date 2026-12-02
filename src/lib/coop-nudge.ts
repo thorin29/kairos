@@ -1,39 +1,33 @@
 // Dependency-free so it can be tested on its own and shared by the web
 // banner (family-goal-banner.tsx) and the device payload (/api/v1/coop).
 /**
- * What the home page should say while no goal is chosen yet, for whoever is
- * looking — the one rule for the web banner and the app's home card.
+ * What the home page should ask of whoever is looking — the one rule for the
+ * web banner and the app's home card.
  *
- *   "vote" — a child who hasn't voted this month; on the shared screen, until
- *            every child has voted.
- *   "pick" — a parent or admin: they may vote but don't need to, and choosing
- *            the goal is their job, so their prompt is to pick one.
- *   null   — nothing to say: no ideas, a goal already chosen or carried, or
- *            this viewer (or, on the shared screen, every child) has voted.
+ *   "vote" — voting is open and this person hasn't voted (parents too: since
+ *            v0.830 the most votes wins, so a parent's vote counts like
+ *            anyone's). On the shared screen, until every child has voted.
+ *   "pick" — a parent or admin, when a month's top is a tie.
+ *   null   — nothing to ask.
  *
- * `viewer` is null on the shared screen. `viewerIsParent` covers both a parent
+ * `viewer` is null on the shared screen. `isParent` covers both a parent
  * account and an admin.
  */
 export type CoopHomeNudge = "vote" | "pick" | null;
 
 export function coopHomeNudge(
   data: {
-    carried: unknown;
-    selected: unknown;
-    granted: unknown;
+    votingOpen: boolean;
+    tie: unknown;
     proposals: { voterIds: string[] }[];
     children: { id: string }[];
   },
   viewer: { id: string; isParent: boolean } | null,
 ): CoopHomeNudge {
-  if (data.carried || data.selected || data.granted) return null;
-  if (data.proposals.length === 0) return null;
-  const votedThisMonth = (id: string) => data.proposals.some((p) => p.voterIds.includes(id));
-  if (viewer) {
-    if (viewer.isParent) return "pick";
-    return votedThisMonth(viewer.id) ? null : "vote";
-  }
-  const allChildrenVoted =
-    data.children.length > 0 && data.children.every((c) => votedThisMonth(c.id));
+  if (data.tie) return viewer?.isParent ? "pick" : null;
+  if (!data.votingOpen || data.proposals.length === 0) return null;
+  const voted = (id: string) => data.proposals.some((p) => p.voterIds.includes(id));
+  if (viewer) return voted(viewer.id) ? null : "vote";
+  const allChildrenVoted = data.children.length > 0 && data.children.every((c) => voted(c.id));
   return allChildrenVoted ? null : "vote";
 }

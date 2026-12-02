@@ -1,5 +1,29 @@
 # Decisions
 
+## 2026-12 — Family goal lifecycle (v0.830)
+
+- A month's winner existed only once a parent pressed Select, and unpicked
+  ideas dropped out of view at month end, so November's winner was lost. Now
+  the calendar drives it: voting closes on a set day (`coop.voteCloseDay`,
+  default 20; day N of the window in N-week seasons; votes count through that
+  day), then the most votes wins. A tie (or nobody voting among 2+) asks a
+  parent; a lone idea wins with no votes.
+- New statuses EARNED and MISSED. When a month ends its winner is judged on
+  that month's gate. GRANTED is "done" and now has `doneAt`. `plannedFor`,
+  `plannedAllDay` and `eventId` hold Plan it; the family calendar event is
+  optional and moves (or goes) with the plan.
+- Resolution happens on read in `loadCoop` (`resolveCoop` in
+  src/lib/coop-lifecycle.ts, pure and tested): no scheduler, idempotent,
+  each write guarded on the status it expects. It also backfills earlier
+  months from their votes.
+- Parents can't pick while voting is open; votes and new ideas stop at close.
+- Home shows one state at a time (`coopCard` in src/lib/coop-card.ts): tie,
+  planned, earned, missed (first three days of the next month), voting,
+  working, done. `coopHomeNudge` now asks parents to vote too (their vote
+  counts like anyone's) and to pick only on a tie.
+- Older apps keep working: `carried` is the oldest earlier-month EARNED
+  reward, and grant accepts EARNED.
+
 ## 2026-12 — Home reading tile: % when on track (v0.829.2)
 
 - The owner wants the % on the home Reading tile whenever a book isn't

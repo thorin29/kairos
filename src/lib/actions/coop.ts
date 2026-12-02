@@ -9,8 +9,9 @@ import {
   selectCoopCore,
   grantCoopCore,
   removeCoopCore,
+  planCoopCore,
 } from "@/lib/coop-core";
-import { setSetting, SEASON_COOP_FLOOR, MONTH_GOAL_DAYS } from "@/lib/settings";
+import { setSetting, SEASON_COOP_FLOOR, MONTH_GOAL_DAYS, COOP_VOTE_CLOSE_DAY } from "@/lib/settings";
 
 function bump() {
   revalidatePath("/coop");
@@ -58,6 +59,21 @@ export async function grantCoopReward(proposalId: string): Promise<{ error: stri
   return r;
 }
 
+/** A parent plans an earned reward: a day, optional time, optional family
+ *  calendar event (v0.830). */
+export async function planCoopReward(input: {
+  proposalId: string;
+  date: string;
+  time: string | null;
+  addToCalendar: boolean;
+}): Promise<{ error: string | null }> {
+  await requireAdmin();
+  const r = await planCoopCore(input);
+  bump();
+  revalidatePath("/calendar");
+  return r;
+}
+
 export async function removeCoopProposal(proposalId: string): Promise<{ error: string | null }> {
   await requireAdmin();
   const r = await removeCoopCore(proposalId);
@@ -78,6 +94,15 @@ export async function setMonthGoalDays(days: number): Promise<{ error: string | 
   await requireAdmin();
   const n = Math.min(28, Math.max(1, Math.round(days)));
   await setSetting(MONTH_GOAL_DAYS, String(n));
+  bump();
+  return { error: null };
+}
+
+/** Admin sets the day of the month family-goal voting closes (v0.830). */
+export async function setCoopVoteCloseDay(day: number): Promise<{ error: string | null }> {
+  await requireAdmin();
+  const n = Math.min(28, Math.max(1, Math.round(day)));
+  await setSetting(COOP_VOTE_CLOSE_DAY, String(n));
   bump();
   return { error: null };
 }

@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/session";
 import { currentSeasonWindow } from "@/lib/season";
-import { getScoringStart, getMonthGoalDays } from "@/lib/settings";
+import { getScoringStart, getMonthGoalDays, getCoopVoteCloseDay } from "@/lib/settings";
 import { AdminBack } from "@/components/admin-back";
 import { ResetScoringButton } from "@/app/setup/reset-scoring-button";
-import { ScoringSnapshot, MonthGoalControl } from "./planner-client";
+import { ScoringSnapshot, MonthGoalControl, VoteCloseControl } from "./planner-client";
 
 export const dynamic = "force-dynamic";
 
@@ -12,10 +12,11 @@ export default async function ScoringRewardsPage() {
   const admin = await currentAdmin();
   if (!admin) redirect("/unlock");
 
-  const [season, scoringStart, goalDays] = await Promise.all([
+  const [season, scoringStart, goalDays, closeDay] = await Promise.all([
     currentSeasonWindow(),
     getScoringStart(),
     getMonthGoalDays(),
+    getCoopVoteCloseDay(),
   ]);
 
   return (
@@ -33,7 +34,7 @@ export default async function ScoringRewardsPage() {
           work. The family reward runs{" "}
           <span className="font-medium text-ink">this month</span> ({season.label}),
           resets on the 1st, and everyone starts it even. It all runs on sensible
-          defaults &mdash; the two settings below are the only knobs, and both are
+          defaults &mdash; the settings below are the only knobs, and all are
           admin-only, here where a child can&rsquo;t reach them.
         </p>
       </header>
@@ -47,6 +48,7 @@ export default async function ScoringRewardsPage() {
           screen.
         </p>
         <MonthGoalControl target={goalDays} />
+        <VoteCloseControl day={closeDay} />
       </section>
 
       {/* The all-time clock: when scores and levels started counting. */}

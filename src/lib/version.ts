@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.829.2";
+export const APP_VERSION = "0.830.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -203,11 +203,20 @@ export const MIGRATIONS = [
   "188_merge_place_twins",
   "189_places_for_everyone",
   "190_drop_ha_ingest",
+  "191_coop_lifecycle",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.830.0",
+    summary: [
+      "Family goal: voting closes on the 20th (Scoring & rewards) and the most votes wins on its own; a tie asks a parent.",
+      "At month end the winner is Earned or Missed. An earned reward stays under Still to do: Plan it (day, time, family calendar), then We did it.",
+      "Past rewards: each month's winner, votes, runner-up and how it ended. Last month's winner is filled in from its votes.",
+    ],
+  },
   {
     version: "0.829.2",
     summary: ["Home's Reading tile shows the % of the current goal read again (red \"behind\" only when a goal date was missed)."],

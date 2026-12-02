@@ -3,6 +3,7 @@ import { apiOk } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
 import { loadProgression } from "@/lib/queries/progression";
 import { loadCoop } from "@/lib/queries/coop";
+import { coopLine } from "@/lib/coop-card";
 import { addDays, addMonths, startOfMonth, startOfWeek, todayISO } from "@/lib/dates";
 import { currentSeasonWindow } from "@/lib/season";
 import { completionFilter, completionPeople, loadCompletion } from "@/lib/queries/completion";
@@ -34,11 +35,7 @@ export async function GET(req: NextRequest) {
   const goal = async () => {
     const coop = await loadCoop(await loadProgression());
     return {
-      text: coop.granted
-        ? `Earned: ${coop.granted.title}`
-        : coop.selected
-          ? `Working toward: ${coop.selected.title}`
-          : "Propose and vote on a family reward",
+      text: coopLine(coop),
       kids: coop.childrenTotal > 0 ? `${coop.childrenMeeting}/${coop.childrenTotal} kids` : null,
     };
   };

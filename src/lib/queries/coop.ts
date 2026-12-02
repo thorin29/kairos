@@ -2,7 +2,15 @@ import "server-only";
 import { CoopStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { currentSeasonWindow, resolveSeasonWindow } from "@/lib/season";
-import { getCoopFloor, getMonthGoalDays, getSeasonConfig } from "@/lib/settings";
+import { getCoopFloor, getCoopVoteCloseDay, getMonthGoalDays, getSeasonConfig, getUse24HourTime } from "@/lib/settings";
+import { householdTz, todayISO } from "@/lib/dates";
+import {
+  resolveCoop,
+  runnerUp,
+  voteCloseISO,
+  votingOpen as isVotingOpen,
+  type LifeStatus,
+} from "@/lib/coop-lifecycle";
 import { loadProgression, type PersonProgress } from "@/lib/queries/progression";
 
 export type CoopChild = {
@@ -44,6 +52,27 @@ export type CoopProposalView = {
    *  about a month that has already ended. */
   gateMet: boolean;
   childrenMeeting: number;
+  /** v0.830: when it's planned (ISO instant), whether that's a whole day, and
+   *  a short label ("Sat, Dec 13 · 6:00 PM"); null until Plan it. */
+  plannedFor: string | null;
+  plannedAllDay: boolean;
+  plannedLabel: string | null;
+  /** The family calendar event made for it, if any. */
+  eventId: string | null;
+  /** When it was done ("We did it"), and a label ("Dec 6"). */
+  doneAt: string | null;
+  doneLabel: string | null;
+};
+
+/** One past month in the history (v0.830). */
+export type CoopHistoryEntry = {
+  seasonKey: string;
+  seasonLabel: string;
+  winner: CoopProposalView | null;
+  runnerUp: { title: string; votes: number } | null;
+  /** DONE (with doneLabel on the winner), EARNED (still to do), MISSED, TIE
+   *  (waiting on a parent), or NONE (no ideas that month). */
+  outcome: "DONE" | "EARNED" | "MISSED" | "TIE" | "NONE";
 };
 
 export type CoopData = {
@@ -67,6 +96,25 @@ export type CoopData = {
    *  goal the family picked does not quietly disappear because a month ended.
    *  Null once granted, or when the current window's goal is the only one. */
   carried: CoopProposalView | null;
+
+  // ---- v0.830 lifecycle ----
+  /** The day voting closes this month, its label ("Dec 20"), and whether
+   *  votes still count (through the close day itself). */
+  closeISO: string;
+  closeLabel: string;
+  votingOpen: boolean;
+  /** This month's winner once voting closed (SELECTED, or already done). */
+  winner: CoopProposalView | null;
+  /** A month whose top was a tie, waiting on a parent to pick. Oldest first. */
+  tie: { seasonKey: string; seasonLabel: string; candidates: CoopProposalView[] } | null;
+  /** Earned and not done yet, oldest first: earlier months' EARNED winners,
+   *  and this month's winner once every child has finished. */
+  todo: CoopProposalView[];
+  /** The month just ended, if its winner was missed (for the home card in the
+   *  first three days of the next month). */
+  justMissed: CoopProposalView | null;
+  /** Past months, newest first (up to 12). */
+  history: CoopHistoryEntry[];
 };
 
 /**
@@ -81,7 +129,7 @@ export async function loadCoop(
   const season = await currentSeasonWindow();
   const seasonKey = season.startISO;
 
-  const [floor, target, users, progression, proposals, carriedRow, seasonCfg] = await Promise.all([
+  const [floor, target, users, progression, allRows, closeDay, seasonCfg, use24] = await Promise.all([
     getCoopFloor(),
     getMonthGoalDays(),
     prisma.user.findMany({
@@ -97,37 +145,16 @@ export async function loadCoop(
       },
     }),
     progressionInput ? Promise.resolve(progressionInput) : loadProgression(),
+    // Every month's ideas, not just this one's (v0.830): earlier months are
+    // resolved (winner, Earned/Missed) and kept as history.
     prisma.coopProposal.findMany({
-      where: { seasonKey },
+      where: { seasonKey: { lte: seasonKey } },
       orderBy: { createdAt: "asc" },
-      select: {
-        id: true,
-        title: true,
-        detail: true,
-        status: true,
-        seasonKey: true,
-        proposedBy: { select: { name: true, displayName: true } },
-        votes: { select: { userId: true } },
-      },
+      select: PROPOSAL_SELECT,
     }),
-    // The unfinished goal from an earlier window, if there is one. Only a
-    // SELECTED row carries: a PROPOSED idea that never won is just a past idea,
-    // and a GRANTED one is finished. Newest first, so a long-abandoned goal
-    // can't outrank a more recent one.
-    prisma.coopProposal.findFirst({
-      where: { seasonKey: { lt: seasonKey }, status: CoopStatus.SELECTED },
-      orderBy: { seasonKey: "desc" },
-      select: {
-        id: true,
-        title: true,
-        detail: true,
-        status: true,
-        seasonKey: true,
-        proposedBy: { select: { name: true, displayName: true } },
-        votes: { select: { userId: true } },
-      },
-    }),
+    getCoopVoteCloseDay(),
     getSeasonConfig(),
+    getUse24HourTime(),
   ]);
 
   // Bound to named types before use. A seven-way Promise.all destructure loses
@@ -197,15 +224,63 @@ export async function loadCoop(
     avatarPosition: u.avatarPosition,
   }));
 
-  type ProposalRow = {
-    id: string;
-    title: string;
-    detail: string | null;
-    status: CoopStatus;
-    seasonKey: string;
-    proposedBy: { name: string; displayName: string | null };
-    votes: { userId: string }[];
-  };
+  const today = todayISO();
+  const closeISOFor = (key: string) =>
+    voteCloseISO(resolveSeasonWindow(seasonCfg, key), closeDay);
+
+  // Settle what the calendar has decided since anyone last looked: winners
+  // after voting closed, Earned/Missed after a month ended. Done here, on read,
+  // so it happens without a scheduler; idempotent, and each write is guarded on
+  // the status it expects, so two pages loading at once can't disagree.
+  const rows = allRows as ProposalRow[];
+  const resolution = resolveCoop({
+    rows: rows.map((r) => ({
+      id: r.id,
+      seasonKey: r.seasonKey,
+      status: r.status as LifeStatus,
+      votes: r.votes.length,
+      createdAt: r.createdAt.getTime(),
+    })),
+    currentKey: seasonKey,
+    todayISO: today,
+    closeISOFor,
+    gateMet: (key) => gateFor(key).met,
+  });
+  if (resolution.updates.length > 0) {
+    await prisma.$transaction(
+      resolution.updates.map((u) =>
+        prisma.coopProposal.updateMany({
+          where: { id: u.id, status: u.from as CoopStatus },
+          data: { status: u.to as CoopStatus },
+        }),
+      ),
+    );
+    const to = new Map(resolution.updates.map((u) => [u.id, u.to]));
+    for (const r of rows) {
+      const next = to.get(r.id);
+      if (next) r.status = next as CoopStatus;
+    }
+  }
+
+  const tz = householdTz();
+  const timeFmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: !use24,
+  });
+  const dayFmt = (allDay: boolean) =>
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: allDay ? "UTC" : tz,
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+  const doneFmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric" });
+  const isoDayFmt = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+  // "Sat, Dec 13 · 6:00 PM", or "Sat, Dec 13" for a whole day.
+  const plannedLabelOf = (at: Date, allDay: boolean): string =>
+    allDay ? dayFmt(true).format(at) : `${dayFmt(false).format(at)} \u00b7 ${timeFmt.format(at)}`;
 
   const toView = (p: ProposalRow): CoopProposalView => {
     const gate = gateFor(p.seasonKey);
@@ -221,11 +296,76 @@ export async function loadCoop(
       seasonLabel: resolveSeasonWindow(seasonCfg, p.seasonKey).label,
       gateMet: gate.met,
       childrenMeeting: gate.meeting,
+      plannedFor: p.plannedFor ? p.plannedFor.toISOString() : null,
+      plannedAllDay: p.plannedAllDay,
+      plannedLabel: p.plannedFor ? plannedLabelOf(p.plannedFor, p.plannedAllDay) : null,
+      eventId: p.eventId,
+      doneAt: p.doneAt ? p.doneAt.toISOString() : null,
+      doneLabel: p.doneAt ? doneFmt.format(p.doneAt) : null,
     };
   };
 
-  const views: CoopProposalView[] = (proposals as ProposalRow[]).map(toView);
-  const carried = carriedRow ? toView(carriedRow as ProposalRow) : null;
+  const allViews = rows.map(toView);
+  const byId = new Map(allViews.map((v) => [v.id, v]));
+  const views: CoopProposalView[] = allViews.filter((v) => v.seasonKey === seasonKey);
+  const decided = (v: CoopProposalView) => v.status !== "PROPOSED";
+
+  const winner = views.find(decided) ?? null;
+  const tieRaw = resolution.ties[0] ?? null;
+  const tie = tieRaw
+    ? {
+        seasonKey: tieRaw.seasonKey,
+        seasonLabel: resolveSeasonWindow(seasonCfg, tieRaw.seasonKey).label,
+        candidates: tieRaw.ids.map((id) => byId.get(id)!).filter(Boolean),
+      }
+    : null;
+
+  const todo = allViews
+    .filter(
+      (v) =>
+        v.status === "EARNED" ||
+        (v.seasonKey === seasonKey && v.status === "SELECTED" && v.gateMet),
+    )
+    .sort((a, b) => a.seasonKey.localeCompare(b.seasonKey));
+
+  // History: every earlier month that had ideas, newest first.
+  const pastKeys = [...new Set(allViews.map((v) => v.seasonKey))]
+    .filter((k) => k < seasonKey)
+    .sort()
+    .reverse()
+    .slice(0, 12);
+  const tieKeys = new Set(resolution.ties.map((t) => t.seasonKey));
+  const history: CoopHistoryEntry[] = pastKeys.map((key) => {
+    const month = allViews.filter((v) => v.seasonKey === key);
+    const w = month.find(decided) ?? null;
+    const outcome: CoopHistoryEntry["outcome"] = w
+      ? w.status === "GRANTED"
+        ? "DONE"
+        : w.status === "MISSED"
+          ? "MISSED"
+          : "EARNED"
+      : tieKeys.has(key)
+        ? "TIE"
+        : "NONE";
+    const ru = w ? runnerUp(month, w.id) : null;
+    return {
+      seasonKey: key,
+      seasonLabel: resolveSeasonWindow(seasonCfg, key).label,
+      winner: w,
+      runnerUp: ru ? { title: ru.title, votes: ru.votes } : null,
+      outcome,
+    };
+  });
+
+  // The month that just ended, if it was missed: the home card says so for
+  // the first three days of the new month.
+  const lastPast = history[0];
+  const justMissed =
+    lastPast?.outcome === "MISSED" && today < addDaysISO(seasonKey, 3) ? lastPast.winner : null;
+
+  // Older apps' "carried": an earlier month's earned reward not done yet.
+  const carried = todo.find((v) => v.seasonKey < seasonKey) ?? null;
+  const closeISO = closeISOFor(seasonKey);
 
   return {
     seasonKey,
@@ -242,8 +382,52 @@ export async function loadCoop(
     selected: views.find((v) => v.status === "SELECTED") ?? null,
     granted: views.find((v) => v.status === "GRANTED") ?? null,
     carried,
+    closeISO,
+    closeLabel: isoDayFmt.format(new Date(`${closeISO}T00:00:00.000Z`)),
+    votingOpen: isVotingOpen(today, closeISO) && !winner,
+    winner,
+    tie,
+    todo,
+    justMissed,
+    history,
   };
 }
+
+function addDaysISO(iso: string, n: number): string {
+  const d = new Date(`${iso}T00:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+const PROPOSAL_SELECT = {
+  id: true,
+  title: true,
+  detail: true,
+  status: true,
+  seasonKey: true,
+  createdAt: true,
+  plannedFor: true,
+  plannedAllDay: true,
+  eventId: true,
+  doneAt: true,
+  proposedBy: { select: { name: true, displayName: true } },
+  votes: { select: { userId: true } },
+} as const;
+
+type ProposalRow = {
+  id: string;
+  title: string;
+  detail: string | null;
+  status: CoopStatus;
+  seasonKey: string;
+  createdAt: Date;
+  plannedFor: Date | null;
+  plannedAllDay: boolean;
+  eventId: string | null;
+  doneAt: Date | null;
+  proposedBy: { name: string; displayName: string | null };
+  votes: { userId: string }[];
+};
 
 /**
  * Whether every child cleared the floor in one specific window.

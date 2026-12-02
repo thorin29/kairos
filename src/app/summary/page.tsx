@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { loadProgression } from "@/lib/queries/progression";
 import { loadCoop } from "@/lib/queries/coop";
+import { coopLine } from "@/lib/coop-card";
 import { addDays, addMonths, startOfMonth, startOfWeek, todayISO } from "@/lib/dates";
 import { currentSeasonWindow } from "@/lib/season";
 import { SectionHeading } from "@/components/ui";
@@ -60,11 +61,7 @@ export default async function SummaryPage({
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">Family goal</span>
           <span className="block text-xs text-muted">
-            {coop.granted
-              ? `Earned: ${coop.granted.title}`
-              : coop.selected
-                ? `Working toward: ${coop.selected.title}`
-                : "Propose and vote on a family reward"}
+            {coopLine(coop)}
           </span>
         </span>
         {coop.childrenTotal > 0 && (
