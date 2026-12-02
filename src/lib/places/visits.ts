@@ -75,7 +75,10 @@ export function pickPlace(rows: NameRow[], p: Pt): { placeNameId: string | null;
   if (inside.length === 0) return { placeNameId: null, altPlaceNameId: null };
   // The same place confirmed twice is no toss-up (v0.826.2).
   const other = inside.slice(1).find((x) => !samePlace(x.r, inside[0].r));
-  const alt = other && other.d - inside[0].d < TIE_M ? other.r.id : null;
+  // Small places side by side (v0.831: shops in one building) need a closer
+  // call: half the smaller place's reach, at most TIE_M.
+  const tie = other ? Math.min(TIE_M, Math.min(inside[0].r.radiusM, other.r.radiusM) / 2) : TIE_M;
+  const alt = other && other.d - inside[0].d < tie ? other.r.id : null;
   return { placeNameId: inside[0].r.id, altPlaceNameId: alt };
 }
 

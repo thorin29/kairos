@@ -48,6 +48,9 @@ export type PlacesList = { rows: PlacesListRow[]; toConfirm: number; whichOne: n
  * from a typical building and its parking.
  */
 export const PLACE_TYPES = [
+  // v0.831: one shop among several in a building (a barber next to a smoothie
+  // shop), so each can be its own place.
+  { key: "suite", label: "Shop in a shared building", ft: 50 },
   { key: "home", label: "Home or small shop", ft: 130 },
   { key: "shop", label: "Shop or restaurant", ft: 200 },
   { key: "grocery", label: "Grocery store", ft: 400 },

@@ -617,7 +617,7 @@ function PlaceSheet({
         role="dialog"
         aria-modal="true"
         aria-label={row.name || "Place"}
-        className="max-h-[92dvh] w-full max-w-md space-y-3 overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-4 shadow-xl sm:rounded-2xl"
+        className="max-h-[94dvh] w-full max-w-md space-y-3 overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-4 shadow-xl sm:max-w-3xl sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-2">
@@ -642,12 +642,15 @@ function PlaceSheet({
             lat={row.lat}
             lng={row.lng}
             radiusM={radiusM}
+            // Big, and on satellite, so the building is easy to find (v0.831).
+            heightClass="h-[50dvh] min-h-72 sm:h-[60vh]"
+            satellite
             onCenter={editable ? (lat, lng) => setCenter({ lat, lng }) : undefined}
             onAddress={!row.name && !row.address ? setNear : undefined}
           />
         )}
         {editable && row.lat != null && (
-          <p className="-mt-1 text-xs text-muted">Move the map to put the pin on the place. The blue circle is the area that counts.</p>
+          <p className="-mt-1 text-xs text-muted">Move the map to put the pin on the place. The blue circle is the area that counts. For one shop in a shared building, pick that place type and put the pin on its door.</p>
         )}
 
         {isSpot && (

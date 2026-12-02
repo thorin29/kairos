@@ -30,6 +30,7 @@ export function PlaceMap({
   onAddress,
   heightClass = "h-56",
   zoom = 18,
+  satellite = false,
 }: {
   mapKey: string;
   mapId: string;
@@ -42,12 +43,15 @@ export function PlaceMap({
   heightClass?: string;
   /** Starting zoom; it still backs out until the circle fits. */
   zoom?: number;
+  /** Start on the satellite view (v0.831); a button switches to the map. */
+  satellite?: boolean;
 }) {
   const embed = useEmbed();
   const div = useRef<HTMLDivElement | null>(null);
   const circle = useRef<google.maps.Circle | null>(null);
   const map = useRef<google.maps.Map | null>(null);
   const [failed, setFailed] = useState(false);
+  const [sat, setSat] = useState(satellite);
   useMapEdge(embed, div);
   const [here, setHere] = useState({ lat, lng });
   const cb = useRef({ onCenter, radiusM });
@@ -72,13 +76,16 @@ export function PlaceMap({
       const m = new google.maps.Map(div.current, {
         mapId,
         center: { lat, lng },
-        zoom,
+        // A small place starts closer in, so its circle isn't a dot (v0.831).
+        zoom: cb.current.radiusM < 30 ? Math.max(zoom, 20) : zoom,
+        mapTypeId: sat ? "hybrid" : "roadmap",
         gestureHandling: "greedy",
         clickableIcons: false,
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
-        zoomControl: false,
+        // + and - buttons (v0.831): easier than pinching on a computer.
+        zoomControl: true,
         cameraControl: false,
       });
       map.current = m;
@@ -124,8 +131,15 @@ export function PlaceMap({
   useEffect(() => {
     if (!circle.current) return;
     circle.current.setRadius(radiusM);
+    // Switching to a small type moves in close enough to see it (v0.831).
+    const m = map.current;
+    if (m && radiusM < 30 && (m.getZoom() ?? 0) < 20) m.setZoom(20);
     fit();
   }, [radiusM]);
+
+  useEffect(() => {
+    map.current?.setMapTypeId(sat ? "hybrid" : "roadmap");
+  }, [sat]);
 
   return (
     <div className={`relative ${heightClass} overflow-hidden rounded-2xl border border-hairline bg-ground`}>
@@ -139,6 +153,15 @@ export function PlaceMap({
           <path d="M12 0C5.4 0 0 5.2 0 11.7 0 20.5 12 34 12 34s12-13.5 12-22.3C24 5.2 18.6 0 12 0Z" fill="#dc2626" />
           <circle cx="12" cy="11.5" r="4.2" fill="#7f1d1d" />
         </svg>
+      )}
+      {!failed && (
+        <button
+          type="button"
+          onClick={() => setSat((v) => !v)}
+          className="absolute left-2 top-2 rounded-full bg-surface px-3 py-1.5 text-xs font-semibold shadow"
+        >
+          {sat ? "Map" : "Satellite"}
+        </button>
       )}
       <a
         href={`https://www.google.com/maps/search/?api=1&query=${here.lat.toFixed(6)},${here.lng.toFixed(6)}`}

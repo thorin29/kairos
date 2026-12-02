@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12 — Bigger satellite map; shop in a shared building (v0.831)
+
+- The confirm dialog's map was too small to steer. It's now 50dvh (60vh on
+  wider screens) in a dialog up to 3xl wide, starts on satellite (hybrid, so
+  roads and names stay), has a Map/Satellite button and zoom buttons.
+  `PlaceMap` takes `satellite`; Admin's zone editor keeps the map view.
+- Place type "Shop in a shared building", 50 ft (15 m), for a barber next
+  to a smoothie shop. A small place starts at zoom 20 so its circle isn't a
+  dot.
+- `pickPlace`'s toss-up was a flat 25 m, which would ask "Which one?" for
+  every stop between two shops a few metres apart. Now it's half the smaller
+  place's reach, at most 25 m (7.5 m for two 15 m shops). Phone GPS indoors
+  is often 10–20 m off, so some stops there will still ask.
+
 ## 2026-12 — Due date formats (v0.830.2)
 
 - The owner wants due and scheduled dates as "Dec 30, 2026", and the year

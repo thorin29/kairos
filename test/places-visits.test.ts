@@ -22,6 +22,12 @@ describe("pickPlace (v0.795)", () => {
   it("asks which one when two are nearly as close", () => {
     expect(pickPlace([place("a", 0, 60), place("b", 30, 60)], at(14))).toEqual({ placeNameId: "a", altPlaceNameId: "b" });
   });
+  it("tells two shops in one building apart by a closer call (v0.831)", () => {
+    // 15 m reach each, 12 m apart: a stop 2 m from a is a's (tie is 7.5 m).
+    expect(pickPlace([place("a", 0, 15), place("b", 12, 15)], at(2))).toEqual({ placeNameId: "a", altPlaceNameId: null });
+    // Midway-ish still asks.
+    expect(pickPlace([place("a", 0, 15), place("b", 12, 15)], at(5))).toEqual({ placeNameId: "a", altPlaceNameId: "b" });
+  });
   it("doesn't ask when the two are the same place confirmed twice (v0.826.2)", () => {
     const a = { ...place("a", 0, 60), name: "Pizza Place" };
     const b = { ...place("b", 30, 60), name: "pizza place " };
