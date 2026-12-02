@@ -1,6 +1,8 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { toDateColumn } from "@/lib/dates";
+import { addDays, toDateColumn, todayISO } from "@/lib/dates";
+import { Prisma } from "@/generated/prisma/client";
+import { cleanCoreDay, rotationKindOf, testMovesFor } from "@/lib/workouts/core-library";
 import { sportOn } from "@/lib/sport/day";
 import { isExtraId } from "@/lib/workouts/day-extras";
 import { setDayExtraRoutine } from "@/lib/workouts/day-extras-run";
@@ -13,6 +15,7 @@ import {
   parseWarmupChoice,
   pickWarmupId,
   withShoulderPrep,
+  withoutTestHolds,
   type RoutineKind,
   type WarmupRoutine,
   type WarmupStep,
@@ -89,6 +92,26 @@ async function dayStrength(userId: string, dateISO: string): Promise<{ weights: 
   return { weights: strength.length > 0, focus: dayFocus(strength.map((s) => s.muscleGroup)) };
 }
 
+/**
+ * The monthly test holds due on a day (v0.833): the plank on a Core day with
+ * the test planned, Isometric's three holds on its day. Read off this week's
+ * plan entries, so only for a date within a week of today; none otherwise.
+ */
+async function testHoldsOn(userId: string, dateISO: string): Promise<string[]> {
+  const today = todayISO();
+  if (dateISO < addDays(today, -6) || dateISO > addDays(today, 6)) return [];
+  const rows = (await prisma.plannedWorkout.findMany({
+    where: { userId, dayOfWeek: new Date(`${dateISO}T00:00:00Z`).getUTCDay(), isRest: false, core: { not: Prisma.DbNull } },
+    select: { core: true },
+  })) as { core: unknown }[];
+  const out: string[] = [];
+  for (const r of rows) {
+    const day = cleanCoreDay(r.core, today);
+    if (day?.withTest) out.push(...testMovesFor(rotationKindOf(day.kind)).map((m) => m.name));
+  }
+  return out;
+}
+
 export async function dayWarmupRoutines(
   userId: string,
   dateISO: string,
@@ -99,13 +122,13 @@ export async function dayWarmupRoutines(
   if (sportDay?.forSport) {
     return new Map(values.map((v) => [v ?? "", sportDay.routine]));
   }
-  const { weights, focus } = await dayStrength(userId, dateISO);
+  const [{ weights, focus }, tests] = await Promise.all([dayStrength(userId, dateISO), testHoldsOn(userId, dateISO)]);
   const picked = values.map((v) => pickWarmupId(parseWarmupChoice(v), dateISO, focus));
   const byId = await routinesById(userId, picked);
   const out = new Map<string, WarmupRoutine | null>();
   values.forEach((v, i) => {
     const id = picked[i];
-    out.set(v ?? "", withShoulderPrep((id && byId.get(id)) || null, weights, dateISO));
+    out.set(v ?? "", withoutTestHolds(withShoulderPrep((id && byId.get(id)) || null, weights, dateISO), tests));
   });
   return out;
 }
@@ -222,7 +245,7 @@ export async function daySwaps(
   })) as { slot: string; answer: string }[];
   if (rows.length === 0) return out;
   const categoryOf = new Map(entries.map((e) => [e.id, e.category]));
-  let warm: { forSport: boolean; weights: boolean } | null = null;
+  let warm: { forSport: boolean; weights: boolean; tests: string[] } | null = null;
   for (const r of rows) {
     const routine = r.answer === SWAP_PLAIN ? null : await routineFor(userId, r.answer);
     if (r.answer !== SWAP_PLAIN && !routine) continue;
@@ -233,9 +256,10 @@ export async function daySwaps(
     warm ??= {
       forSport: (await sportDayView(userId, dateISO))?.forSport ?? false,
       weights: (await dayStrength(userId, dateISO)).weights,
+      tests: await testHoldsOn(userId, dateISO),
     };
     if (warm.forSport) continue;
-    out.set(r.slot, withShoulderPrep(routine, warm.weights, dateISO));
+    out.set(r.slot, withoutTestHolds(withShoulderPrep(routine, warm.weights, dateISO), warm.tests));
   }
   return out;
 }

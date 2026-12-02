@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12 — Warm-up skips the test's holds on test day (v0.833)
+
+- The owner's custom warm-up has planks; on plank-test day they tire the
+  test. `withoutTestHolds` (warmup-library.ts, pure) drops steps that match
+  the day's test: every plank hold, front, side or back, timed or counted
+  (the owner asked for all of them), and Isometric's wall sit, dead hang and
+  push-up hold. Moving drills stay (shoulder taps, jacks, walk-outs). `testHoldsOn` reads this week's Core/Isometric entries'
+  `withTest` for the weekday, only within a week of today. Applied in
+  `dayWarmupRoutines` and to a Warm-up switched for the day (`daySwaps`), so
+  the web day and the app's day payload both get it; the saved routine is
+  untouched.
+
 ## 2026-12 — Saving a zone retags the past (v0.832)
 
 - Each point keeps the zone it was in when it arrived, so a zone placed a

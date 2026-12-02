@@ -721,3 +721,27 @@ export function warmupAt(
 export function warmupTotal(schedule: readonly WarmupSegment[]): number {
   return schedule.reduce((n, s) => n + s.seconds, 0);
 }
+
+/**
+ * The day's monthly test holds, left out of its warm-up (v0.833): planks in
+ * the warm-up on plank-test day would tire the test itself. Every plank hold
+ * goes, front, side or back (reverse), timed or counted; moving plank drills
+ * (shoulder taps, jacks, walk-outs) stay. The Isometric test's holds go the
+ * same way.
+ */
+const TEST_HOLDS: Record<string, RegExp> = {
+  plank: /plank/i,
+  "wall sit": /wall[- ]?sit/i,
+  "dead hang": /dead[- ]?hang/i,
+  "push-up hold": /push[- ]?up hold/i,
+};
+/** A plank drill that moves rather than holds. */
+const MOVING = /tap|jack|walk|up[- ]?down|reach|row|drag|climber|saw|dip|rotation|twist/i;
+
+export function withoutTestHolds(r: WarmupRoutine | null, tests: readonly string[]): WarmupRoutine | null {
+  if (!r || tests.length === 0) return r;
+  const pats = tests.map((t) => TEST_HOLDS[t.toLowerCase()]).filter((x): x is RegExp => !!x);
+  const isTest = (st: WarmupStep) => pats.some((p) => p.test(st.name)) && !MOVING.test(st.name);
+  const steps = r.steps.filter((st) => !isTest(st));
+  return steps.length === r.steps.length ? r : { ...r, steps };
+}
