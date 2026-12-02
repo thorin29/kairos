@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — Next due date in the app's Tasks (v0.830.1)
+
+- The web Tasks page got "next due <date>" in v0.827.2, but GET
+  /api/v1/tasks still sent `dueISO: ""` for repeating tasks, so the app
+  (0.603.6+) showed "next due" with nothing after it. It now sends the
+  soonest open occurrence's day and `overdue`, as the web does.
+
 ## 2026-12 — Family goal lifecycle (v0.830)
 
 - A month's winner existed only once a parent pressed Select, and unpicked

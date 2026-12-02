@@ -66,8 +66,8 @@ export async function GET(req: NextRequest) {
       if (!u) return null;
       const mine = tasks.filter((t) => t.userId === uid);
       const isRt = (t: (typeof mine)[number]) => t.generatedFrom?.startsWith("rtask:") ?? false;
-      // Recurring tasks collapse to one line each (their repeat schedule stands
-      // in for a due date); one-off tasks stay individual.
+      // Recurring tasks collapse to one line each (their repeat schedule plus
+      // the next due date); one-off tasks stay individual.
       const seenRt = new Set<string>();
       const recurring = mine
         .filter((t) => isRt(t) && t.status !== TaskStatus.COMPLETE)
@@ -80,8 +80,10 @@ export async function GET(req: NextRequest) {
         .map((t) => ({
           id: t.id, // soonest open occurrence — completing ticks off this cycle
           title: t.title,
-          dueISO: "",
-          overdue: false,
+          // The soonest open occurrence's day: the app shows "next due <date>"
+          // (v0.830.1; it was blank).
+          dueISO: fromDateColumn(t.dueDate),
+          overdue: fromDateColumn(t.dueDate) < today,
           recurring: true,
           repeat: repeatById.get(t.generatedFrom!) ?? "Repeats",
         }));
