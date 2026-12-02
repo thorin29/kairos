@@ -53,6 +53,7 @@ export function ZonesEditor({
   const router = useRouter();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [address, setAddress] = useState("");
   const [pending, startT] = useTransition();
 
@@ -106,6 +107,8 @@ export function ZonesEditor({
       });
       if (res.error) return setMsg(res.error);
       setDraft(null);
+      // Past visits follow the zone (v0.832); the days fill in over the next while.
+      setNote(res.days ? `Saved. Rechecking ${res.days} past day${res.days === 1 ? "" : "s"} of visits; they update over the next hour or so.` : null);
       router.refresh();
     });
 
@@ -292,6 +295,7 @@ export function ZonesEditor({
         </div>
       )}
       {msg && <p className="text-sm text-red-700">{msg}</p>}
+      {note && <p className="text-sm text-emerald-700">{note}</p>}
     </section>
   );
 }

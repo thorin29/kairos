@@ -164,7 +164,7 @@ export async function savePlacesZoneAction(input: {
   wifi: string;
   trackInside: boolean;
   color: string | null;
-}): Promise<{ error: string | null }> {
+}): Promise<{ error: string | null; days?: number }> {
   await requireAdmin();
   const name = input.name.trim();
   const ok = (v: number, lim: number) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= lim;
@@ -182,8 +182,12 @@ export async function savePlacesZoneAction(input: {
     if (c) await setZoneColor(name, c);
   }
   bustZones();
+  // Past points follow the zone to where it is now (v0.832).
+  const { retagZone } = await import("@/lib/places/zone-retag");
+  const fixed = await retagZone({ name, lat: input.lat, lng: input.lng, radiusM: Math.round(input.radiusM) });
   revalidatePath("/admin/places");
-  return { error: null };
+  revalidatePath("/places");
+  return { error: null, days: fixed.days };
 }
 
 export async function deletePlacesZoneAction(name: string): Promise<{ error: string | null }> {

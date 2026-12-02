@@ -1,5 +1,20 @@
 # Decisions
 
+## 2026-12 — Saving a zone retags the past (v0.832)
+
+- Each point keeps the zone it was in when it arrived, so a zone placed a
+  couple hundred metres off left the real place's stops unnamed and put
+  stops near the wrong spot in the zone, and moving it fixed only new points.
+- `retagZone` (src/lib/places/zone-retag.ts) runs on every zone save: points
+  marked in the zone but outside it now (size + the app's leave margin, or
+  the fix's accuracy up to 100 m) lose it; points in no zone inside it now
+  (fix 150 m or better) gain it. Two UPDATE … RETURNING statements with a
+  flat-earth distance. The finished days that changed lose their
+  PlaceSnapshot, so the visits timer writes them again (6 days per 5-minute
+  run). Pinned visits stay. Points on the zone's Wi-Fi can't be told after
+  the fact (Wi-Fi isn't stored), so only position counts. Applies to Home
+  Assistant–era points too.
+
 ## 2026-12 — Bigger satellite map; shop in a shared building (v0.831)
 
 - The confirm dialog's map was too small to steer. It's now 50dvh (60vh on
