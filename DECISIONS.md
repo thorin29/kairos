@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Home reading tile: % when on track (v0.829.2)
+
+- The owner wants the % on the home Reading tile whenever a book isn't
+  behind (he'd said so before; v0.829.1 swapped it for pages left). It's the
+  stretch % from v0.829.1; "N behind" in red only once a goal date is missed.
+
 ## 2026-12 — Reading bar per stretch; overdue goals (v0.829.1)
 
 - `bookPace().barPct` was position ÷ the goal's page, so monthly goals read

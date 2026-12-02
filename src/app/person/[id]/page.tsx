@@ -286,9 +286,9 @@ export default async function PersonPage({
     tiles.push(
       <HomeTile key="reading" icon={<BookIcon className="h-[18px] w-[18px]" />} color="#0891b2" label="Reading" href={`/reading?person=${id}`}>
         {readingProgress.slice(0, 3).map((r) => {
-          // This stretch's share read as the bar, and pages left to the goal
-          // (v0.830); once a goal date is missed, how far behind, in red.
-          // Pages a day is on the Reading page.
+          // This stretch's share read, as the bar and a % (v0.829.2); once a
+          // goal date is missed, how far behind, in red. Pages a day is on the
+          // Reading page.
           const p = r.pace;
           const late = !!p?.missedDue;
           const color = late ? "#b91c1c" : "#0891b2";
@@ -300,7 +300,7 @@ export default async function PersonPage({
                   <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${p ? p.barPct : Math.max(0, Math.min(100, r.pct))}%`, backgroundColor: color }} />
                 </span>
                 <span className={`tabular w-16 shrink-0 text-right text-xs ${late ? "font-semibold text-red-700" : "text-muted"}`}>
-                  {p ? (late ? `${p.behind} behind` : `${p.left} left`) : `${r.pct}%`}
+                  {p ? (late ? `${p.behind} behind` : `${p.barPct}%`) : `${r.pct}%`}
                 </span>
               </span>
             </span>
