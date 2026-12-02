@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-12 — Reading bar per stretch; overdue goals (v0.829.1)
+
+- `bookPace().barPct` was position ÷ the goal's page, so monthly goals read
+  ~94% at the start of every month. Now it's the share of the stretch read:
+  from the last goal reached (or the first goal's start) to the goal in play.
+  Home shows pages left ("23 left"), or "N behind" in red once a goal date is
+  missed.
+- New `overdue`: every goal's date has passed short of it. perDay and
+  daysLeft are 0 (they were "54 in 1 day"); the Reading page says "Set a new
+  goal" and "54 · goal date passed". Singular "page a day" at 1.
+
 ## 2026-12 — Today's reading (v0.829)
 
 - The Bible tile on a person's page grew a check line per late day plus the

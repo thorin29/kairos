@@ -444,11 +444,13 @@ Book:
 
 BookPace (v0.817; also on the dashboard's reading[] as "pace"):
   { "perDay","left","daysLeft","target","dueDate","position","onPace",
-    "behind","missedDue":date|null,"ahead","barPct","tickPct" }
+    "behind","missedDue":date|null,"ahead","barPct","tickPct","overdue" }
   perDay = left (to the goal in play, catch-up included) ÷ daysLeft (today
   counted). behind = short of the latest missed goal (missedDue), else below
-  onPace. barPct = read across the stretch from the first unmet goal's start;
-  tickPct = where onPace sits on it
+  onPace. barPct (v0.829.1) = share of the stretch read, from the last goal
+  reached (or the first goal's start) to the goal in play; tickPct = where
+  onPace sits on it. overdue (v0.829.1) = every goal's date has passed short
+  of it: perDay and daysLeft are 0
 
 POST /api/v1/books/add       { "title","author"?,"pages"?:int,"chapters"?:int }  → { "status":"ok" }
 POST /api/v1/books/log       { "id","page":int }          // the page/chapter you're up to

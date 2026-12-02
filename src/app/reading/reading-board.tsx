@@ -263,8 +263,9 @@ function BookCard({ book }: { book: BookProgress }) {
 }
 
 /** A book with goals (v0.817): pages a day to the goal in play — catch-up
- *  included — and the way to its page as a bar. Red only once a goal's date
- *  has passed short of it (v0.818.1). */
+ *  included — and this stretch's share read as a bar (v0.830). Red only once
+ *  a goal's date has passed short of it (v0.818.1); past every goal's date,
+ *  "Set a new goal" instead of pages a day. */
 function PaceBlock({ book }: { book: BookProgress }) {
   const p = book.pace!;
   const late = p.missedDue != null;
@@ -275,22 +276,34 @@ function PaceBlock({ book }: { book: BookProgress }) {
   const rows: [string, string][] = [
     ["Now", `${at} ${p.position}`],
     ["Goal", `${at} ${p.target} by ${date(p.dueDate)}`],
-    [`${word[0].toUpperCase()}${word.slice(1)} left`, `${p.left} in ${p.daysLeft} ${p.daysLeft === 1 ? "day" : "days"}`],
+    [
+      `${word[0].toUpperCase()}${word.slice(1)} left`,
+      p.overdue ? `${p.left} · goal date passed` : `${p.left} in ${p.daysLeft} ${p.daysLeft === 1 ? "day" : "days"}`,
+    ],
   ];
+  // "page a day" when it's one (v0.830).
+  const unitWord = p.perDay === 1 ? at : word;
   return (
     <div className="mt-3 space-y-2">
       <div className="flex items-end justify-between gap-3">
         <div className="relative h-2.5 flex-1 rounded-full bg-ground">
           <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${p.barPct}%`, backgroundColor: late ? "#b91c1c" : "var(--color-accent)" }} />
         </div>
-        <p className={`text-right leading-none ${late ? "text-red-700" : "text-accent"}`}>
-          <span className="tabular text-3xl font-extrabold">{p.perDay}</span>
-          <span className="block text-[11px] font-semibold text-muted">{word} a day</span>
-        </p>
+        {p.overdue ? (
+          // No goal left to spread over days (v0.830): set a new one.
+          <p className="text-right text-sm font-semibold leading-tight text-red-700">
+            Set a new goal
+          </p>
+        ) : (
+          <p className={`text-right leading-none ${late ? "text-red-700" : "text-accent"}`}>
+            <span className="tabular text-3xl font-extrabold">{p.perDay}</span>
+            <span className="block text-[11px] font-semibold text-muted">{unitWord} a day</span>
+          </p>
+        )}
       </div>
       {late && (
         <p className="rounded-lg bg-red-50 px-2.5 py-1.5 text-sm font-semibold text-red-700">
-          {p.behind} {word} behind the {date(p.missedDue!)} goal
+          {p.behind} {p.behind === 1 ? at : word} behind the {date(p.missedDue!)} goal
         </p>
       )}
       <div className="divide-y divide-hairline text-sm">
