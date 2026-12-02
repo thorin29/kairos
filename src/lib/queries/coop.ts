@@ -3,7 +3,7 @@ import { CoopStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { currentSeasonWindow, resolveSeasonWindow } from "@/lib/season";
 import { getCoopFloor, getCoopVoteCloseDay, getMonthGoalDays, getSeasonConfig, getUse24HourTime } from "@/lib/settings";
-import { householdTz, todayISO } from "@/lib/dates";
+import { formatDueShort, householdTz, localParts, todayISO } from "@/lib/dates";
 import {
   resolveCoop,
   runnerUp,
@@ -269,18 +269,15 @@ export async function loadCoop(
     minute: "2-digit",
     hour12: !use24,
   });
-  const dayFmt = (allDay: boolean) =>
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: allDay ? "UTC" : tz,
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    });
-  const doneFmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric" });
-  const isoDayFmt = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
-  // "Sat, Dec 13 · 6:00 PM", or "Sat, Dec 13" for a whole day.
-  const plannedLabelOf = (at: Date, allDay: boolean): string =>
-    allDay ? dayFmt(true).format(at) : `${dayFmt(false).format(at)} \u00b7 ${timeFmt.format(at)}`;
+  // Short dates (v0.830.2): "Dec 20"; a plan adds its weekday and time:
+  // "Sat, Dec 13 · 6:00 PM".
+  const weekdayFmt = (allDay: boolean) =>
+    new Intl.DateTimeFormat("en-US", { timeZone: allDay ? "UTC" : tz, weekday: "short" });
+  const localISO = (at: Date) => localParts(at, tz).iso;
+  const plannedLabelOf = (at: Date, allDay: boolean): string => {
+    const day = `${weekdayFmt(allDay).format(at)}, ${formatDueShort(allDay ? at.toISOString() : localISO(at))}`;
+    return allDay ? day : `${day} \u00b7 ${timeFmt.format(at)}`;
+  };
 
   const toView = (p: ProposalRow): CoopProposalView => {
     const gate = gateFor(p.seasonKey);
@@ -301,7 +298,7 @@ export async function loadCoop(
       plannedLabel: p.plannedFor ? plannedLabelOf(p.plannedFor, p.plannedAllDay) : null,
       eventId: p.eventId,
       doneAt: p.doneAt ? p.doneAt.toISOString() : null,
-      doneLabel: p.doneAt ? doneFmt.format(p.doneAt) : null,
+      doneLabel: p.doneAt ? formatDueShort(localISO(p.doneAt)) : null,
     };
   };
 
@@ -383,7 +380,7 @@ export async function loadCoop(
     granted: views.find((v) => v.status === "GRANTED") ?? null,
     carried,
     closeISO,
-    closeLabel: isoDayFmt.format(new Date(`${closeISO}T00:00:00.000Z`)),
+    closeLabel: formatDueShort(closeISO),
     votingOpen: isVotingOpen(today, closeISO) && !winner,
     winner,
     tie,

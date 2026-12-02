@@ -97,6 +97,22 @@ export function formatLong(iso: string): string {
   }).format(new Date(`${iso}T00:00:00.000Z`));
 }
 
+/** "Dec 30, 2026": due and scheduled dates (v0.830.2). */
+export function formatDue(iso: string): string {
+  const short = formatDueShort(iso);
+  return short === iso ? iso : `${short}, ${iso.slice(0, 4)}`;
+}
+
+/** "Dec 30": near, repeating due dates (school, chores, the family goal). */
+export function formatDueShort(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return iso;
+  const mo = Number(m[2]);
+  if (mo < 1 || mo > 12) return iso;
+  return `${DUE_MONTHS[mo - 1]} ${Number(m[3])}`;
+}
+const DUE_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 export function formatShort(iso: string): string {
   return fmt("en-US", {
     timeZone: "UTC",

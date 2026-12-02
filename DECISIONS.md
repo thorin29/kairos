@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12 — Due date formats (v0.830.2)
+
+- The owner wants due and scheduled dates as "Dec 30, 2026", and the year
+  left off for near, repeating ones (school, chores, workout rotations, the
+  family goal): "Dec 30". `formatDue` / `formatDueShort` in src/lib/dates.ts.
+  The app's school lines (dashboard-api: due, moved from, ahead of) now say
+  "Dec 30" instead of "12/30". The family goal's labels were already short.
+  Month and season labels and chart axes keep their shapes. The website's
+  own due dates are unchanged for now.
+
 ## 2026-12 — Next due date in the app's Tasks (v0.830.1)
 
 - The web Tasks page got "next due <date>" in v0.827.2, but GET

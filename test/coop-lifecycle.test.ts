@@ -113,3 +113,12 @@ describe("coopHomeNudge", () => {
     expect(coopHomeNudge({ ...data, tie: {} }, { id: "kid2", isParent: false })).toBeNull();
   });
 });
+
+import { formatDue, formatDueShort } from "@/lib/dates";
+describe("formatDue", () => {
+  it("is MMM D, YYYY, or MMM D short", () => {
+    expect(formatDue("2026-12-30")).toBe("Dec 30, 2026");
+    expect(formatDueShort("2026-09-05T10:00:00.000Z")).toBe("Sep 5");
+    expect(formatDue("nope")).toBe("nope");
+  });
+});

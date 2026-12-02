@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { currentSeasonWindow, resolveSeasonWindow } from "@/lib/season";
 import { coopGateFor } from "@/lib/queries/coop";
 import { getCoopVoteCloseDay, getSeasonConfig } from "@/lib/settings";
-import { householdTz, todayISO, toDateColumn, zonedToUtc } from "@/lib/dates";
+import { formatDueShort, householdTz, todayISO, toDateColumn, zonedToUtc } from "@/lib/dates";
 import { voteCloseISO, votingOpen } from "@/lib/coop-lifecycle";
 
 async function seasonKey(): Promise<string> {
@@ -17,9 +17,7 @@ async function votingState(key: string): Promise<{ state: "past" | "open" | "clo
   const today = todayISO();
   const current = resolveSeasonWindow(cfg, today).startISO;
   const closeISO = voteCloseISO(resolveSeasonWindow(cfg, key), closeDay);
-  const closeLabel = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(
-    new Date(`${closeISO}T00:00:00.000Z`),
-  );
+  const closeLabel = formatDueShort(closeISO);
   if (key < current) return { state: "past", closeLabel };
   return { state: votingOpen(today, closeISO) ? "open" : "closed", closeLabel };
 }

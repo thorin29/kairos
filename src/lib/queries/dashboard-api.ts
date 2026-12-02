@@ -12,7 +12,7 @@ import { loadDayPlanProgress, loadOverdueWorkoutDates,
 import { loadReadingProgress, type ReadingProgress } from "@/lib/queries/reading";
 import { SCHOOL_TYPE_LABEL } from "@/lib/school";
 import { CATEGORY_LABELS } from "@/lib/colors";
-import { dayOfWeek, formatShort, fromDateColumn } from "@/lib/dates";
+import { dayOfWeek, formatDueShort, fromDateColumn } from "@/lib/dates";
 import { generateChores } from "@/lib/chores/generate";
 import { generateRecurringTasks } from "@/lib/tasks/recurring";
 import { generateAnytimeChores } from "@/lib/chores/anytime";
@@ -238,8 +238,8 @@ export async function loadApiDashboard(
     const moved =
       originalISO && originalISO !== dueISO
         ? dueISO < originalISO
-          ? `ahead of ${formatShort(originalISO)}`
-          : `moved from ${formatShort(originalISO)}`
+          ? `ahead of ${formatDueShort(originalISO)}`
+          : `moved from ${formatDueShort(originalISO)}`
         : null;
     const subtitle = isWorkout
       ? workoutLine(dueISO)
@@ -247,7 +247,7 @@ export async function loadApiDashboard(
         ? [
             sw.class?.name ?? sw.subject,
             SCHOOL_TYPE_LABEL[sw.type],
-            `due ${formatShort(dueISO)}`,
+            `due ${formatDueShort(dueISO)}`,
             moved,
           ]
             .filter(Boolean)
