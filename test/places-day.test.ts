@@ -62,10 +62,11 @@ describe("planDay", () => {
   });
 
   it("totals distance, driving time and top speed", () => {
-    const pts = [p(0, 0), p(0, 30), p(2000, 33, 25), p(4000, 36, 31), p(4000, 50), p(4010, 60)];
+    // A believable top (v0.835): 2 km in 3 minutes, reading 13 m/s at most.
+    const pts = [p(0, 0), p(0, 30), p(2000, 33, 11), p(4000, 36, 13), p(4000, 50), p(4010, 60)];
     const t = totalsOf(planDay(pts, at(0)));
     expect(t.stops).toBe(2);
-    expect(t.topMps).toBe(31);
+    expect(t.topMps).toBe(13);
     expect(t.driveMs).toBeGreaterThan(0);
     expect(Math.round(t.distanceM / 100)).toBe(40);
   });

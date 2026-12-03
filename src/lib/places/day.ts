@@ -9,7 +9,7 @@
  *   move  = any other trip (walking, a run, a trail) — drawn as recorded
  */
 import { metres, STAY_RADIUS_M } from "@/lib/places/geo";
-import { topTrustedSpeed } from "@/lib/places/speed-check";
+import { topTrustedSpeed, withoutSpikes } from "@/lib/places/speed-check";
 
 export type DayPoint = {
   at: Date;
@@ -135,7 +135,8 @@ function topSpeed(points: DayPoint[]): number | null {
     if (s <= 0 || (a.accuracyM ?? 0) > SHARP_M || (b.accuracyM ?? 0) > SHARP_M) continue;
     est.push(metres(a, b) / s);
   }
-  if (est.length === 0) return reported;
+  // A median of one or two jumps is still a jump (v0.835): three at least.
+  if (est.length < 3) return reported;
   est.sort((x, y) => x - y);
   return est[Math.floor(est.length / 2)];
 }
@@ -236,7 +237,8 @@ export function planDay(
   /** The time now (ms), so a trip that went quiet can be ended; omit in tests that don't care. */
   now: number | null = null,
 ): DayPlan {
-  const pts = preferPhone(points).filter((p) => p.accuracyM == null || p.accuracyM <= MAX_ACCURACY_M);
+  // A fix that jumped away and straight back isn't a trip (v0.835).
+  const pts = withoutSpikes(preferPhone(points).filter((p) => p.accuracyM == null || p.accuracyM <= MAX_ACCURACY_M));
   if (before && (before.accuracyM == null || before.accuracyM <= MAX_ACCURACY_M)) {
     pts.unshift({ ...before, at: dayStart });
   }

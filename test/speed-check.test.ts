@@ -31,3 +31,29 @@ describe("trustedSpeed (v0.835)", () => {
     expect(trustedSpeed([pt(0, 0, 30, 80)], 0)).toBeNull();
   });
 });
+
+import { withoutSpikes } from "@/lib/places/speed-check";
+import { planDay, totalsOf, type DayPoint } from "@/lib/places/day";
+
+describe("the Dec 2 blip (v0.835)", () => {
+  // A parked phone: a fuzzy fix 130 m off, then back 3 s later reading "100 mph".
+  const rows: [string, number, number, number, number | null, string][] = [
+    ["2026-12-03T01:30:52Z", 32.95862, -97.15307, 12.9, 0, "still"],
+    ["2026-12-03T01:36:20Z", 32.95862, -97.15307, 11.3, null, "still"],
+    ["2026-12-03T01:42:48Z", 32.95746, -97.15276, 46.9, 8.5, "driving"],
+    ["2026-12-03T01:42:51Z", 32.95862, -97.15307, 8.8, 44.7, "driving"],
+    ["2026-12-03T01:46:51Z", 32.95861, -97.15307, 11.5, 0, "still"],
+    ["2026-12-03T01:51:53Z", 32.95862, -97.15307, 12.0, null, "still"],
+  ];
+  const pts = rows.map(([at, lat, lng, acc, sp, act]) => ({ at: new Date(at), lat, lng, accuracyM: acc, speed: sp, activity: act }));
+  it("drops the jump, and the 100 mph isn't believed", () => {
+    expect(withoutSpikes(pts)).toHaveLength(5);
+    expect(trustedSpeed(pts, 3)).toBeNull();
+    expect(topTrustedSpeed(pts) ?? 0).toBeLessThan(13.4);
+  });
+  it("makes no drive and no top speed", () => {
+    const plan = planDay(pts as unknown as DayPoint[], new Date("2026-12-03T00:00:00Z"));
+    expect(plan.items.some((x) => x.kind === "drive")).toBe(false);
+    expect(totalsOf(plan).topMps).toBeNull();
+  });
+});

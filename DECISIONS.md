@@ -1,5 +1,23 @@
 # Decisions
 
+## 2026-12 — The Dec 2 blip, fully (v0.835.1)
+
+- The owner's points showed it: a network fix 130 m from home (47 m
+  accuracy), then a good fix at home 3 s later reading 100 mph (the jump over
+  3 s), then still. 0.835.0 still believed it (the only neighbour was the jump
+  itself, 3 s away) and planDay made a 260 m "drive".
+- `trustedSpeed` now checks against the nearest sharp fix on each side at
+  least 10 s and at most 10 min away (the faster side, reading ≤ 1.5× + 5
+  m/s), rejects a fix sitting alone away from neighbours that agree with each
+  other, and believes nothing with no neighbour. Speed alerts read 15 minutes
+  of points to check the last five.
+- `withoutSpikes`: before a day is planned, a fix 80 m+ from both
+  neighbours, which sit within 40 m of each other within 15 minutes, and that
+  was fuzzy (over 25 m) or got there faster than 40 m/s, is dropped.
+- `topSpeed`'s fallback median needs three point-to-point estimates.
+- The test of planDay's totals used a 70 mph reading over 25 mph of ground;
+  it now uses believable numbers.
+
 ## 2026-12 — Speeds must fit the movement; timers easier to hit (v0.835)
 
 - A speed alert said a child was going 100 mph at a time he wasn't in a

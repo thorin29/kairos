@@ -97,13 +97,16 @@ export async function checkSafety(
     // Only a speed that fits where the phone went (v0.835): one bad fix made
     // a parked phone "100 mph". Each reading is checked against the points
     // around it, so the newest waits for the next report to vouch for it.
+    // Readings from the last five minutes; the ten before only to check them.
     const recent = (await prisma.locationPoint.findMany({
-      where: { userId, at: { gte: new Date(point.at.getTime() - 5 * 60_000), lte: point.at } },
+      where: { userId, at: { gte: new Date(point.at.getTime() - 15 * 60_000), lte: point.at } },
       orderBy: { at: "asc" },
       select: { at: true, lat: true, lng: true, accuracyM: true, speed: true },
     })) as SpeedPoint[];
     let best: { mps: number; at: Date } | null = null;
+    const since = point.at.getTime() - 5 * 60_000;
     for (let i = 0; i < recent.length - 1; i++) {
+      if (recent[i].at.getTime() < since) continue;
       const v = trustedSpeed(recent, i);
       if (v != null && (!best || v > best.mps)) best = { mps: v, at: recent[i].at };
     }
