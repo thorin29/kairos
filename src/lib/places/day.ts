@@ -9,6 +9,7 @@
  *   move  = any other trip (walking, a run, a trail) — drawn as recorded
  */
 import { metres, STAY_RADIUS_M } from "@/lib/places/geo";
+import { topTrustedSpeed } from "@/lib/places/speed-check";
 
 export type DayPoint = {
   at: Date;
@@ -118,8 +119,9 @@ function pathMetres(points: DayPoint[]): number {
 }
 
 function topSpeed(points: DayPoint[]): number | null {
-  let reported: number | null = null;
-  for (const p of points) if (p.speed != null && (reported == null || p.speed > reported)) reported = p.speed;
+  // Only speeds that agree with where the phone went (v0.835): a parked phone
+  // with one bad fix read as 99 mph.
+  let reported = topTrustedSpeed(points);
   if (reported != null && reported > 0) return reported;
   // A phone that only ever said 0 hasn't told us a speed.
   reported = null;

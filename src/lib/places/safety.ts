@@ -4,12 +4,14 @@ import { householdTz } from "@/lib/dates";
 import { everyonesPrefs } from "@/lib/notify-prefs";
 import { notify } from "@/lib/push";
 import { MPS_TO_MPH } from "@/lib/places/day";
+import { trustedSpeed, type SpeedPoint } from "@/lib/places/speed-check";
 
 /**
  * Safety alerts for parents about the children (v0.772), each parent's own
  * settings from their phone:
  *   - speed: one alert per drive the first time a child goes over the
- *     parent's limit for them (a drive ends after 10 minutes not moving);
+ *     parent's limit for them (a drive ends after 10 minutes not moving),
+ *     counting only speeds that fit where the phone went (v0.835);
  *   - low battery: once when the phone drops below the parent's level, again
  *     only after it has charged back above it;
  *   - no update: once when a child's phone has been quiet that many hours
@@ -92,12 +94,25 @@ export async function checkSafety(
       create: { aboutUserId: userId, recipientId: "", kind: "moving", active: true, at: point.at },
       update: { at: point.at },
     });
-    const mph = Math.round(point.speed * MPS_TO_MPH);
+    // Only a speed that fits where the phone went (v0.835): one bad fix made
+    // a parked phone "100 mph". Each reading is checked against the points
+    // around it, so the newest waits for the next report to vouch for it.
+    const recent = (await prisma.locationPoint.findMany({
+      where: { userId, at: { gte: new Date(point.at.getTime() - 5 * 60_000), lte: point.at } },
+      orderBy: { at: "asc" },
+      select: { at: true, lat: true, lng: true, accuracyM: true, speed: true },
+    })) as SpeedPoint[];
+    let best: { mps: number; at: Date } | null = null;
+    for (let i = 0; i < recent.length - 1; i++) {
+      const v = trustedSpeed(recent, i);
+      if (v != null && (!best || v > best.mps)) best = { mps: v, at: recent[i].at };
+    }
+    const mph = best ? Math.round(best.mps * MPS_TO_MPH) : 0;
     for (const p of list) {
       const limit = p.speed[userId];
-      if (!limit || mph <= limit || (await isActive(userId, p.id, "speed"))) continue;
+      if (!best || !limit || mph <= limit || (await isActive(userId, p.id, "speed"))) continue;
       await setState(userId, p.id, "speed", true);
-      await notify([p.id], { kind: "safety", title: `${who.name} is going ${mph} mph`, body: `Over ${limit} mph · ${clock(point.at)}`, link: "/places" });
+      await notify([p.id], { kind: "safety", title: `${who.name} is going ${mph} mph`, body: `Over ${limit} mph · ${clock(best.at)}`, link: "/places" });
     }
   }
 

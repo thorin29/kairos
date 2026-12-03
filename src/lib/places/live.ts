@@ -7,6 +7,7 @@ import { getSetting } from "@/lib/settings";
 import { PLACES_MAP_ID, PLACES_MAP_KEY } from "@/lib/places/config";
 import { motionOf, presenceOf, STALE_MS, type TimedPt } from "@/lib/places/geo";
 import { resolvePlace, type PlaceLabel } from "@/lib/places/resolve";
+import { trustedSpeed } from "@/lib/places/speed-check";
 import { MPS_TO_MPH } from "@/lib/places/day";
 import { APP_SOURCE_MS, fenceZones, zoneCenters } from "@/lib/places/zones";
 
@@ -239,7 +240,9 @@ export async function loadLive(): Promise<LiveData> {
         accuracyM: latest.accuracyM,
         at: latest.at.toISOString(),
         battery: latest.battery,
-        mph: pres.moving && latest.speed != null ? Math.round(latest.speed * MPS_TO_MPH) : null,
+        // Only a speed that fits where the phone went (v0.835); rows are newest
+        // first, the check wants oldest first.
+        mph: pres.moving ? mphOf(trustedSpeed([...rows].reverse(), rows.length - 1)) : null,
         motion: pres.moving ? (appMotion(latest.activity) ?? motionOf(rows)) : null,
         moving: pres.moving,
         since: pres.since ? pres.since.toISOString() : null,
@@ -276,3 +279,5 @@ export async function placesEnabled(): Promise<boolean> {
   const [cfg, n] = await Promise.all([mapConfig(), prisma.placesPerson.count()]);
   return cfg != null && n > 0;
 }
+
+const mphOf = (mps: number | null) => (mps == null ? null : Math.round(mps * MPS_TO_MPH));

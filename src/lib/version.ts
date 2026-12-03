@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.834.0";
+export const APP_VERSION = "0.835.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -209,6 +209,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.835.0",
+    summary: [
+      "Speeds are checked against where the phone actually went: a bad GPS fix no longer sets off a speed alert or shows as a day's top speed (one read a parked phone as 100 mph). Past days' History uses the check too.",
+      "Timers: tap anywhere on the timer to press its main button, and bigger buttons. Every timed hold runs set after set with the get-ready and the time to switch.",
+    ],
+  },
   {
     version: "0.834.0",
     summary: [

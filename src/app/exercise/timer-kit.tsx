@@ -247,6 +247,7 @@ export function TimerFace({
   const [sheet, setSheet] = useState(false);
   const look = family ? settings.lookFamily : settings.look;
   const ink = timerInk(C, look, state);
+  const primary = buttons.find((b) => b.filled && !b.disabled) ?? null;
   useWakeLock(state === "work" || state === "rest" || state === "ready");
   const ring = look === "ring";
   const p = Math.max(0, Math.min(1, progress ?? 1));
@@ -277,7 +278,16 @@ export function TimerFace({
             </svg>
           </button>
         </header>
-        <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 text-center">
+        {/* Tap anywhere on the face for the main button (v0.835): starting,
+            or ending a hold when you're too spent to aim. */}
+        <div
+          className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 text-center"
+          onClick={(e) => {
+            if (!primary) return;
+            if ((e.target as HTMLElement).closest("button, a, input, select, textarea")) return;
+            primary.onClick();
+          }}
+        >
           {top?.(ink)}
           {caption && (
             <span className="text-sm" style={{ color: ink.soft }}>
@@ -353,6 +363,11 @@ export function TimerFace({
             </div>
           )}
           <div className="flex w-full flex-col items-center pb-3 pt-3">{children?.(ink)}</div>
+          {primary && (
+            <p className="pb-2 text-[13px]" style={{ color: ink.soft }}>
+              Tap anywhere: {primary.label}
+            </p>
+          )}
         </div>
         <div className="flex gap-2.5 px-4 pb-5 pt-2">
           {buttons.map((b) => (
@@ -361,7 +376,7 @@ export function TimerFace({
               type="button"
               disabled={b.disabled}
               onClick={b.onClick}
-              className="min-h-[54px] rounded-full text-[17px] font-bold disabled:opacity-40"
+              className="min-h-[76px] rounded-full text-[20px] font-bold disabled:opacity-40"
               style={{
                 flex: b.grow ?? 1,
                 background: b.filled ? ink.text : "transparent",

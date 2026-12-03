@@ -1760,30 +1760,19 @@ function CoreLogger({
           onClick={() => void finish(true)}
         />
       </div>
-      {timing?.sides && (
+      {/* Every timed hold, set after set with a get-ready and the time to
+          switch (v0.835); a side-at-a-time one says Left/Right. */}
+      {timing && (
         <SidesTimer
           name={timing.name}
-          sets={timing.sets}
+          sets={Math.max(1, timing.sets)}
+          sides={timing.sides}
           onDone={(list) => {
             timing.h.fillSeconds(list);
             setTiming(null);
           }}
           onClose={() => setTiming(null)}
-        />
-      )}
-      {timing && !timing.sides && (
-        <ConditioningTimer
-          userId={userId}
-          workout={{ name: timing.name, type: "FOR_TIME", capSec: null, movements: [], resultLabel: "Time", today: null }}
-          lastText={null}
-          logLabel="Use for the next hold"
-          onLog={async (seconds) => {
-            timing.h.fillSeconds([seconds]);
-            setTiming(null);
-          }}
-          onClose={() => setTiming(null)}
-        />
-      )}
+        />      )}
     </div>
   );
 }

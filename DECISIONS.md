@@ -1,5 +1,27 @@
 # Decisions
 
+## 2026-12 — Speeds must fit the movement; timers easier to hit (v0.835)
+
+- A speed alert said a child was going 100 mph at a time he wasn't in a
+  car, and History showed 99 mph. The app sent a speed worked out from the
+  jump since its previous fix whenever the fix had none, so one bad fix made
+  a parked phone fast (app 0.605.3 now sends only the phone's measured
+  speed). Server: `trustedSpeed` (src/lib/places/speed-check.ts, pure,
+  tested). A reading under ~30 mph passes; a faster one needs a fix of 50 m
+  or better and has to agree with the straight-line speed between the sharp
+  points up to two minutes either side, the point itself left out (reading
+  ≤ 1.5 × that + 5 m/s). With nothing around it, only a fix of 20 m or better
+  counts. Used for a drive's top speed and day totals (`topSpeed` in
+  day.ts, so past days change too), the live map's mph, and speed alerts,
+  which now check the last five minutes' points except the newest (it waits
+  for the next report to vouch for it).
+- Timers (web TimerFace, app TimerFace): tapping anywhere on the face presses
+  the main filled button, with a "Tap anywhere: Switch" line, and the buttons
+  are 76 px/dp tall. Every timed hold on a lift or Core/Isometric day runs
+  through SidesTimer (`sides` false for both-sides holds: numbered sets), so
+  it gets the get-ready and the time to switch between sets instead of a
+  one-set stopwatch.
+
 ## 2026-12 — Scheduled workouts out of Additional; sides (v0.834)
 
 - A scheduled Isometric showed on its card (under the day's workout) and

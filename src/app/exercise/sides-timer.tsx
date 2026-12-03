@@ -22,12 +22,16 @@ export function SidesTimer({
   sets,
   onDone,
   onClose,
+  sides = true,
 }: {
   name: string;
   /** How many sets to time (the movement's open ones). */
   sets: number;
   onDone: (seconds: number[]) => void;
   onClose: () => void;
+  /** False (v0.835): a hold done with both sides at once. Same get-ready and
+   *  time to switch between sets; numbered instead of Left/Right. */
+  sides?: boolean;
 }) {
   const [settings] = useTimerSettings();
   const cues = useTimerCues(settings);
@@ -92,10 +96,11 @@ export function SidesTimer({
   };
 
   const n = times.length + 1;
-  const sideOf = (i: number) => ((i % 2 === 0) === (first === "left") ? "Left" : "Right");
+  const sideOf = (i: number) => (!sides ? `Set ${i + 1}` : (i % 2 === 0) === (first === "left") ? "Left" : "Right");
+  const label = (i: number) => (sides ? `${sideOf(i)} side` : sideOf(i));
   const active = phase === "run" || phase === "gap" || phase === "lead";
   const status =
-    phase === "idle" ? "Ready" : phase === "lead" ? "Get ready" : phase === "gap" ? `Switch to ${sideOf(times.length)}` : phase === "done" ? "Done" : sideOf(times.length);
+    phase === "idle" ? "Ready" : phase === "lead" ? "Get ready" : phase === "gap" ? (sides ? `Switch to ${sideOf(times.length)}` : `Next: ${sideOf(times.length)}`) : phase === "done" ? "Done" : sideOf(times.length);
   const state: TimerState = phase === "idle" ? "idle" : phase === "done" ? "done" : phase === "run" ? "work" : "ready";
   const buttons: TimerButton[] =
     phase === "idle"
@@ -111,7 +116,7 @@ export function SidesTimer({
                 finish(list);
               },
             },
-            { label: n >= sets ? "Finish" : "Switch", filled: true, grow: 1.4, disabled: phase !== "run", onClick: switchSide },
+            { label: n >= sets ? "Finish" : sides ? "Switch" : "Next set", filled: true, grow: 1.4, disabled: phase !== "run", onClick: switchSide },
           ];
 
   return (
@@ -124,8 +129,8 @@ export function SidesTimer({
       word={status}
       progress={phase === "gap" || phase === "lead" ? (wait > 0 ? left / wait : 0) : null}
       bar={sets > 1 ? [phase === "done" ? sets : times.length, sets] : null}
-      now={active ? `${sideOf(times.length)} side` : null}
-      next={active && n < sets ? `${sideOf(times.length + 1)} side` : null}
+      now={active ? label(times.length) : null}
+      next={active && n < sets ? label(times.length + 1) : null}
       buttons={buttons}
       onBack={onClose}
     >
