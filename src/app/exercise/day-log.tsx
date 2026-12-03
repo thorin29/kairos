@@ -8,6 +8,7 @@ import { planWeekday } from "@/lib/workouts/day-swap";
 import { clockText as clockFromSeconds, secondsFromTyped } from "@/lib/workouts/clock-entry";
 import { SidesTimer } from "./sides-timer";
 import { useTimerSettings } from "./timer-kit";
+import { STEP_BACK_EVENT } from "@/components/step-back-link";
 import { PRIMARY_BTN, SECONDARY_BTN, SECONDARY_LG, SECONDARY_SM } from "./buttons";
 import { Modal } from "./plan-file-panel";
 import { AdjustTodayModal } from "./adjust-today";
@@ -536,10 +537,23 @@ export function DayLog({
     blocks.length === 0 ? "plan" : pick && blocks.some((b) => b.key === pick && b.kind !== "tracked") ? pick : "list";
   const openSport = view !== "plan" && view !== "list" && !view.startsWith("prog:") ? sports.find((sp) => sp.eventId === view) ?? null : null;
   const reload = () => setTick((n) => n + 1);
+  // A workout opened from Today's workouts (v0.836, as the app): the page's
+  // Back goes back to the day's list, one screen, and this page is only that
+  // workout (no week strip, no other day).
+  const openedFromList = blocks.length > 0 && view !== "list";
+  useEffect(() => {
+    if (!openedFromList) return;
+    const back = (e: Event) => {
+      e.preventDefault();
+      setPick("list");
+    };
+    window.addEventListener(STEP_BACK_EVENT, back);
+    return () => window.removeEventListener(STEP_BACK_EVENT, back);
+  }, [openedFromList]);
 
   return (
     <div className="space-y-5">
-      {week && (
+      {week && !openedFromList && (
         <WeekStrip
           days={week.days}
           overdue={week.overdue}
@@ -555,6 +569,7 @@ export function DayLog({
           }}
         />
       )}
+      {!openedFromList && (
       <label className="flex items-center justify-end gap-2 text-xs text-muted">
         Another day
         <input
@@ -569,6 +584,7 @@ export function DayLog({
           className="tabular h-9 rounded-full border border-hairline bg-surface px-3 text-xs text-ink outline-none focus:border-accent"
         />
       </label>
+      )}
 
       {openDays.map((d) => (
         <div
@@ -600,11 +616,6 @@ export function DayLog({
         </div>
       ))}
 
-      {blocks.length > 0 && view !== "list" && (
-        <button type="button" onClick={() => setPick("list")} className="text-sm font-semibold text-accent hover:underline">
-          ← Today&rsquo;s workouts
-        </button>
-      )}
       {view === "list" ? (
         <>
           <div>

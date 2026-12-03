@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StepBackLink } from "@/components/step-back-link";
 import type { ReactNode } from "react";
 import { ArrowLeftIcon } from "@/components/icons";
 
@@ -105,13 +106,13 @@ export function AreaHeader({
 }) {
   return (
     <div className="mb-5 flex flex-wrap items-center gap-3">
-        <Link
+        <StepBackLink
           href={backHref}
           className="inline-flex h-10 items-center gap-1.5 rounded-full border border-hairline bg-surface px-3.5 text-sm font-medium hover:border-accent"
         >
           <ArrowLeftIcon className="h-4 w-4" />
           Back
-        </Link>
+        </StepBackLink>
         <span
           aria-hidden
           className="flex h-9 w-9 items-center justify-center rounded-[10px]"

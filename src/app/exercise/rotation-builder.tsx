@@ -11,7 +11,7 @@ import {
   type MuscleGroup,
 } from "@/lib/workouts/catalog";
 import { slotForDate, type RotationShape } from "@/lib/workouts/rotation";
-import { addDays, todayISO } from "@/lib/dates";
+import { addDays, formatDueShort, todayISO } from "@/lib/dates";
 import type { RotationData } from "@/lib/queries/workouts";
 import {
   startRotation,
@@ -256,7 +256,8 @@ export function RotationBuilder({
               }`}
               title={p.iso}
             >
-              {SHORT_DAY[new Date(`${p.iso}T00:00:00Z`).getUTCDay()]} {p.label}
+              {/* With the date, as the app (v0.836). */}
+              {SHORT_DAY[new Date(`${p.iso}T00:00:00Z`).getUTCDay()]} {formatDueShort(p.iso)} &middot; {p.label}
             </span>
           ))}
         </div>

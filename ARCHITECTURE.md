@@ -201,6 +201,7 @@ production:
 | Which companions you own, at which stage | `loadOwnedCompanions` in `src/lib/companions-owned.ts` (gallery + profile picture) |
 | A family-goal vote (one per person per month, movable) | `toggleCoopVoteCore` in `src/lib/coop-core.ts` |
 | What the home card asks of a viewer (vote, or pick on a tie) | `coopHomeNudge` in `src/lib/coop-nudge.ts` (web tile + `/api/v1/coop`) |
+| An area page's Back that a screen inside the page can take (one screen back) | `StepBackLink` in `src/components/step-back-link.tsx` ("kairos:back") |
 | Past points follow a zone that was moved or resized | `retagZone` in `src/lib/places/zone-retag.ts` (on zone save) |
 | Family goal lifecycle: close day, winner, Earned/Missed | `resolveCoop` in `src/lib/coop-lifecycle.ts`, applied on read in `loadCoop` |
 | What the home family-goal card shows (one state) | `coopCard` in `src/lib/coop-card.ts` |

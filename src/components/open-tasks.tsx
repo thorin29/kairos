@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { claimTask, claimAndCompleteTask } from "@/lib/actions/tasks";
-import { formatShort } from "@/lib/dates";
+import { formatDue } from "@/lib/dates";
 import { Card } from "@/components/ui";
 import { HandIcon } from "@/components/icons";
 import type { OpenTask } from "@/lib/queries/overview";
@@ -48,7 +48,7 @@ export function OpenTasks({
                 {t.isShared ? "shared chore" : `released from ${t.releasedByName}`}
                 {t.isOverdue && (
                   <span className="tabular ml-2 font-medium text-red-700">
-                    due {formatShort(t.dueDateISO)}
+                    due {formatDue(t.dueDateISO)}
                   </span>
                 )}
               </p>

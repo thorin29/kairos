@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toggleTask } from "@/lib/actions/tasks";
 import { markPersonalReading } from "@/lib/actions/personal-plan";
 import { CheckIcon } from "@/components/icons";
-import { formatShort } from "@/lib/dates";
+import { formatDueShort } from "@/lib/dates";
 import type { ReadingToday } from "@/lib/bible/today";
 
 const FAMILY = "#5b6b2f";
@@ -112,7 +112,7 @@ export function ReadingTodayView({ userId, data }: { userId: string; data: Readi
               }
             >
               {family.late.map((r) => (
-                <Reading key={r.id} title={r.passage} sub={formatShort(r.dueISO)} done={false} late busy={busy} onTap={() => run(() => toggleTask(r.id))} />
+                <Reading key={r.id} title={r.passage} sub={formatDueShort(r.dueISO)} done={false} late busy={busy} onTap={() => run(() => toggleTask(r.id))} />
               ))}
             </CatchUp>
           )}
@@ -144,7 +144,7 @@ export function ReadingTodayView({ userId, data }: { userId: string; data: Readi
                 <Reading
                   key={d.iso}
                   title={d.passage}
-                  sub={formatShort(d.iso)}
+                  sub={formatDueShort(d.iso)}
                   done={false}
                   late
                   busy={busy}

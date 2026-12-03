@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.835.1";
+export const APP_VERSION = "0.836.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -209,6 +209,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.836.0",
+    summary: [
+      "Workout log, as the app: in a workout opened from Today's workouts, Back goes back to Today's workouts, the small link is gone, and the week strip and Another day are hidden.",
+      "Due dates, as the app: tasks, reading goals and the Bible plan say Dec 30, 2026; school, chores, Bible days and the rotation say Dec 30 (some said 12/30).",
+    ],
+  },
   {
     version: "0.835.1",
     summary: ["A fix that jumps away and straight back no longer makes a drive on the map or History, and a fast reading needs a fix at least 10 s away to vouch for it (the Dec 2 \"100 mph\" was a fuzzy fix 130 m off and a good one 3 s later)."],

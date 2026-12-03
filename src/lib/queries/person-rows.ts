@@ -1,5 +1,5 @@
 import "server-only";
-import { fromDateColumn, formatShort } from "@/lib/dates";
+import { fromDateColumn, formatDueShort } from "@/lib/dates";
 import { SCHOOL_TYPE_LABEL } from "@/lib/school";
 import type { CATEGORY_LABELS } from "@/lib/colors";
 import type { loadPersonDay } from "@/lib/queries/overview";
@@ -43,12 +43,12 @@ export function personRows(
     const moved =
       originalISO && originalISO !== dueISO
         ? dueISO < originalISO
-          ? `ahead of ${formatShort(originalISO)}`
-          : `moved from ${formatShort(originalISO)}`
+          ? `ahead of ${formatDueShort(originalISO)}`
+          : `moved from ${formatDueShort(originalISO)}`
         : null;
     const subtitle =
       t.category === "SCHOOL" && sw
-        ? [t.title, SCHOOL_TYPE_LABEL[sw.type], `due ${formatShort(dueISO)}`, moved].filter(Boolean).join(" · ")
+        ? [t.title, SCHOOL_TYPE_LABEL[sw.type], `due ${formatDueShort(dueISO)}`, moved].filter(Boolean).join(" · ")
         : undefined;
     return {
       id: t.id,

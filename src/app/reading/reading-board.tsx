@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { formatDue } from "@/lib/dates";
 import { Avatar } from "@/components/avatar";
 import {
   PlusIcon,
@@ -271,8 +272,8 @@ function PaceBlock({ book }: { book: BookProgress }) {
   const late = p.missedDue != null;
   const word = book.unit === "CHAPTERS" ? "chapters" : "pages";
   const at = book.unit === "CHAPTERS" ? "chapter" : "page";
-  const date = (iso: string) =>
-    new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${iso}T00:00:00Z`));
+  // "Dec 30, 2026", as the app (v0.836).
+  const date = (iso: string) => formatDue(iso);
   const rows: [string, string][] = [
     ["Now", `${at} ${p.position}`],
     ["Goal", `${at} ${p.target} by ${date(p.dueDate)}`],

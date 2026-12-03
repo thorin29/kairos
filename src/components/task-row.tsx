@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { deleteTask, releaseTask, toggleTask } from "@/lib/actions/tasks";
 import { CATEGORY_LABELS } from "@/lib/colors";
-import { formatShort } from "@/lib/dates";
+import { formatDue } from "@/lib/dates";
 import { ReleaseIcon, TrashIcon } from "@/components/icons";
 import { TestScore } from "@/components/test-score";
 
@@ -66,7 +66,7 @@ export function TaskRow({ task }: { task: Row }) {
           {task.stale && <span className="ml-2">expired</span>}
           {task.isOverdue && (
             <span className="tabular ml-2 font-medium text-red-700">
-              due {formatShort(task.dueDateISO)}
+              due {formatDue(task.dueDateISO)}
             </span>
           )}
         </p>

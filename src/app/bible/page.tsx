@@ -12,7 +12,7 @@ import { generateReadingTasks } from "@/lib/bible/generate";
 import {
   addDays,
   formatLong,
-  formatShort,
+  formatDue,
   fromDateColumn,
   toDateColumn,
   todayISO,
@@ -121,7 +121,7 @@ export default async function BiblePage() {
           {last && (
             <p className="tabular mt-1 text-xs text-muted">
               {remainingCount} days left &middot; plan runs out{" "}
-              {formatShort(fromDateColumn(last.day))}
+              {formatDue(fromDateColumn(last.day))}
             </p>
           )}
         </div>

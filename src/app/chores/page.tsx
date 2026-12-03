@@ -11,7 +11,7 @@ import { loadAlwaysOpenCounts } from "@/lib/queries/always-open-counts";
 import { personalVisibleIds } from "@/lib/personal-scope";
 import { loadActivePause } from "@/lib/queries/pauses";
 import { DAY_SHORT } from "@/lib/days";
-import { formatShort, todayISO } from "@/lib/dates";
+import { formatDueShort, todayISO } from "@/lib/dates";
 import { Card, SectionHeading } from "@/components/ui";
 import { Avatar } from "@/components/avatar";
 import { MoonIcon, CheckIcon } from "@/components/icons";
@@ -231,7 +231,7 @@ export default async function ChoresOverviewPage() {
                       : c.claimedByName
                         ? ` · ${c.claimedByName} is on it`
                         : c.nextDueISO
-                          ? ` · next ${formatShort(c.nextDueISO)}`
+                          ? ` · next ${formatDueShort(c.nextDueISO)}`
                           : ""}
                 </span>
               </div>

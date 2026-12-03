@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { addSchoolWorkToToday } from "@/lib/actions/class-plans";
-import { formatShort } from "@/lib/dates";
+import { formatDueShort } from "@/lib/dates";
 import { CheckIcon, ChevronLeftIcon } from "@/components/icons";
 import type { SchoolAheadSubject } from "@/lib/queries/school-get-ahead";
 import { Popup } from "@/components/popup";
@@ -91,7 +91,7 @@ export function SchoolGetAhead({ subjects }: { subjects: SchoolAheadSubject[] })
         <div className={`flex items-center gap-3 ${pending ? "opacity-50" : ""}`}>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm">{item.label}</p>
-            <p className="tabular mt-0.5 text-xs text-muted">due {formatShort(item.dueISO)}</p>
+            <p className="tabular mt-0.5 text-xs text-muted">due {formatDueShort(item.dueISO)}</p>
           </div>
           <button
             type="button"
@@ -168,7 +168,7 @@ export function SchoolGetAheadButton({ subjects }: { subjects: SchoolAheadSubjec
                       </p>
                     ) : item ? (
                       <p className="truncate text-xs text-muted">
-                        {item.label} &middot; <span className="tabular">due {formatShort(item.dueISO)}</span>
+                        {item.label} &middot; <span className="tabular">due {formatDueShort(item.dueISO)}</span>
                       </p>
                     ) : (
                       <p className="text-xs text-muted">Nothing more queued</p>

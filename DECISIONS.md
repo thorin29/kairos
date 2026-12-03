@@ -1,5 +1,24 @@
 # Decisions
 
+## 2026-12 — Web catches up with the app (v0.836)
+
+- The owner: the app is right; the web matches it. This round covers what
+  changed in the app this week and wasn't on the web yet.
+- Workout log (app 0.605.6): with a workout open from Today's workouts, the
+  area page's Back goes back to the day's list. `StepBackLink`
+  (components/step-back-link.tsx) fires a cancelable "kairos:back" event
+  before following its link; DayLog listens while a workout is open and
+  cancels it. The "← Today's workouts" link is gone; the week strip and
+  Another day are hidden there.
+- Due dates (app 0.605.1): `formatDue` ("Dec 30, 2026") on tasks (due,
+  next due), reading goals and the Bible plan's end; `formatDueShort`
+  ("Dec 30") on school (due, finishes, school year ends, moved from), chores
+  (next, due), Bible days on Today's reading and the rotation's next 10 days
+  (which now show the date too). Admin pages, charts and week headers keep
+  theirs.
+- Already matched earlier: Left/Right on sets (0.834), timers (0.835),
+  family goal (0.830).
+
 ## 2026-12 — The Dec 2 blip, fully (v0.835.1)
 
 - The owner's points showed it: a network fix 130 m from home (47 m

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatShort } from "@/lib/dates";
+import { formatDueShort } from "@/lib/dates";
 import { CATEGORY_COLORS } from "@/lib/colors";
 import { XIcon, SchoolIcon } from "@/components/icons";
 import { HomeTile, TileNote, TileTitle } from "@/components/home-tile";
@@ -79,11 +79,11 @@ export function SchoolProgressList({ progress, targetISO }: { progress: SchoolPr
                                 onClick={() => setCatchUpFor(p.className)}
                                 className="shrink-0 text-xs font-medium text-amber-600 underline decoration-dotted underline-offset-2"
                               >
-                                finishes {formatShort(p.finishISO)}
+                                finishes {formatDueShort(p.finishISO)}
                               </button>
                             ) : (
                               <span className={`shrink-0 text-xs ${p.onTrack ? "text-muted" : "text-amber-600"}`}>
-                                finishes {formatShort(p.finishISO)}
+                                finishes {formatDueShort(p.finishISO)}
                               </span>
                             )
                           ) : (
@@ -94,7 +94,7 @@ export function SchoolProgressList({ progress, targetISO }: { progress: SchoolPr
                     </ul>
         {targetISO && (
           <p className="mt-3 border-t border-hairline pt-3 text-xs text-muted">
-            School year ends <span className="font-medium text-accent">{formatShort(targetISO)}</span>
+            School year ends <span className="font-medium text-accent">{formatDueShort(targetISO)}</span>
           </p>
         )}
       </div>
@@ -126,9 +126,9 @@ export function SchoolProgressList({ progress, targetISO }: { progress: SchoolPr
                 <p className="text-sm text-muted">
                   At the current pace it finishes{" "}
                   <span className="font-medium text-amber-600">
-                    {p.finishISO ? formatShort(p.finishISO) : ""}
+                    {p.finishISO ? formatDueShort(p.finishISO) : ""}
                   </span>
-                  {targetISO ? `, past the ${formatShort(targetISO)} goal` : ""}.{" "}
+                  {targetISO ? `, past the ${formatDueShort(targetISO)} goal` : ""}.{" "}
                   {days != null ? (
                     <>
                       Do{" "}

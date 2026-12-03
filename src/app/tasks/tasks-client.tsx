@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/ui";
 import { PersonAvatar } from "@/components/person-filter";
 import { AddTaskForm } from "@/components/add-task-form";
-import { formatShort } from "@/lib/dates";
+import { formatDue } from "@/lib/dates";
 
 export type TaskLite = { id: string; title: string; dueISO: string; overdue?: boolean; recurring?: boolean; repeat?: string };
 export type TaskPerson = {
@@ -147,11 +147,11 @@ function TasksModal({
                 {t.recurring ? (
                   // The next due date too (v0.827.2).
                   <span className={`tabular text-xs ${t.overdue ? "font-medium text-red-700" : "text-muted"}`}>
-                    {t.repeat} · next due {formatShort(t.dueISO)}
+                    {t.repeat} · next due {formatDue(t.dueISO)}
                   </span>
                 ) : (
                   <span className={`tabular text-xs ${t.overdue ? "font-medium text-red-700" : "text-muted"}`}>
-                    due {formatShort(t.dueISO)}
+                    due {formatDue(t.dueISO)}
                   </span>
                 )}
               </li>

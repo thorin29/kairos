@@ -10,7 +10,7 @@ import {
   type SchoolItem,
 } from "@/lib/queries/school";
 import { SCHOOL_TYPE_LABEL } from "@/lib/school";
-import { todayISO, formatShort } from "@/lib/dates";
+import { todayISO, formatDueShort } from "@/lib/dates";
 import { personalVisibleIds } from "@/lib/personal-scope";
 import { AddSchoolWork } from "@/components/add-school-work";
 
@@ -287,7 +287,7 @@ function renderItem(it: SchoolItem) {
         <span className="ml-2 text-xs text-muted">
           {it.title} &middot; {SCHOOL_TYPE_LABEL[it.type]} &middot;{" "}
           <span className={`tabular ${it.overdue ? "font-medium text-red-700" : ""}`}>
-            due {formatShort(it.dueISO)}
+            due {formatDueShort(it.dueISO)}
           </span>
         </span>
       </span>

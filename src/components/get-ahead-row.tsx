@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { toggleTask } from "@/lib/actions/tasks";
-import { formatShort } from "@/lib/dates";
+import { formatDueShort } from "@/lib/dates";
 import { FlameIcon } from "@/components/icons";
 
 type Row = {
@@ -20,7 +20,7 @@ export function GetAheadRow({ chore }: { chore: Row }) {
       <div className="min-w-0 flex-1">
         <p className="truncate">{chore.title}</p>
         <p className="tabular mt-0.5 text-xs text-muted">
-          due {formatShort(chore.dueDateISO)}
+          due {formatDueShort(chore.dueDateISO)}
         </p>
       </div>
 
