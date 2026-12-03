@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importLibrary } from "@googlemaps/js-api-loader";
-import { deletePlacesZoneAction, savePlacesZoneAction, setPlacesZoneColorAction } from "@/lib/actions/places";
+import { deletePlacesZoneAction, renamePlacesZoneAction, savePlacesZoneAction, setPlacesZoneColorAction } from "@/lib/actions/places";
 import { ZONE_PALETTE } from "@/lib/places/zone-colors";
 import type { AdminZone } from "@/lib/places/zones-look";
 import { PlaceMap } from "@/app/places/search-parts";
@@ -24,6 +24,8 @@ const MAX_FT = 2500;
 
 type Draft = {
   isNew: boolean;
+  /** The saved name, to rename from (v0.837). */
+  original: string;
   name: string;
   lat: number;
   lng: number;
@@ -67,6 +69,7 @@ export function ZonesEditor({
     setDraft({
       isNew: !z,
       name: z?.name ?? "",
+      original: z?.name ?? "",
       lat: at?.lat ?? 39.5,
       lng: at?.lng ?? -98.35,
       ft: z?.radiusM != null ? toFt(z.radiusM) : z?.name === "Home" || !z ? 150 : 300,
@@ -96,8 +99,14 @@ export function ZonesEditor({
   const save = () =>
     startT(async () => {
       if (!draft) return;
+      // A new name for an existing zone (v0.837): renamed first, everywhere.
+      const name = draft.name.trim();
+      if (!draft.isNew && name !== draft.original) {
+        const r = await renamePlacesZoneAction(draft.original, name);
+        if (r.error) return setMsg(r.error);
+      }
       const res = await savePlacesZoneAction({
-        name: draft.name,
+        name,
         lat: draft.lat,
         lng: draft.lng,
         radiusM: draft.ft * M_PER_FT,
@@ -115,7 +124,7 @@ export function ZonesEditor({
   const remove = () =>
     startT(async () => {
       if (!draft || draft.isNew) return;
-      await deletePlacesZoneAction(draft.name);
+      await deletePlacesZoneAction(draft.original);
       setDraft(null);
       router.refresh();
     });
@@ -123,7 +132,7 @@ export function ZonesEditor({
   const pickColor = (c: string) => {
     if (!draft) return;
     setDraft({ ...draft, color: c });
-    if (!draft.isNew) startT(async () => void (await setPlacesZoneColorAction(draft.name, c)));
+    if (!draft.isNew) startT(async () => void (await setPlacesZoneColorAction(draft.original, c)));
   };
 
   return (
@@ -205,7 +214,7 @@ export function ZonesEditor({
           </div>
 
           <div className="space-y-4">
-            {draft.isNew ? (
+            {draft.isNew || draft.original.toLowerCase() !== "home" ? (
               <label className="block space-y-1">
                 <span className="text-sm font-medium">Name</span>
                 <input
@@ -215,6 +224,11 @@ export function ZonesEditor({
                   maxLength={40}
                   className={field}
                 />
+                {!draft.isNew && draft.name.trim() !== draft.original && (
+                  <span className="block text-xs text-muted">
+                    Renames it everywhere: past visits, History and alerts set on {draft.original}.
+                  </span>
+                )}
               </label>
             ) : (
               <p className="text-lg font-semibold">{draft.name}</p>

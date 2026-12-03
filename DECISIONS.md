@@ -1,5 +1,18 @@
 # Decisions
 
+## 2026-12 — Renaming a zone (v0.837)
+
+- Zones are held by name in several places, so a rename is one
+  transaction (`renameZone`, zones-look.ts): PlacesZone's id,
+  LocationPoint.zone, PlaceVisit.zone, PlacesNotifyRule.zone and
+  PlacesAlertState's "z:<name>" key; then each NotifyPrefs row whose place
+  rules say "z:<old>". Refused: an empty name, a name another zone has (any
+  case), and renaming Home or to Home (Home is treated specially by name:
+  drawn at its centre, its default size).
+- The editor's Name field is now editable for existing zones (not Home),
+  with a line saying what follows the rename; Save renames first, then saves
+  the rest. Tested against a scratch Postgres.
+
 ## 2026-12 — Web catches up with the app (v0.836)
 
 - The owner: the app is right; the web matches it. This round covers what

@@ -190,6 +190,19 @@ export async function savePlacesZoneAction(input: {
   return { error: null, days: fixed.days };
 }
 
+/** Rename a zone and everything that holds it by name (v0.837). */
+export async function renamePlacesZoneAction(oldName: string, newName: string): Promise<{ error: string | null }> {
+  await requireAdmin();
+  const { renameZone } = await import("@/lib/places/zones-look");
+  const { bustZones } = await import("@/lib/places/zones");
+  const r = await renameZone(oldName, newName);
+  if (r.error) return r;
+  bustZones();
+  revalidatePath("/admin/places");
+  revalidatePath("/places");
+  return { error: null };
+}
+
 export async function deletePlacesZoneAction(name: string): Promise<{ error: string | null }> {
   await requireAdmin();
   const { deleteZone } = await import("@/lib/places/zones-look");

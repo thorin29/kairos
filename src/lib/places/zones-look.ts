@@ -106,6 +106,47 @@ export async function saveZone(z: {
   bustZoneLooks();
 }
 
+/**
+ * Rename a zone (v0.837). Everything that holds it by name follows: the zone
+ * itself (place, size, Wi-Fi, look), past points and visits (History stays
+ * whole), place alerts set on it, their arrive/leave memory, and each
+ * person's notification choices. Home keeps its name: other parts of Kairos
+ * treat it specially. A name already in use is refused.
+ */
+export async function renameZone(oldName: string, newNameIn: string): Promise<{ error: string | null }> {
+  const newName = newNameIn.trim().slice(0, 40);
+  if (!newName) return { error: "Name the zone." };
+  if (newName === oldName) return { error: null };
+  if (oldName.toLowerCase() === "home") return { error: "Home keeps its name." };
+  if (newName.toLowerCase() === "home") return { error: "There's already a Home." };
+  const taken = await prisma.placesZone.findFirst({
+    where: { name: { equals: newName, mode: "insensitive" }, NOT: { name: oldName } },
+    select: { name: true },
+  });
+  if (taken) return { error: `There's already a zone called ${taken.name}.` };
+  const existing = await prisma.placesZone.findUnique({ where: { name: oldName }, select: { name: true } });
+  await prisma.$transaction([
+    ...(existing ? [prisma.placesZone.update({ where: { name: oldName }, data: { name: newName } })] : []),
+    prisma.locationPoint.updateMany({ where: { zone: oldName }, data: { zone: newName } }),
+    prisma.placeVisit.updateMany({ where: { zone: oldName }, data: { zone: newName } }),
+    prisma.placesNotifyRule.updateMany({ where: { zone: oldName }, data: { zone: newName } }),
+    prisma.$executeRaw`UPDATE "PlacesAlertState" SET "placeKey" = ${"z:" + newName} WHERE "placeKey" = ${"z:" + oldName}`,
+  ]);
+  // Each person's place alerts name the zone as "z:<name>".
+  const prefs = (await prisma.notifyPrefs.findMany({ select: { userId: true, prefs: true } })) as {
+    userId: string;
+    prefs: unknown;
+  }[];
+  for (const row of prefs) {
+    const p = row.prefs as { places?: { place?: string }[] } | null;
+    if (!p || !Array.isArray(p.places) || !p.places.some((r) => r?.place === `z:${oldName}`)) continue;
+    const next = { ...p, places: p.places.map((r) => (r?.place === `z:${oldName}` ? { ...r, place: `z:${newName}` } : r)) };
+    await prisma.notifyPrefs.update({ where: { userId: row.userId }, data: { prefs: next as never } });
+  }
+  bustZoneLooks();
+  return { error: null };
+}
+
 /** Delete a zone placed in Kairos. Past points keep its name. */
 export async function deleteZone(name: string): Promise<void> {
   await prisma.placesZone.deleteMany({ where: { name } });
