@@ -351,11 +351,21 @@ export const switchesSides = (name: string) =>
     name,
   );
 
+/**
+ * A movement that works both sides inside each set (v0.834): a windmill or a
+ * Turkish get-up done on one side then the other, a Pallof press, a
+ * rotational throw, a concentration curl. Its target says "each side"; its
+ * sets aren't split by side the way `switchesSides` movements are.
+ */
+export const worksEachSide = (name: string) =>
+  !switchesSides(name) && /windmill|turkish get[- ]?up|pallof|rotational throw|concentration curl/i.test(name);
+
 /** "3 × 8–12", "3 × 0:30–0:45", "1 × 1:10–3:45", "3 × 40 yd" (a carry). */
 export function coreMoveLabel(m: CoreMove): string {
   const f = m.kind === "TIME" ? clock : String;
   const base = m.min === m.max ? `${m.sets} × ${f(m.min)}` : `${m.sets} × ${f(m.min)}–${f(m.max)}`;
-  return m.kind === "WEIGHT" && /\bcarry\b|farmer/i.test(m.name) ? `${base} yd` : base;
+  if (m.kind === "WEIGHT" && /\bcarry\b|farmer/i.test(m.name)) return `${base} yd`;
+  return worksEachSide(m.name) ? `${base} each side` : base;
 }
 
 /** Clean moves sent from an editor: known kinds, sane numbers, at most 12. */

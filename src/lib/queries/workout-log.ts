@@ -64,6 +64,7 @@ import { bellSizesFor } from "@/lib/workouts/library-run";
 import {
   cleanCoreDay,
   coreMoveLabel,
+  worksEachSide,
   rotationKindOf,
   switchesSides,
   testCountFor,
@@ -2203,6 +2204,10 @@ export async function loadMovementLog(
   // A shuttle carry (v0.732): lengths of the garage, down and back.
   const repsUnit = isShuttle(poolRow) ? "lengths" : isCarry(poolRow) ? (unit === "kg" ? "m" : "yd") : null;
   if (repsUnit && target && !/[a-z]$/i.test(target.scheme)) target = { ...target, scheme: `${target.scheme} ${repsUnit}` };
+  // Both sides in each set (v0.834): say so.
+  if (target && poolRow && worksEachSide(poolRow.name) && !/each side/i.test(target.scheme)) {
+    target = { ...target, scheme: `${target.scheme} each side` };
+  }
   // A lighter day (a suggestion answered): today's targets, or last time's
   // sets, at 80% (90% easing back in), in place of the usual hints.
   if (light) {
@@ -2576,9 +2581,12 @@ async function loggedOtherFor(
     // A warm-up isn't part of what's listed as done, unless it's all there was.
     if (r.category === "WARMUP" && !onlyWarmup) continue;
     const name = r.name?.trim() || (r.category ? (CATEGORY_LABEL as Record<string, string>)[r.category] ?? "Workout" : "Workout");
+    // A workout logged from one of the day's cards (v0.834) is that card's,
+    // whatever its sets: a scheduled Isometric showed twice, on its card and
+    // as Additional, when some of its sets' movements didn't match the plan's.
+    if (planNames.has(name.slice(0, 40).toLowerCase())) continue;
     const sets = r.sets.filter((x) => !slots.has((x.swappedFromId ?? x.poolExerciseId) ?? ""));
     if (r.sets.length > 0 && sets.length === 0) continue;
-    if (r.sets.length === 0 && planNames.has(name.slice(0, 40).toLowerCase())) continue;
     if (!labelOf.has(name)) labelOf.set(name, short(r));
     const group = byName.get(name) ?? new Map();
     for (const x of sets) {

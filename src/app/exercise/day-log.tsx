@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { planWeekday } from "@/lib/workouts/day-swap";
 import { clockText as clockFromSeconds, secondsFromTyped } from "@/lib/workouts/clock-entry";
 import { SidesTimer } from "./sides-timer";
+import { useTimerSettings } from "./timer-kit";
 import { PRIMARY_BTN, SECONDARY_BTN, SECONDARY_LG, SECONDARY_SM } from "./buttons";
 import { Modal } from "./plan-file-panel";
 import { AdjustTodayModal } from "./adjust-today";
@@ -1821,6 +1822,9 @@ function MovementLogger({
   const unit = metric === "WEIGHT" ? exercise.unit || "lb" : metric === "REPS" ? "reps" : "sec";
 
   const [log, setLog] = useState<MovementLog | null>(null);
+  // Which side each set is, for a movement done a side at a time (v0.834):
+  // alternating from the timer's first side, as the Sides timer runs it.
+  const [timerSettings] = useTimerSettings();
   const [failed, setFailed] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [doing, setDoing] = useState<{ id: string; name: string } | null>(null);
@@ -2242,6 +2246,11 @@ function MovementLogger({
                     <div className={`grid ${cols} items-center gap-2`}>
                       <span className="tabular pl-1 text-sm font-semibold">
                         {grouped ? n : i + 1}
+                        {log.sides && !grouped && (
+                          <span className="block text-[11px] font-semibold leading-none text-muted">
+                            {(i % 2 === 0) !== timerSettings.rightFirst ? "Left" : "Right"}
+                          </span>
+                        )}
                         {r.pct != null && (
                           <span className="block text-[11px] font-semibold leading-none text-accent">
                             {Math.round(r.pct * 100)}%

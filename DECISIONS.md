@@ -1,5 +1,22 @@
 # Decisions
 
+## 2026-12 — Scheduled workouts out of Additional; sides (v0.834)
+
+- A scheduled Isometric showed on its card (under the day's workout) and
+  again under Additional, because three of its logged movements didn't match
+  the plan's movement ids. `loggedOtherFor` now skips any session named like
+  one of the day's cards, whatever its sets. The owner asked where Isometric
+  belongs: on the schedule it's a section of the day's workout, like Warm-up
+  and Cardio, so it stays there and only there.
+- Web workout log: under each set number of a `switchesSides` movement,
+  "Left"/"Right", alternating from the timer's first side (as the app,
+  0.605.2).
+- `worksEachSide` (core-library): movements that work both sides inside each
+  set (windmill, Turkish get-up, Pallof press, rotational throw,
+  concentration curl) get "each side" on their target and library label.
+  They keep their set counts; only `switchesSides` movements split sets by
+  side.
+
 ## 2026-12 — Warm-up skips the test's holds on test day (v0.833)
 
 - The owner's custom warm-up has planks; on plank-test day they tire the

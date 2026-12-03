@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.833.0";
+export const APP_VERSION = "0.834.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -209,6 +209,14 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.834.0",
+    summary: [
+      "A scheduled workout logged from its card no longer shows again under Additional (a scheduled Isometric did).",
+      "Workout log: sets of a movement done a side at a time say Left or Right, as in the app.",
+      "Windmills, Turkish get-ups, Pallof presses, rotational throws and concentration curls say \"each side\" on their target.",
+    ],
+  },
   {
     version: "0.833.0",
     summary: ["On plank-test day the warm-up leaves out its planks: front, side and back. Moving drills like plank shoulder taps stay. Isometric's test day does the same for wall sits, dead hangs and push-up holds."],
