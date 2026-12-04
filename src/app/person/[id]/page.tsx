@@ -40,22 +40,14 @@ import { Card } from "@/components/ui";
 import { Companion } from "@/components/companion";
 import { HatchControls } from "@/components/hatch-controls";
 import { deviceMode } from "@/lib/device";
-import { ShoppingReminder } from "@/components/shopping-reminder";
-import { SportPrompts } from "@/components/sport-prompts";
-import { ClassPrompts } from "@/components/class-prompts";
-import { MoneyReminder } from "@/components/money-reminder";
-import { RolloverReminder } from "@/components/rollover-reminder";
 import { loadOpenTasks } from "@/lib/queries/overview";
 import { loadAlwaysOpenChores, loadChoreBadges } from "@/lib/queries/chores-summary";
 import { loadDaySchedule } from "@/lib/queries/calendar";
-import { pendingSportPrompts } from "@/lib/workouts/generate";
-import { pendingClassPrompts, loadRolloverState } from "@/lib/queries/school";
-import { pendingMoneyCount } from "@/lib/queries/money";
-import { pendingBibleRewards } from "@/lib/bible-rewards";
-import { loadDashboardTrips } from "@/lib/queries/groceries";
 import { Suspense } from "react";
 import { GreetingCard } from "@/components/greeting-card";
 import { HomeTile } from "@/components/home-tile";
+import { ActionItemsTile } from "@/components/action-items";
+import { loadActionItemsFor } from "@/lib/queries/action-items";
 import { ListTile } from "@/components/list-tile";
 import { FamilyGoalTile } from "@/components/family-goal-banner";
 import { ScheduleCard } from "@/components/day-schedule";
@@ -205,15 +197,9 @@ export default async function PersonPage({
     alwaysOpen: Awaited<ReturnType<typeof loadAlwaysOpenChores>>;
     roster: { id: string; name: string; color: string }[];
     schedule: Awaited<ReturnType<typeof loadDaySchedule>>;
-    trips: Awaited<ReturnType<typeof loadDashboardTrips>>;
-    sport: Awaited<ReturnType<typeof pendingSportPrompts>>;
-    classPrompts: Awaited<ReturnType<typeof pendingClassPrompts>>;
-    moneyPending: number;
-    bibleReady: number;
-    rolloverName: string | null;
   } | null = null;
   if (onPersonalDevice) {
-    const [openTasks, alwaysOpen, roster, schedule, trips, sport, classP] =
+    const [openTasks, alwaysOpen, roster, schedule] =
       await Promise.all([
         loadOpenTasks(today, id),
         loadAlwaysOpenChores(today, id),
@@ -223,27 +209,12 @@ export default async function PersonPage({
           select: { id: true, name: true, color: true },
         }),
         loadDaySchedule(scheduleDay),
-        loadDashboardTrips(),
-        pendingSportPrompts(today),
-        pendingClassPrompts(today),
       ]);
-    const isAdmin = person.role === "ADMIN";
-    const moneyPending = isAdmin ? await pendingMoneyCount() : 0;
-    const bibleReady = isAdmin ? (await pendingBibleRewards(today)).count : 0;
-    const rollover = isAdmin ? await loadRolloverState(today) : null;
-    home = {
-      openTasks,
-      alwaysOpen,
-      roster,
-      schedule,
-      trips: trips.filter((t) => t.shopperId === id),
-      sport: sport.filter((s) => s.userId === id),
-      classPrompts: classP.filter((c) => c.userId === id),
-      moneyPending,
-      bibleReady,
-      rolloverName: rollover?.needed ? (rollover.fromTerm?.name ?? null) : null,
-    };
+    home = { openTasks, alwaysOpen, roster, schedule };
   }
+  // What's waiting on this person (v0.838), on any device: the Action items
+  // tile, first in the grid.
+  const actionItems = await loadActionItemsFor(id, today);
 
   const byDate = (a: (typeof rows)[number], b: (typeof rows)[number]) => a.dueDateISO.localeCompare(b.dueDateISO);
   // Overdue work sits with its own area, oldest first, ahead of today's.
@@ -267,6 +238,11 @@ export default async function PersonPage({
   // The areas as tiles (v0.799), in the app's order: Bible, Reading, Chores,
   // School, Workouts, then Tasks and the rest.
   const tiles: React.ReactNode[] = [];
+  if (actionItems.total > 0) {
+    tiles.push(
+      <ActionItemsTile key="actions" items={actionItems} today={today} />,
+    );
+  }
   if (catRows("BIBLE").length > 0 || personalToday) {
     // A summary tile (v0.829); Today's reading is where they're ticked.
     const famToday = catToday("BIBLE")[0];
@@ -383,14 +359,6 @@ export default async function PersonPage({
     </>
   ) : null;
 
-  const hasReminders =
-    home &&
-    (home.trips.length > 0 ||
-      home.sport.length > 0 ||
-      home.classPrompts.length > 0 ||
-      home.moneyPending > 0 ||
-      home.bibleReady > 0 ||
-      home.rolloverName !== null);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
@@ -413,18 +381,6 @@ export default async function PersonPage({
             )}
             extra={levelChips}
           />
-
-          {home && hasReminders && (
-            <div className="space-y-3">
-              {home.trips.length > 0 && <ShoppingReminder trips={home.trips} />}
-              {home.rolloverName !== null && <RolloverReminder fromTermName={home.rolloverName} />}
-              {(home.moneyPending > 0 || home.bibleReady > 0) && (
-                <MoneyReminder count={home.moneyPending} bibleRewards={home.bibleReady} />
-              )}
-              {home.classPrompts.length > 0 && <ClassPrompts prompts={home.classPrompts} today={today} />}
-              {home.sport.length > 0 && <SportPrompts prompts={home.sport} dateISO={today} />}
-            </div>
-          )}
 
           {activePause && (
             <div className="flex items-start gap-3 rounded-2xl border border-accent/30 bg-accent/10 px-5 py-4">

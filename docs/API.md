@@ -527,6 +527,10 @@ POST /api/v1/reading/plan  now also accepts "endISO" (finish-by-date pace; overr
 POST /api/v1/reading/plan/preview  { bookNames[], startISO, chaptersPerDay?|endISO? } -> { dayCount, totalChapters, startISO, endISO, days[] }  // v0.231
 
 POST /api/v1/sport/confirm  { "eventId", "dateISO"? }  // v0.229: answer a home "Did you do X?" sport prompt (yes)
+POST /api/v1/school/class-prompt { "classId", "userId"?, "dateISO", "attended", "work"?: { "title", "type", "dueDate" } } // v0.838: "After class" from Action items; for yourself, or a parent/admin for anyone
+// GET /dashboard (v0.838) appends Action items: classPrompts [{ classId, className, dateISO, whenLabel }],
+//   shoppingTrips [{ storeId, storeName, got, total }], rollover { fromTermName } | null (admins),
+//   actionCount (with sportPrompts and money, the count the tile shows).
 POST /api/v1/sport/decline  { "eventId", "dateISO"? }  // v0.229: (no). GET /dashboard now returns sportPrompts.
 
 POST /api/v1/calendar/prefs        update filters/view (v0.212); all fields optional

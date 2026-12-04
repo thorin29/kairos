@@ -2,13 +2,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/icons";
 
-export type TileState = "normal" | "done" | "overdue";
+export type TileState = "normal" | "done" | "overdue" | "action";
 
 /**
  * One area of the day as a tile (v0.799), the same as the app's: the area's
  * icon in its side-menu color, its name, then what's left. Light green with a
  * check when the day's part is done; light red with a count when something is
- * overdue. A tile opens with `onClick` (client callers) or `href`.
+ * overdue; light amber with a count when something waits on the person
+ * (Action items, v0.838). A tile opens with `onClick` (client callers) or
+ * `href`.
  */
 export function HomeTile({
   icon,
@@ -37,7 +39,9 @@ export function HomeTile({
       ? "border-[#16a34a]/45 bg-[#16a34a]/[0.06]"
       : state === "overdue"
         ? "border-[#dc2626]/40 bg-[#dc2626]/[0.04]"
-        : "border-hairline bg-surface";
+        : state === "action"
+          ? "border-[#d97706]/45 bg-[#d97706]/[0.05]"
+          : "border-hairline bg-surface";
   const body = (
     <>
       <span className="flex items-center gap-2.5">
@@ -61,6 +65,8 @@ export function HomeTile({
           </span>
         ) : state === "overdue" && badge ? (
           <span className="tabular shrink-0 rounded-full bg-[#dc2626] px-2 text-xs font-bold leading-5 text-white">{badge}</span>
+        ) : state === "action" && badge ? (
+          <span className="tabular shrink-0 rounded-full bg-[#d97706] px-2 text-xs font-bold leading-5 text-white">{badge}</span>
         ) : null}
       </span>
       <span className="flex min-w-0 flex-col gap-1">{children}</span>

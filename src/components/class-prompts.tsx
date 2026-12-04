@@ -56,7 +56,7 @@ const INPUT =
 /** Human "when" for a class meeting whose name repeats every week: Today,
  *  Yesterday, the weekday for this past week, "last week" for the one before,
  *  and an explicit date once it's been sitting a couple of weeks or more. */
-function whenLabel(iso: string, today: string): string {
+export function whenLabel(iso: string, today: string): string {
   const a = new Date(`${iso}T00:00:00`);
   const b = new Date(`${today}T00:00:00`);
   const diff = Math.round((b.getTime() - a.getTime()) / 86400000);
@@ -67,7 +67,7 @@ function whenLabel(iso: string, today: string): string {
   return a.toLocaleDateString(undefined, { month: "numeric", day: "numeric", year: "2-digit" });
 }
 
-function PromptCard({
+export function PromptCard({
   prompt,
   today,
   onDone,

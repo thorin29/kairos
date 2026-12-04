@@ -1,0 +1,68 @@
+import "server-only";
+import { prisma } from "@/lib/prisma";
+import { pendingSportPrompts, type SportPrompt } from "@/lib/workouts/generate";
+import { loadRolloverState, pendingClassPrompts } from "@/lib/queries/school";
+import { pendingMoneyCount } from "@/lib/queries/money";
+import { loadDashboardTrips, type DashboardTrip } from "@/lib/queries/groceries";
+import { pendingBibleRewards } from "@/lib/bible-rewards";
+
+/**
+ * Action items (v0.838): what's waiting on a person, in one place instead of
+ * stacked on their home card. The home card shows only how many; the
+ * person's page (web and app) lists them in an Action items tile.
+ *
+ *   class    "Did you attend?" after a class (and any work assigned)
+ *   sport    "Did you go?" after a sport event (Yes logs the workout)
+ *   money    transactions to approve, Bible rewards to grant (admins)
+ *   rollover a new school term to set up (admins)
+ *   trip     a shopping run in progress (the shopper): back into the cart
+ */
+export type ClassItem = { classId: string; userId: string; className: string; dateISO: string };
+export type ActionItems = {
+  classes: ClassItem[];
+  sports: SportPrompt[];
+  money: { count: number; bibleRewards: number } | null;
+  rollover: { fromTermName: string | null } | null;
+  trips: DashboardTrip[];
+  total: number;
+};
+
+const EMPTY: ActionItems = { classes: [], sports: [], money: null, rollover: null, trips: [], total: 0 };
+
+/** Everyone's, keyed by person id (the shared home). */
+export async function loadActionItems(today: string): Promise<Map<string, ActionItems>> {
+  const [sports, classes, trips, rollover, moneyCount, bible, admins] = await Promise.all([
+    pendingSportPrompts(today),
+    pendingClassPrompts(today),
+    loadDashboardTrips(),
+    loadRolloverState(today),
+    pendingMoneyCount(),
+    pendingBibleRewards(today),
+    prisma.user.findMany({ where: { role: "ADMIN", isActive: true }, select: { id: true } }),
+  ]);
+  const out = new Map<string, ActionItems>();
+  const of = (id: string) => {
+    let a = out.get(id);
+    if (!a) out.set(id, (a = { ...EMPTY, classes: [], sports: [], trips: [] }));
+    return a;
+  };
+  for (const c of classes) of(c.userId).classes.push({ classId: c.classId, userId: c.userId, className: c.className, dateISO: c.dateISO });
+  for (const s of sports) of(s.userId).sports.push(s);
+  for (const t of trips) of(t.shopperId).trips.push(t);
+  // Household-wide, on every admin: whoever acts clears it for all.
+  for (const { id } of admins) {
+    if (moneyCount > 0 || bible.count > 0) of(id).money = { count: moneyCount, bibleRewards: bible.count };
+    if (rollover.needed) of(id).rollover = { fromTermName: rollover.fromTerm?.name ?? null };
+  }
+  for (const a of out.values()) {
+    a.classes.sort((x, y) => x.dateISO.localeCompare(y.dateISO));
+    a.sports.sort((x, y) => x.dateISO.localeCompare(y.dateISO));
+    a.total = a.classes.length + a.sports.length + (a.money ? 1 : 0) + (a.rollover ? 1 : 0) + a.trips.length;
+  }
+  return out;
+}
+
+/** One person's (their page, the app). */
+export async function loadActionItemsFor(userId: string, today: string): Promise<ActionItems> {
+  return (await loadActionItems(today)).get(userId) ?? EMPTY;
+}

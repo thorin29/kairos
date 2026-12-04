@@ -1,4 +1,5 @@
 import { pendingSportPrompts } from "@/lib/workouts/generate";
+import { loadActionItemsFor } from "@/lib/queries/action-items";
 import { swapsFor } from "@/lib/workouts/day-swap-run";
 import { planWeekday } from "@/lib/workouts/day-swap";
 import "server-only";
@@ -125,6 +126,13 @@ export type ApiDashboard = {
   personalReading: { passage: string; read: boolean } | null;
   /** "Did you do X?" prompts for finished sport events today (this person only). */
   sportPrompts: { eventId: string; title: string; dateISO: string }[];
+  /** Action items (v0.838), with sportPrompts and money above: "after class"
+   *  questions, a shopping run in progress, a new school term (admins), and
+   *  the count the tile shows. */
+  classPrompts?: { classId: string; className: string; dateISO: string; whenLabel: string }[];
+  shoppingTrips?: { storeId: string; storeName: string; got: number; total: number }[];
+  rollover?: { fromTermName: string | null } | null;
+  actionCount?: number;
   /** Upcoming chores this person is next up for and can do early for a bonus. */
   getAhead: { taskId: string; title: string; dueDateISO: string; bonus: number }[];
   school: {
@@ -377,6 +385,8 @@ export async function loadApiDashboard(
   }
 
   const sportP = await pendingSportPrompts(dayISO);
+  // Action items (v0.838): the same list as the web's tile.
+  const actions = await loadActionItemsFor(userId, today);
   const sportPrompts = sportP
     .filter((p) => p.userId === userId)
     .map((p) => ({ eventId: p.eventId, title: p.title, dateISO: p.dateISO }));
@@ -467,5 +477,18 @@ export async function loadApiDashboard(
       : null,
     schedule,
     sportPrompts,
+    classPrompts: actions.classes.map((c) => ({ classId: c.classId, className: c.className, dateISO: c.dateISO, whenLabel: whenOf(c.dateISO, today) })),
+    shoppingTrips: actions.trips.map((t) => ({ storeId: t.storeId, storeName: t.storeName, got: t.got, total: t.total })),
+    rollover: actions.rollover,
+    actionCount: actions.total,
   };
+}
+
+/** "Today", "Yesterday", the weekday this past week, else "Dec 30". */
+function whenOf(iso: string, today: string): string {
+  const diff = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${iso}T00:00:00Z`)) / 86_400_000);
+  if (diff <= 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  if (diff < 7) return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+  return formatDueShort(iso);
 }

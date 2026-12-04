@@ -1,5 +1,27 @@
 # Decisions
 
+## 2026-12 — Action items (v0.838)
+
+- Home cards are one size (v0.801), so a day with many prompts scrolled
+  inside the card. The owner asked for no scrolling and no change in size:
+  everything waiting on a person moved to their page.
+- `loadActionItems` (src/lib/queries/action-items.ts) gathers per person:
+  class prompts, sport prompts, money (approvals, Bible rewards: every
+  admin), a new school term (every admin), shopping runs (the shopper);
+  `total` counts each question and trip and one each for money and the term.
+- Home: PersonCard takes only `actionCount`; a pill "N action items ›"
+  beside "x of y done" links to /person/<id>#actions. Its old reminder
+  components (sport prompts, money, rollover, shopping) are deleted;
+  class-prompts.tsx keeps PromptCard and whenLabel for the pop-up.
+- Person page (any device, not only a phone): ActionItemsTile first in the
+  grid, HomeTile's new "action" state (amber, amber count). Trips open the
+  cart, money /admin/money, the term /admin/school; questions open a pop-up
+  one at a time (n of m, Skip for now). The open question is held in
+  state, so a sport's "how hard?" survives the reload that removes it.
+- App (0.606): the same tile and pop-up; GET /dashboard appends
+  classPrompts, shoppingTrips, rollover, actionCount; POST
+  /school/class-prompt (`answerClassPromptCore`, shared with the web action).
+
 ## 2026-12 — Renaming a zone (v0.837)
 
 - Zones are held by name in several places, so a rename is one

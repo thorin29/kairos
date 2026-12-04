@@ -9,6 +9,7 @@ import {
   WEEKDAY_TOKENS,
 } from "@/lib/school/structure-core";
 import { isHexColor } from "@/lib/palette";
+import { answerClassPromptCore } from "@/lib/school/class-prompt-core";
 import { requireInteractive, requireCanActFor } from "@/lib/gate";
 import { requireAdmin, isAdmin } from "@/lib/session";
 import { currentUser } from "@/lib/user-session";
@@ -752,53 +753,10 @@ export async function answerClassPrompt(input: {
   work?: { title: string; type: string; dueDate: string } | null;
 }): Promise<{ error: string | null }> {
   await requireInteractive();
-  const { classId, userId, dateISO, attended } = input;
-  await requireCanActFor(userId);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) return { error: "Bad date." };
-
-  // Guard: only a member of this class can answer its prompt.
-  const member = await prisma.classMember.findFirst({
-    where: { classId, userId },
-    select: { classId: true },
-  });
-  if (!member) return { error: "Not in this class." };
-
-  const date = toDateColumn(dateISO);
-  await prisma.classCheckin.upsert({
-    where: { classId_userId_date: { classId, userId, date } },
-    update: { attended },
-    create: { classId, userId, date, attended },
-  });
-
-  const w = input.work;
-  if (w) {
-    const title = w.title.trim().slice(0, 120);
-    if (title.length >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(w.dueDate)) {
-      const type: SchoolWorkType = (TYPES as readonly string[]).includes(w.type)
-        ? (w.type as SchoolWorkType)
-        : "HOMEWORK";
-      // A test shows only on its due date; other work runs from the class day
-      // (when it was assigned) until done.
-      const isTest = type === "TEST";
-      await prisma.task.create({
-        data: {
-          userId,
-          title,
-          category: Category.SCHOOL,
-          dueDate: toDateColumn(w.dueDate),
-          schoolWork: {
-            create: {
-              type,
-              classId,
-              dateSpecific: isTest,
-              startDate: isTest ? null : date,
-            },
-          },
-        },
-      });
-    }
-  }
-
+  await requireCanActFor(input.userId);
+  const r = await answerClassPromptCore(input);
+  if (r.error) return r;
+  const userId = input.userId;
   revalidatePath("/", "layout");
   revalidatePath(`/person/${userId}`);
   return { error: null };

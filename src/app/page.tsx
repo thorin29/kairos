@@ -16,12 +16,8 @@ import { ScheduleCard } from "@/components/day-schedule";
 import { loadDaySchedule } from "@/lib/queries/calendar";
 import { deviceMode } from "@/lib/device";
 import { currentUser } from "@/lib/user-session";
-import { pendingSportPrompts, type SportPrompt } from "@/lib/workouts/generate";
-import { loadRolloverState, pendingClassPrompts } from "@/lib/queries/school";
-import { pendingMoneyCount } from "@/lib/queries/money";
-import { loadDashboardTrips } from "@/lib/queries/groceries";
-import { pendingBibleRewards } from "@/lib/bible-rewards";
 import { clearPausedTasks } from "@/lib/queries/pauses";
+import { loadActionItems } from "@/lib/queries/action-items";
 
 export const dynamic = "force-dynamic";
 
@@ -88,64 +84,11 @@ export default async function Home({
   });
 
 
-  const sportPrompts = await pendingSportPrompts(today);
-  const promptsByUser = new Map<string, SportPrompt[]>();
-  for (const p of sportPrompts) {
-    const arr = promptsByUser.get(p.userId);
-    if (arr) arr.push(p);
-    else promptsByUser.set(p.userId, [p]);
-  }
   const todaySchedule = await loadDaySchedule(scheduleDay);
 
-  // The "start a new semester" reminder rides each admin's card. It's the same
-  // household-wide state as the Admin → School banner, so whichever admin acts
-  // on it (or snoozes it) clears it for both.
-  const rollover = await loadRolloverState(today);
-  const adminIds = rollover.needed
-    ? new Set(
-        (
-          await prisma.user.findMany({
-            where: { role: "ADMIN", isActive: true },
-            select: { id: true },
-          })
-        ).map((u) => u.id),
-      )
-    : new Set<string>();
-  const rolloverReminder = { fromTermName: rollover.fromTerm?.name ?? null };
-
-  // Transactions waiting on an admin ride every admin's card too, cleared for
-  // all at once when approved. Bible-reading rewards ready to grant do the same.
-  const moneyPending = await pendingMoneyCount();
-  const bibleRewardsReady = (await pendingBibleRewards(today)).count;
-  const moneyAdminIds =
-    moneyPending > 0 || bibleRewardsReady > 0
-      ? new Set(
-          (
-            await prisma.user.findMany({
-              where: { role: "ADMIN", isActive: true },
-              select: { id: true },
-            })
-          ).map((u) => u.id),
-        )
-      : new Set<string>();
-
-  // Post-class prompts, grouped onto each student's card.
-  const classPrompts = await pendingClassPrompts(today);
-  const classPromptsByUser = new Map<string, typeof classPrompts>();
-  for (const cp of classPrompts) {
-    const arr = classPromptsByUser.get(cp.userId);
-    if (arr) arr.push(cp);
-    else classPromptsByUser.set(cp.userId, [cp]);
-  }
-
-  // Active shopping trips ride the shopper's card as a line into their cart.
-  const dashboardTrips = await loadDashboardTrips();
-  const tripsByUser = new Map<string, typeof dashboardTrips>();
-  for (const t of dashboardTrips) {
-    const arr = tripsByUser.get(t.shopperId);
-    if (arr) arr.push(t);
-    else tripsByUser.set(t.shopperId, [t]);
-  }
+  // What's waiting on each person (v0.838): a count on their card; their
+  // page lists it.
+  const actions = await loadActionItems(today);
 
   return (
     <>
@@ -163,13 +106,7 @@ export default async function Home({
                 <PersonCard
                   key={p.id}
                   person={p}
-                  prompts={promptsByUser.get(p.id) ?? []}
-                  rollover={adminIds.has(p.id) ? rolloverReminder : null}
-                  moneyPending={moneyAdminIds.has(p.id) ? moneyPending : 0}
-                  moneyBibleRewards={moneyAdminIds.has(p.id) ? bibleRewardsReady : 0}
-                  classPrompts={classPromptsByUser.get(p.id) ?? []}
-                  shoppingTrips={tripsByUser.get(p.id) ?? []}
-                  dateISO={today}
+                  actionCount={actions.get(p.id)?.total ?? 0}
                 />
               ))}
             </div>

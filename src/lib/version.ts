@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.837.0";
+export const APP_VERSION = "0.838.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -209,6 +209,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.838.0",
+    summary: [
+      "Action items: questions after a class or a sport, money to approve, a new school term and a shopping run no longer stack on the home cards. A card shows how many (\"3 action items\"); the person's page lists them in an Action items tile.",
+      "Tap a question for a pop-up, one at a time: Did you attend? (and any work assigned), Did you go? (then how hard). The app's home gets the same tile, including the class questions it didn't have.",
+    ],
+  },
   {
     version: "0.837.0",
     summary: ["Rename a zone in Admin → Family map → Zones: change its name and Save. Past visits, History, place alerts and everyone's notification choices follow. Home keeps its name."],

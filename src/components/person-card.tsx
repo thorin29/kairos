@@ -3,37 +3,20 @@ import { CATEGORY_LABELS } from "@/lib/colors";
 import { PersonAvatar } from "@/components/person-filter";
 import type { PersonSummary } from "@/lib/queries/overview";
 import { CompletionBar } from "./completion-bar";
-import { SportPrompts } from "./sport-prompts";
-import { RolloverReminder } from "./rollover-reminder";
-import { MoneyReminder } from "./money-reminder";
-import { ClassPrompts, type ClassPromptItem } from "./class-prompts";
-import { ShoppingReminder } from "./shopping-reminder";
-import type { DashboardTrip } from "@/lib/queries/groceries";
-
-type Prompt = { eventId: string; userId: string; title: string; dateISO: string };
-
+/**
+ * A person on the shared home. Every card the same size (v0.801). Since
+ * v0.838 what's waiting on them (questions after a class or a sport, money
+ * to approve, a new term, a shopping run) isn't stacked on the card: a pill
+ * says how many, and their page lists them as Action items.
+ */
 export function PersonCard({
   person,
-  prompts = [],
-  rollover = null,
-  moneyPending = 0,
-  moneyBibleRewards = 0,
-  classPrompts = [],
-  shoppingTrips = [],
-  dateISO,
+  actionCount = 0,
 }: {
   person: PersonSummary;
-  prompts?: Prompt[];
-  rollover?: { fromTermName: string | null } | null;
-  moneyPending?: number;
-  moneyBibleRewards?: number;
-  classPrompts?: ClassPromptItem[];
-  shoppingTrips?: DashboardTrip[];
-  dateISO: string;
+  actionCount?: number;
 }) {
   const href = `/person/${person.id}`;
-  const hasPrompts =
-    prompts.length > 0 || rollover || moneyPending > 0 || moneyBibleRewards > 0 || classPrompts.length > 0 || shoppingTrips.length > 0;
   // Every card the same size (v0.801), whatever it holds: a long day scrolls
   // inside the card instead of stretching it.
   return (
@@ -83,23 +66,22 @@ export function PersonCard({
           )}
         </Link>
 
-        {hasPrompts && (
-          <div className="mt-4 space-y-3">
-            {shoppingTrips.length > 0 && <ShoppingReminder trips={shoppingTrips} />}
-            {rollover && <RolloverReminder fromTermName={rollover.fromTermName} />}
-            {(moneyPending > 0 || moneyBibleRewards > 0) && (
-              <MoneyReminder count={moneyPending} bibleRewards={moneyBibleRewards} />
-            )}
-            {classPrompts.length > 0 && <ClassPrompts prompts={classPrompts} today={dateISO} />}
-            {prompts.length > 0 && <SportPrompts prompts={prompts} dateISO={dateISO} />}
-          </div>
-        )}
       </div>
 
-      {person.total > 0 && (
-        <p className="pointer-events-none relative z-[1] mt-3 shrink-0 text-xs text-muted">
-          {person.complete} of {person.total} done
-        </p>
+      {(person.total > 0 || actionCount > 0) && (
+        <div className="relative z-[1] mt-3 flex shrink-0 items-center justify-between gap-2">
+          <p className="pointer-events-none text-xs text-muted">
+            {person.total > 0 ? `${person.complete} of ${person.total} done` : ""}
+          </p>
+          {actionCount > 0 && (
+            <Link
+              href={`${href}#actions`}
+              className="tabular shrink-0 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 hover:border-amber-500"
+            >
+              {actionCount} action {actionCount === 1 ? "item" : "items"} &rsaquo;
+            </Link>
+          )}
+        </div>
       )}
     </div>
   );
