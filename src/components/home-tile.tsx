@@ -1,15 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CheckIcon } from "@/components/icons";
+import { CheckIcon, PauseIcon } from "@/components/icons";
 
-export type TileState = "normal" | "done" | "overdue" | "action";
+export type TileState = "normal" | "done" | "overdue" | "action" | "paused";
 
 /**
  * One area of the day as a tile (v0.799), the same as the app's: the area's
  * icon in its side-menu color, its name, then what's left. Light green with a
  * check when the day's part is done; light red with a count when something is
  * overdue; light amber with a count when something waits on the person
- * (Action items, v0.838). A tile opens with `onClick` (client callers) or
+ * (Action items, v0.838); light grey with a pause badge when paused
+ * (Workouts, v0.841). A tile opens with `onClick` (client callers) or
  * `href`.
  */
 export function HomeTile({
@@ -41,14 +42,16 @@ export function HomeTile({
         ? "border-[#dc2626]/40 bg-[#dc2626]/[0.04]"
         : state === "action"
           ? "border-[#d97706]/45 bg-[#d97706]/[0.05]"
-          : "border-hairline bg-surface";
+          : state === "paused"
+            ? "border-slate-300 bg-slate-100"
+            : "border-hairline bg-surface";
   const body = (
     <>
       <span className="flex items-center gap-2.5">
         <span
           aria-hidden
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] lg:h-10 lg:w-10 lg:rounded-xl"
-          style={{ backgroundColor: `${color}1f`, color }}
+          style={{ backgroundColor: `${color}1f`, color, ...(state === "paused" ? { opacity: 0.6, filter: "grayscale(0.6)" } : {}) }}
         >
           {icon}
         </span>
@@ -65,6 +68,10 @@ export function HomeTile({
           </span>
         ) : state === "overdue" && badge ? (
           <span className="tabular shrink-0 rounded-full bg-[#dc2626] px-2 text-xs font-bold leading-5 text-white">{badge}</span>
+        ) : state === "paused" ? (
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-500 text-white" aria-label="Paused">
+            <PauseIcon className="h-3.5 w-3.5" />
+          </span>
         ) : state === "action" && badge ? (
           <span className="tabular shrink-0 rounded-full bg-[#d97706] px-2 text-xs font-bold leading-5 text-white">{badge}</span>
         ) : null}

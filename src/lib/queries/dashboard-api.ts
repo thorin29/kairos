@@ -1,3 +1,4 @@
+import { tilePause } from "@/lib/workouts/pause-run";
 import { loadUpcomingTasks, type UpcomingTask } from "@/lib/queries/upcoming-tasks";
 import { pendingSportPrompts } from "@/lib/workouts/generate";
 import { loadActionItemsFor } from "@/lib/queries/action-items";
@@ -140,6 +141,8 @@ export type ApiDashboard = {
    *  once, at its next date. `upcomingTaskCount` counts them all. */
   upcomingTasks?: UpcomingTask[];
   upcomingTaskCount?: number;
+  /** A paused workout day (v0.841), for the grey Workouts tile. */
+  workoutPause?: { title: string; note: string | null } | null;
   /** Upcoming chores this person is next up for and can do early for a bonus. */
   getAhead: { taskId: string; title: string; dueDateISO: string; bonus: number }[];
   school: {
@@ -473,6 +476,7 @@ export async function loadApiDashboard(
     alwaysOpen,
     choreBadges,
     ...(dayISO === today ? await upcomingFor(userId, today) : {}),
+    workoutPause: dayISO === today ? await tilePause(userId, today) : null,
     getAhead: getAhead.map((c) => ({ taskId: c.taskId, title: c.title, dueDateISO: c.dueDateISO, bonus: c.bonus })),
     school: schoolProg
       ? {

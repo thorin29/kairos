@@ -1,5 +1,20 @@
 # Decisions
 
+## 2026-12 — Tile heights, up for grabs, paused workouts (v0.841, app 0.609)
+
+- A grid row is as tall as its tallest tile; the Tasks tile's three
+  two-line entries made its row taller. Tasks now copies the Workouts line
+  (tiny dot, 11 px detail) and shows two, then "+N more", web and app.
+- Up for grabs on the Chores tile: the owner picked option E of four, an
+  amber bar on the left of a light amber block holding a hand, "UP FOR GRABS"
+  and the chore ("+N more" for several). The app keeps its red "Your turn"
+  line above it.
+- Paused workouts: `tilePause` (pause-run.ts) gives "Paused until Dec 12"
+  with the reason (none for "Other"), or "Family pause" with the household
+  pause's name and end. Only for someone with an exercise prompt in the last
+  60 days. HomeTile gained a "paused" state (slate tint, faded icon, grey
+  pause badge); `/dashboard` sends `workoutPause`.
+
 ## 2026-12 — One check-off style (v0.840, app 0.608)
 
 - The owner wants ticking things off from a home tile to feel the same

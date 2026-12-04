@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.840.0";
+export const APP_VERSION = "0.841.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,14 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.841.0",
+    summary: [
+      "Home tiles: the Tasks tile matches Workouts (small dots, two tasks, then \"+N more\"), so every tile in a row is the same height.",
+      "Chores: an up-for-grabs chore sits in an amber box with a hand and \"Up for grabs\", so it's clearly not one of yours.",
+      "Workouts paused: the tile stays, grey with a pause badge, saying until when and why (\"Paused until Dec 12 · Sick\", or \"Family pause\").",
+    ],
+  },
   {
     version: "0.840.0",
     summary: [

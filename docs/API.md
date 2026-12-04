@@ -344,7 +344,7 @@ ms, household zone, from the last 36 h on so a phone can catch up); `minute`
 stays for old apps. Events carry `allDay` (an all-day `startMs` is midnight
 UTC of its date).
 
-`GET /dashboard` (v0.839): each task has `dueMinute`; for today,
+`GET /dashboard` (v0.839): `workoutPause` { title, note } | null on a paused workout day (v0.841); each task has `dueMinute`; for today,
 `upcomingTasks` [{ id, title, dueISO, dueMinute }] (category OTHER, after
 today, a series once at its next date, at most 30 since v0.840) and `upcomingTaskCount`.
 

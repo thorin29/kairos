@@ -18,6 +18,7 @@ export function WorkoutTile({
   restDay,
   completeForToday,
   overdueCount,
+  paused = null,
 }: {
   href: string;
   names: string[];
@@ -27,9 +28,19 @@ export function WorkoutTile({
   restDay: boolean;
   completeForToday: boolean;
   overdueCount: number;
+  /** A paused day (v0.841): grey tile, pause badge, until when and why. */
+  paused?: { title: string; note: string | null } | null;
 }) {
   const uniq = [...new Set(names.map((n) => n.trim()).filter(Boolean))];
   const one = uniq.length === 1 && uniq[0].includes(DOT) ? uniq[0] : null;
+  if (paused) {
+    return (
+      <HomeTile icon={<DumbbellIcon className="h-[18px] w-[18px]" />} color="#9f1239" label="Workouts" state="paused" href={href}>
+        <TileTitle muted>{paused.title}</TileTitle>
+        {paused.note && <TileNote>{paused.note}</TileNote>}
+      </HomeTile>
+    );
+  }
   return (
     <HomeTile
       icon={<DumbbellIcon className="h-[18px] w-[18px]" />}

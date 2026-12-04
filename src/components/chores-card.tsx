@@ -1,7 +1,7 @@
 "use client";
 
-import { ChoresIcon } from "@/components/icons";
-import { HomeTile, TileNote, TileTitle } from "@/components/home-tile";
+import { ChoresIcon, HandIcon } from "@/components/icons";
+import { HomeTile, TileTitle } from "@/components/home-tile";
 import { ChoreBadges, type ChoreBadge } from "@/lib/chore-icons";
 import type { Row } from "@/components/task-row";
 
@@ -10,7 +10,7 @@ export const CHORE_COLOR = "#ea580c";
 /**
  * Chores' home tile (v0.799), the same as the app's. It opens Chores' own
  * page (v0.800); only personally assigned chores earn or block "All caught
- * up" — an up-for-grabs one doesn't.
+ * up" — an up-for-grabs one doesn't, and shows in an amber box (v0.841).
  */
 export function ChoresTile({
   overdue,
@@ -35,7 +35,6 @@ export function ChoresTile({
           .filter(Boolean)
           .join(" · ")
       : "All caught up";
-  const poolText = openTitles.length === 1 ? openTitles[0] : openTitles.length > 1 ? "Up for grabs chores are available" : null;
   return (
     <HomeTile
       icon={<ChoresIcon className="h-[18px] w-[18px]" />}
@@ -49,7 +48,19 @@ export function ChoresTile({
         <TileTitle>{completeForToday ? "All caught up" : summary}</TileTitle>
         <ChoreBadges badges={badges} />
       </span>
-      {poolText && <TileNote>{poolText}</TileNote>}
+      {/* Up for grabs (v0.841): an amber bar ties the label to the chore. */}
+      {openTitles.length > 0 && (
+        <span className="mt-1 flex min-w-0 flex-col rounded-r-[10px] border-l-[3px] border-[#f59e0b] bg-amber-400/10 px-2.5 py-1.5">
+          <span className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-amber-700">
+            <HandIcon className="h-3.5 w-3.5" />
+            Up for grabs
+          </span>
+          <span className="truncate text-[15px] font-semibold">
+            {openTitles[0]}
+            {openTitles.length > 1 && <span className="font-medium text-muted"> +{openTitles.length - 1} more</span>}
+          </span>
+        </span>
+      )}
     </HomeTile>
   );
 }

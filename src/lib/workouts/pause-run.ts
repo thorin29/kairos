@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { addDays, fromDateColumn, toDateColumn } from "@/lib/dates";
+import { addDays, formatDueShort, fromDateColumn, toDateColumn } from "@/lib/dates";
 import { PAUSE_WORD, fitPause, isPauseReason, type PauseReason } from "@/lib/workouts/pause";
 export { PAUSE_REASONS, PAUSE_WORD, isPauseReason, okPauseRange, pausedDays, type PauseReason } from "@/lib/workouts/pause";
 
@@ -59,6 +59,23 @@ export async function pauseOn(userId: string, iso: string): Promise<WorkoutPause
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const dayText = (iso: string) => `${DOW[new Date(`${iso}T12:00:00Z`).getUTCDay()]}, ${MONTH[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
+
+/**
+ * The Workouts home tile on a paused day (v0.841): "Paused until Dec 12" with
+ * the reason, or "Family pause" with its name and end. Only for someone who
+ * works out (an exercise prompt in the last 60 days); null otherwise.
+ */
+export async function tilePause(userId: string, todayISO: string): Promise<{ title: string; note: string | null } | null> {
+  const p = await pauseOn(userId, todayISO);
+  if (!p) return null;
+  const recent = await prisma.task.count({
+    where: { userId, category: "EXERCISE", dueDate: { gte: toDateColumn(addDays(todayISO, -60)) } },
+  });
+  if (recent === 0) return null;
+  const until = formatDueShort(p.to);
+  if (p.kind === "household") return { title: "Family pause", note: `${p.label} · until ${until}` };
+  return { title: `Paused until ${until}`, note: p.kind === "personal" && p.reason === "OTHER" ? null : p.label };
+}
 
 /** "Workouts paused · Sick through Fri, Nov 14". */
 export const pauseText = (p: WorkoutPauseInfo) => `Workouts paused · ${p.label} through ${dayText(p.to)}`;

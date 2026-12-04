@@ -25,6 +25,7 @@ import { swapsFor } from "@/lib/workouts/day-swap-run";
 import { ProgramCard } from "@/app/exercise/program-card";
 import { inviteFor } from "@/lib/workouts/program-run";
 import { loadActivePause } from "@/lib/queries/pauses";
+import { tilePause } from "@/lib/workouts/pause-run";
 import { CATEGORY_COLORS, CATEGORY_LABELS } from "@/lib/colors";
 import {
   addDays,
@@ -150,6 +151,7 @@ export default async function PersonPage({
   // A rest day (v0.650): the plan's Rest or Rest / skip pressed. The card reads
   // "Rest day!", or "Complete for today!" when a skipped day got something else.
   const restToday = await workoutRestFor(id, today);
+  const pausedTile = await tilePause(id, today);
   // Started but not finished (v0.716): what's left, for the workout card.
   const progressToday = restToday.rest ? null : await loadDayPlanProgress(id, today);
   const workoutLeft =
@@ -305,7 +307,7 @@ export default async function PersonPage({
       <SchoolTile key="school" overdue={schoolOverdue} today={schoolToday} href={`/person/${id}/school`} />,
     );
   }
-  if (todayEx.length > 0 || overdueEx.length > 0 || restToday.rest != null || blocksToday) {
+  if (todayEx.length > 0 || overdueEx.length > 0 || restToday.rest != null || blocksToday || pausedTile) {
     tiles.push(
       <WorkoutTile
         key="exercise"
@@ -315,6 +317,7 @@ export default async function PersonPage({
         blocks={blocksToday}
         remaining={workoutLeft}
         restDay={restDayToday}
+        paused={todayEx.length === 0 && !blocksToday ? pausedTile : null}
         overdueCount={overdueWorkoutDays.length}
         // Same rule as the phone's tile: today's workout is complete (or
         // something else logged on a skipped day) and nothing is overdue.
