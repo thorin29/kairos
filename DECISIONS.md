@@ -1,5 +1,27 @@
 # Decisions
 
+## 2026-12 — One check-off style (v0.840, app 0.608)
+
+- The owner wants ticking things off from a home tile to feel the same
+  everywhere and liked Today's reading best. Chores and Tasks pages were
+  rebuilt from its pieces, now shared in `components/check-list.tsx` (web)
+  and `ui/home/CheckList.kt` (app): a card per group (dot + small caps
+  label), the big round check with the whole row as the tap target, late
+  items in a red "N to catch up" box inside Today, one narrow column under
+  "Today · Fri, Dec 4", a green "All done today", and a link to the full list
+  at the bottom.
+- "Mark all" stays on Bible only (owner): ticking a week of chores in one tap
+  defeats the point.
+- No delete on these pages (a slip shouldn't delete); Release stays on the
+  web for a shared chore. Up for grabs keeps its one-tap Done (claim and
+  complete), as both apps did.
+- The app's Tasks tile opens the new Tasks page (`TasksTodayScreen`), not the
+  household list; that list is "All tasks ›". The dashboard sends up to 30
+  upcoming tasks.
+- `OpenTasks`, `AlwaysOpenChores` and `GetAheadRow` were only used by the old
+  Chores page and are deleted. School keeps its page for now (the owner named
+  Chores and Tasks).
+
 ## 2026-12 — Tasks tile opens the page (v0.839.1, app 0.607.1)
 
 - The owner wants the Tasks tile to work like Chores, School and Bible: the

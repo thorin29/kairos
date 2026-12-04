@@ -190,7 +190,7 @@ export type ApiDashboard = {
 };
 
 async function upcomingFor(userId: string, today: string) {
-  const u = await loadUpcomingTasks(userId, today);
+  const u = await loadUpcomingTasks(userId, today, 30);
   return { upcomingTasks: u.items, upcomingTaskCount: u.total };
 }
 

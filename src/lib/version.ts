@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.839.1";
+export const APP_VERSION = "0.840.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.840.0",
+    summary: [
+      "Chores and Tasks pages now look and tick like Today's reading: big round checks (tap anywhere on the row), late items in a red \"to catch up\" box inside Today, and Always open, Up for grabs, Get ahead and Upcoming as their own cards. \"All chores ›\" and \"All tasks ›\" open the full lists.",
+      "No trash cans on these pages; delete from Edit or the full lists.",
+    ],
+  },
   {
     version: "0.839.1",
     summary: ["The Tasks tile opens the Tasks page, where tasks are checked off, like Chores and School; the tile itself only lists them. The Tasks page now shows Upcoming under Today."],

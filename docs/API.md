@@ -346,7 +346,7 @@ UTC of its date).
 
 `GET /dashboard` (v0.839): each task has `dueMinute`; for today,
 `upcomingTasks` [{ id, title, dueISO, dueMinute }] (category OTHER, after
-today, a series once at its next date, at most 8) and `upcomingTaskCount`.
+today, a series once at its next date, at most 30 since v0.840) and `upcomingTaskCount`.
 
 ### Chores overview — **built (v0.206)**
 The read-only chore overview the app's Chores screen paints, mirroring the web
