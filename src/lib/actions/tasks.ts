@@ -142,59 +142,6 @@ export async function deleteTask(id: string): Promise<void> {
   revalidatePath(`/person/${task.userId}`);
 }
 
-/**
- * Edit a one-off task: rename, re-date, or reassign it. Used by the admin Tasks
- * page. Reassigning needs permission over the new owner too.
- */
-export async function editTask(input: {
-  id: string;
-  title: string;
-  dueDate: string;
-  userId?: string;
-}): Promise<{ error: string | null }> {
-  await requireInteractive();
-  const task = await prisma.task.findUnique({
-    where: { id: input.id },
-    select: { userId: true },
-  });
-  if (!task) return { error: "That task no longer exists." };
-  await requireCanActFor(task.userId);
-
-  const title = String(input.title ?? "").trim().slice(0, 120);
-  if (title.length < 2) return { error: "Give the task a name." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dueDate)) {
-    return { error: "That date isn't valid." };
-  }
-
-  let userId = task.userId;
-  if (input.userId && input.userId !== task.userId) {
-    await requireCanActFor(input.userId);
-    userId = input.userId;
-  }
-
-  try {
-    await prisma.task.update({
-      where: { id: input.id },
-      data: { title, dueDate: toDateColumn(input.dueDate), userId },
-    });
-  } catch (e) {
-    // A generated task (a day's reading, workout or recurring task) exists
-    // once per person per day (v0.793): moving it onto a day that already has
-    // it is refused by the database.
-    if ((e as { code?: string })?.code === "P2002") {
-      return { error: "That day already has this task." };
-    }
-    throw e;
-  }
-
-  revalidatePath("/");
-  revalidatePath("/tasks");
-  revalidatePath("/admin/tasks");
-  revalidatePath(`/person/${task.userId}`);
-  if (userId !== task.userId) revalidatePath(`/person/${userId}`);
-  return { error: null };
-}
-
 /** Typed "assign a task" used by the /tasks page (self, or anyone if admin). */
 export async function assignTask(input: {
   userId: string;
@@ -220,6 +167,8 @@ export async function addTaskFull(input: {
   title: string;
   dueDate: string | null;
   notifyMinutes: number | null;
+  dueMinute?: number | null;
+  reminders?: number[] | null;
   recur: {
     freq: string;
     interval: number;
@@ -249,16 +198,102 @@ export async function addTaskFull(input: {
       maxCount: input.recur.maxCount,
       until: input.recur.until ?? "",
       notifyMinutes: notify,
+      dueMinute: input.dueMinute ?? null,
+      reminders: input.reminders ?? null,
       createdById: me,
     });
     if (res.error) return res;
   } else {
-    const r = await addTaskCore({ userId: input.userId, title, dueDate: input.dueDate, notifyMinutes: notify });
+    const r = await addTaskCore({
+      userId: input.userId,
+      title,
+      dueDate: input.dueDate,
+      notifyMinutes: notify,
+      dueMinute: input.dueMinute ?? null,
+      reminders: input.reminders ?? null,
+    });
     if (r.error) return { error: r.error };
   }
   await tellAssigned(input.userId, me, title);
   revalidatePath("/");
   revalidatePath("/tasks");
   revalidatePath(`/person/${input.userId}`, "layout");
+  return { error: null };
+}
+
+/** The full form of a task for the web's edit pop-up (v0.839), the same as
+ *  the app's Edit task: a repeating task opens as its series. */
+export async function loadTaskForEdit(id: string) {
+  await requireInteractive();
+  const { taskEditData } = await import("@/lib/tasks/edit-core");
+  const data = await taskEditData(id);
+  if (!data) return null;
+  await requireCanActFor(data.userId);
+  return data;
+}
+
+/**
+ * Save the web's edit pop-up (v0.839): everything the app's Edit task saves,
+ * due time and reminders included. Rebuilds the task in its new shape; a
+ * repeating series keeps its history.
+ */
+export async function updateTaskFull(
+  id: string,
+  input: {
+    userId: string;
+    title: string;
+    dueDate: string | null;
+    dueMinute: number | null;
+    reminders: number[];
+    recur: {
+      freq: string;
+      interval: number;
+      byday: string[];
+      endMode: string;
+      maxCount: number | null;
+      until: string;
+    } | null;
+  },
+): Promise<{ error: string | null }> {
+  await requireInteractive();
+  const task = await prisma.task.findUnique({ where: { id }, select: { userId: true } });
+  if (!task) return { error: "That task no longer exists." };
+  await requireCanActFor(task.userId);
+  if (input.userId !== task.userId) await requireCanActFor(input.userId);
+  const me = (await currentUser())?.id ?? task.userId;
+  const title = String(input.title ?? "").trim().slice(0, 120);
+  const due = input.dueDate && /^\d{4}-\d{2}-\d{2}$/.test(input.dueDate) ? input.dueDate : null;
+  const { updateTask } = await import("@/lib/tasks/edit-core");
+  const res = await updateTask(
+    id,
+    {
+      userId: input.userId,
+      title,
+      dueDate: input.recur ? null : due,
+      dueMinute: input.recur ? null : input.dueMinute,
+      reminders: input.recur ? null : input.reminders,
+      recur: input.recur
+        ? {
+            freq: input.recur.freq,
+            interval: Number(input.recur.interval) || 1,
+            byday: input.recur.byday,
+            startDate: due ?? todayISO(),
+            endMode: input.recur.endMode,
+            maxCount: input.recur.maxCount,
+            until: input.recur.until ?? "",
+            dueMinute: input.dueMinute,
+            reminders: input.reminders,
+          }
+        : null,
+    },
+    true,
+    me,
+  );
+  if (res.error) return res;
+  revalidatePath("/");
+  revalidatePath("/tasks");
+  revalidatePath("/admin/tasks");
+  revalidatePath(`/person/${task.userId}`, "layout");
+  if (input.userId !== task.userId) revalidatePath(`/person/${input.userId}`, "layout");
   return { error: null };
 }

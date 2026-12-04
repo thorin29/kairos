@@ -1,5 +1,40 @@
 # Decisions
 
+## 2026-12 — Task reminders and the Tasks tile (v0.839, app 0.607)
+
+- Tasks had one reminder, a time on the due day, so "a day before" couldn't
+  be set and every alert read like "it's due now". The owner asked for
+  several reminders and clear wording; events keep their reminders as they
+  were, only their wording changed.
+- Model (migration 192): `Task.dueMinute` / `RecurringTask.dueMinute` (local
+  minutes, null = any time that day) and `reminders Int[]`, signed minutes
+  before an anchor: the due time when there is one (60 = 1 hour before), else
+  the start of the due day (-480 = on the day at 8:00 AM, 300 = 1 day before
+  at 7:00 PM). The migration turned each `notifyMinutes` n into [-n];
+  `notifyMinutes` is still written (first reminder on the due day) for old
+  apps. Rules in `src/lib/tasks/reminders.ts` (pure) and the app's
+  `TaskReminders`; at most 5.
+- Repeating tasks: a reminder's lead must be shorter than the shortest gap
+  between occurrences (`periodMinutes`), so it never lands in the previous
+  occurrence; `resolveReminders` drops one that does. Each occurrence copies
+  the series' due time and reminders; editing the series re-makes pending
+  occurrences, so their alerts move.
+- `GET /notifications/upcoming` sends each task's `alerts` (epoch ms worked
+  out in the household zone), `dueMinute` and `dueMs`; events gain `allDay`.
+  The phone schedules alerts keyed task|id|time; a task done early leaves the
+  feed and its alarms are cancelled. A missed alert (phone off) is posted
+  once, the latest only, while the task or event is still ahead.
+- Wording is computed when the notification shows (`AlertText`): "Due in 1
+  hour · 7:00 PM", "Due now", "Due tomorrow", "Due today"; events "In 1 day ·
+  Sat 3:00 PM · place", "Starting now", "Tomorrow · all day".
+- Tasks tile (web `TasksTile`, app `TasksHomeTile`, category OTHER): late,
+  today, then upcoming (`loadUpcomingTasks`: a series once, at its next date,
+  not at all when it shows today), three lines and "+N more", each with
+  `taskWhen` ("Tomorrow · 7:00 PM", "Dec 30, 2026").
+- Web edit matches the app's Edit task: Admin → Tasks' pencil opens the full
+  form (`TaskFormPopup`, shared with the + button); the old inline title/date
+  editor and `editTask` are gone.
+
 ## 2026-12 — Action items (v0.838)
 
 - Home cards are one size (v0.801), so a day with many prompts scrolled

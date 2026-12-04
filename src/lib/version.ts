@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.838.0";
+export const APP_VERSION = "0.839.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -204,11 +204,20 @@ export const MIGRATIONS = [
   "189_places_for_everyone",
   "190_drop_ha_ingest",
   "191_coop_lifecycle",
+  "192_task_reminders",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.839.0",
+    summary: [
+      "Task reminders: a task can have a due time and up to five reminders (1 hour before, 1 day before, and so on). With no time they go by day: \"On the day at 8:00 AM\", \"1 day before at 7:00 PM\". Old \"Remind me at\" times carry over as \"On the day at\".",
+      "A repeating task's reminders can't reach back past the one before; ticking a task off early cancels what's left. The phone says \"Due in 1 hour · 7:00 PM\" or \"Due tomorrow\", and event reminders say when they start (\"In 1 day · Sat 3:00 PM\").",
+      "Tasks tile: late tasks, today's, then what's coming up, with when each is due. Edit a task in full (time, repeat, reminders) from Admin → Tasks.",
+    ],
+  },
   {
     version: "0.838.0",
     summary: [

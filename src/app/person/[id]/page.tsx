@@ -2,6 +2,8 @@ import { planWeekday } from "@/lib/workouts/day-swap";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { loadPersonDay } from "@/lib/queries/overview";
+import { loadUpcomingTasks } from "@/lib/queries/upcoming-tasks";
+import { TasksTile } from "@/components/tasks-tile";
 import { loadPersonProgress } from "@/lib/queries/progression";
 import { getMonthGoalDays } from "@/lib/settings";
 import { fmtGrowth } from "@/lib/companions-growth";
@@ -125,6 +127,7 @@ export default async function PersonPage({
   await generateAnytimeChores(today);
 
   const tasks = await loadPersonDay(id, today);
+  const upcomingTasks = await loadUpcomingTasks(id, today);
   const workoutNames = await loadWorkoutPlanNames(id);
   const activePause = await loadActivePause(today);
   const [progress, monthTarget] = await Promise.all([loadPersonProgress(id), getMonthGoalDays()]);
@@ -326,7 +329,36 @@ export default async function PersonPage({
       />,
     );
   }
-  for (const c of ["WORK", "APPOINTMENT", "OTHER"] as const) {
+  // Tasks (v0.839): late, today, then upcoming, the same as the app's tile.
+  {
+    const minuteOf = new Map(tasks.map((t) => [t.id, t.dueMinute ?? null]));
+    const toLine = (r: (typeof rows)[number]) => ({
+      id: r.id,
+      title: r.title,
+      dueISO: r.dueDateISO,
+      dueMinute: minuteOf.get(r.id) ?? null,
+      done: r.status === "COMPLETE",
+      late: r.isOverdue,
+    });
+    const lateLines = catOverdue("OTHER").map(toLine);
+    const todayLines = catToday("OTHER").map(toLine);
+    if (lateLines.length > 0 || todayLines.length > 0 || upcomingTasks.total > 0) {
+      tiles.push(
+        <TasksTile
+          key="OTHER"
+          icon={<TasksIcon className="h-[18px] w-[18px]" />}
+          color={CATEGORY_COLORS.OTHER}
+          late={lateLines}
+          today={todayLines}
+          upcoming={upcomingTasks.items.map((u) => ({ ...u, done: false, late: false }))}
+          upcomingTotal={upcomingTasks.total}
+          todayISO={today}
+          href={`/person/${id}/tasks`}
+        />,
+      );
+    }
+  }
+  for (const c of ["WORK", "APPOINTMENT"] as const) {
     if (catRows(c).length === 0) continue;
     const cfg = CAT_ICON[c];
     tiles.push(

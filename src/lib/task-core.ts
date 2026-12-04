@@ -1,6 +1,7 @@
 import { Category } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { toDateColumn, todayISO } from "@/lib/dates";
+import { resolveReminders } from "@/lib/tasks/reminders";
 
 /**
  * Create a general assigned task (Category.OTHER) for a user — the "assign a
@@ -13,6 +14,9 @@ export async function addTaskCore(input: {
   title: string;
   dueDate?: string | null;
   notifyMinutes?: number | null;
+  /** v0.839: a due time and reminders (see lib/tasks/reminders.ts). */
+  dueMinute?: number | null;
+  reminders?: number[] | null;
   clientId?: string | null;
 }): Promise<{ error: string | null; id?: string }> {
   const title = input.title.trim().slice(0, 120);
@@ -32,7 +36,10 @@ export async function addTaskCore(input: {
       title,
       category: Category.OTHER,
       dueDate: toDateColumn(dueDate),
-      notifyMinutes: input.notifyMinutes ?? null,
+      ...resolveReminders(
+        { dueMinute: input.dueMinute, reminders: input.reminders ?? undefined, notifyMinutes: input.notifyMinutes },
+        null,
+      ),
       clientId,
     },
   });

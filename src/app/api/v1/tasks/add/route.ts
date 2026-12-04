@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { apiOk, apiError } from "@/lib/api/errors";
+import { bodyReminders } from "@/lib/tasks/reminders";
 import { requireDevice } from "@/lib/api/device-auth";
 import { addTaskCore, tellAssigned } from "@/lib/task-core";
 import { createRecurringTask } from "@/lib/tasks/recurring";
@@ -41,6 +42,7 @@ export async function POST(req: NextRequest) {
       maxCount: recur.maxCount != null ? Number(recur.maxCount) : null,
       until: typeof recur.until === "string" ? recur.until : "",
       notifyMinutes: recur.notifyMinutes != null ? Number(recur.notifyMinutes) : null,
+      ...bodyReminders(recur),
       createdById: me.id,
     });
     if (res.error) return apiError("validation", res.error);
@@ -53,6 +55,7 @@ export async function POST(req: NextRequest) {
     title: typeof body.title === "string" ? body.title : "",
     dueDate: typeof body.dueDate === "string" ? body.dueDate : null,
     notifyMinutes: typeof body.notifyMinutes === "number" ? body.notifyMinutes : null,
+    ...bodyReminders(body),
     clientId: typeof body.clientId === "string" ? body.clientId : null,
   });
   if (r.error) return apiError("validation", r.error);

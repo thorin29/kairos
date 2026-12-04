@@ -1,3 +1,4 @@
+import { loadUpcomingTasks, type UpcomingTask } from "@/lib/queries/upcoming-tasks";
 import { pendingSportPrompts } from "@/lib/workouts/generate";
 import { loadActionItemsFor } from "@/lib/queries/action-items";
 import { swapsFor } from "@/lib/workouts/day-swap-run";
@@ -76,6 +77,8 @@ export type ApiTask = {
   /** Whether the client may complete/uncomplete it with a tap. */
   completable: boolean;
   test: { score: number | null; scoreMax: number } | null;
+  /** Due time, minutes after midnight (v0.839); null = any time that day. */
+  dueMinute: number | null;
 };
 
 export type ApiCategoryBar = {
@@ -133,6 +136,10 @@ export type ApiDashboard = {
   shoppingTrips?: { storeId: string; storeName: string; got: number; total: number }[];
   rollover?: { fromTermName: string | null } | null;
   actionCount?: number;
+  /** Tasks due after today (v0.839), for the Tasks tile: a repeating task
+   *  once, at its next date. `upcomingTaskCount` counts them all. */
+  upcomingTasks?: UpcomingTask[];
+  upcomingTaskCount?: number;
   /** Upcoming chores this person is next up for and can do early for a bonus. */
   getAhead: { taskId: string; title: string; dueDateISO: string; bonus: number }[];
   school: {
@@ -181,6 +188,11 @@ export type ApiDashboard = {
     location: string | null;
   }[];
 };
+
+async function upcomingFor(userId: string, today: string) {
+  const u = await loadUpcomingTasks(userId, today);
+  return { upcomingTasks: u.items, upcomingTaskCount: u.total };
+}
 
 /**
  * Self-heal today's tasks the way the personal page does, so a phone opening
@@ -280,6 +292,7 @@ export async function loadApiDashboard(
       locked: Boolean(t.choreId),
       isWorkout,
       completable: !isWorkout && !t.stale,
+      dueMinute: t.dueMinute ?? null,
       test:
         t.category === Category.SCHOOL && sw?.type === "TEST"
           ? { score: sw.score ?? null, scoreMax: sw.scoreMax ?? 100 }
@@ -459,6 +472,7 @@ export async function loadApiDashboard(
     upForGrabs,
     alwaysOpen,
     choreBadges,
+    ...(dayISO === today ? await upcomingFor(userId, today) : {}),
     getAhead: getAhead.map((c) => ({ taskId: c.taskId, title: c.title, dueDateISO: c.dueDateISO, bonus: c.bonus })),
     school: schoolProg
       ? {

@@ -1,3 +1,4 @@
+import { periodMinutes, resolveReminders } from "@/lib/tasks/reminders";
 import { Category, TaskStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { addDays, fromDateColumn, toDateColumn, todayISO } from "@/lib/dates";
@@ -23,6 +24,8 @@ type Template = {
   untilDate: Date | null;
   createdById: string | null;
   notifyMinutes: number | null;
+  dueMinute: number | null;
+  reminders: number[];
 };
 
 /** Whether a template lands on a given calendar day (ignoring the end rule). */
@@ -89,6 +92,8 @@ export async function generateRecurringTasks(
       generatedFrom: string;
       createdById: string | null;
       notifyMinutes: number | null;
+      dueMinute: number | null;
+      reminders: number[];
     }
   >();
 
@@ -113,6 +118,8 @@ export async function generateRecurringTasks(
         generatedFrom: gf,
         createdById: t.createdById,
         notifyMinutes: t.notifyMinutes,
+        dueMinute: t.dueMinute,
+        reminders: t.reminders ?? [],
       });
     }
   }
@@ -195,6 +202,9 @@ export type RecurringInput = {
   until: string;
   createdById?: string | null;
   notifyMinutes?: number | null;
+  /** v0.839: a due time and reminders, stamped on each occurrence. */
+  dueMinute?: number | null;
+  reminders?: number[] | null;
 };
 
 /**
@@ -213,6 +223,8 @@ type NormalizedRecurring = {
   maxCount: number | null;
   untilDate: Date | null;
   notifyMinutes: number | null;
+  dueMinute: number | null;
+  reminders: number[];
 };
 
 /** Validate + normalize a recurring input into the row shape (minus createdById). */
@@ -250,7 +262,11 @@ function normalizeRecurring(
       endMode,
       maxCount: endMode === "COUNT" ? maxCount : null,
       untilDate: endMode === "UNTIL" ? toDateColumn(input.until) : null,
-      notifyMinutes: input.notifyMinutes ?? null,
+      // A reminder can't reach back past the occurrence before (v0.839).
+      ...resolveReminders(
+        { dueMinute: input.dueMinute, reminders: input.reminders ?? undefined, notifyMinutes: input.notifyMinutes },
+        periodMinutes({ freq, interval, byday }),
+      ),
     },
   };
 }

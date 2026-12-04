@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { apiOk, apiError } from "@/lib/api/errors";
+import { bodyReminders } from "@/lib/tasks/reminders";
 import { requireDevice } from "@/lib/api/device-auth";
 import { updateTask } from "@/lib/tasks/edit-core";
 
@@ -42,6 +43,7 @@ export async function POST(
       dueDate: typeof body.dueDate === "string" ? body.dueDate : null,
       notifyMinutes:
         typeof body.notifyMinutes === "number" ? body.notifyMinutes : null,
+      ...bodyReminders(body),
       recur: recur
         ? {
             freq: typeof recur.freq === "string" ? recur.freq : "WEEKLY",
@@ -54,6 +56,7 @@ export async function POST(
             until: typeof recur.until === "string" ? recur.until : "",
             notifyMinutes:
               recur.notifyMinutes != null ? Number(recur.notifyMinutes) : null,
+            ...bodyReminders(recur),
           }
         : null,
     },

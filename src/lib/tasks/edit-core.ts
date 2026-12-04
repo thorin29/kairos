@@ -10,6 +10,9 @@ export type TaskEditData = {
   recurring: boolean;
   dueDate: string | null;
   notifyMinutes: number | null;
+  /** v0.839: due time (local minutes, null = whole day) and reminders. */
+  dueMinute: number | null;
+  reminders: number[];
   freq: string;
   interval: number;
   byday: string[];
@@ -28,6 +31,8 @@ type RecurInput = {
   maxCount: number | null;
   until: string;
   notifyMinutes?: number | null;
+  dueMinute?: number | null;
+  reminders?: number[] | null;
 };
 
 type UpdateInput = {
@@ -35,6 +40,8 @@ type UpdateInput = {
   title: string;
   dueDate?: string | null;
   notifyMinutes?: number | null;
+  dueMinute?: number | null;
+  reminders?: number[] | null;
   recur?: RecurInput | null;
 };
 
@@ -54,6 +61,8 @@ export async function taskEditData(taskId: string): Promise<TaskEditData | null>
       title: true,
       dueDate: true,
       notifyMinutes: true,
+      dueMinute: true,
+      reminders: true,
       generatedFrom: true,
     },
   });
@@ -75,6 +84,8 @@ export async function taskEditData(taskId: string): Promise<TaskEditData | null>
         maxCount: true,
         untilDate: true,
         notifyMinutes: true,
+        dueMinute: true,
+        reminders: true,
       },
     });
     if (t) {
@@ -85,6 +96,8 @@ export async function taskEditData(taskId: string): Promise<TaskEditData | null>
         recurring: true,
         dueDate: null,
         notifyMinutes: t.notifyMinutes,
+        dueMinute: t.dueMinute,
+        reminders: t.reminders ?? [],
         freq: t.freq,
         interval: t.interval,
         byday: (t.byday ?? "").split(",").filter(Boolean),
@@ -104,6 +117,8 @@ export async function taskEditData(taskId: string): Promise<TaskEditData | null>
     recurring: false,
     dueDate: due,
     notifyMinutes: task.notifyMinutes,
+    dueMinute: task.dueMinute,
+    reminders: task.reminders ?? [],
     freq: "WEEKLY",
     interval: 1,
     byday: [],
@@ -168,6 +183,8 @@ export async function updateTask(
       maxCount: input.recur.maxCount,
       until: input.recur.until,
       notifyMinutes: input.recur.notifyMinutes ?? null,
+      dueMinute: input.recur.dueMinute ?? null,
+      reminders: input.recur.reminders ?? null,
       createdById: requesterId,
     });
   }
@@ -186,6 +203,8 @@ export async function updateTask(
       maxCount: input.recur.maxCount,
       until: input.recur.until,
       notifyMinutes: input.recur.notifyMinutes ?? null,
+      dueMinute: input.recur.dueMinute ?? null,
+      reminders: input.recur.reminders ?? null,
       createdById: requesterId,
     });
   }
@@ -194,6 +213,8 @@ export async function updateTask(
     title: input.title,
     dueDate: input.dueDate ?? null,
     notifyMinutes: input.notifyMinutes ?? null,
+    dueMinute: input.dueMinute ?? null,
+    reminders: input.reminders ?? null,
   });
 }
 

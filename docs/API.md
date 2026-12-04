@@ -328,6 +328,26 @@ its last day; YEARLY on Feb 29 lands on Feb 28 in other years. The task list's
 repeat line reads "Every 90 days", "Weekly on Wed", "Monthly on the 30th",
 "Yearly on Jan 30".
 
+Due time and reminders (v0.839), on `POST /api/v1/tasks/add`, task edit
+(top level for a one-off, inside `recur` for a series) and returned by
+`GET /tasks/{id}/edit-data`:
+`dueMinute` minutes after midnight or null (any time that day);
+`reminders` signed minutes before the due time (60 = 1 hour before) or, with
+no time, before the start of the due day (-480 = on the day at 8:00 AM,
+300 = 1 day before at 7:00 PM). At most 5; on a series a reminder reaching
+past the previous occurrence is dropped. Without `reminders`, a legacy
+`notifyMinutes` n is read as [-n]; `notifyMinutes` is still returned.
+
+`GET /notifications/upcoming` (v0.839): each task carries `dueMinute`,
+`dueMs` (the due time, or the due day's start, epoch ms) and `alerts` (epoch
+ms, household zone, from the last 36 h on so a phone can catch up); `minute`
+stays for old apps. Events carry `allDay` (an all-day `startMs` is midnight
+UTC of its date).
+
+`GET /dashboard` (v0.839): each task has `dueMinute`; for today,
+`upcomingTasks` [{ id, title, dueISO, dueMinute }] (category OTHER, after
+today, a series once at its next date, at most 8) and `upcomingTaskCount`.
+
 ### Chores overview — **built (v0.206)**
 The read-only chore overview the app's Chores screen paints, mirroring the web
 `/chores` page. Completion is **not** here — it's on the dashboard (`/dashboard`

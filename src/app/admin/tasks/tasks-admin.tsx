@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { DateField } from "@/components/date-field";
-import { editTask, deleteTask } from "@/lib/actions/tasks";
-import { formatShort } from "@/lib/dates";
+import { deleteTask, loadTaskForEdit, updateTaskFull } from "@/lib/actions/tasks";
+import { TaskFormPopup, type TaskFormValues } from "@/components/add-task-fab";
+import { formatDue } from "@/lib/dates";
 import { Card } from "@/components/ui";
 import { PencilIcon, TrashIcon, CheckIcon } from "@/components/icons";
 
@@ -16,9 +16,6 @@ export type AdminTask = {
   done: boolean;
   overdue: boolean;
 };
-
-const FIELD =
-  "w-full rounded-md border border-hairline bg-surface px-3 py-2 text-sm outline-none focus:border-accent";
 
 export function TasksAdmin({
   people,
@@ -108,77 +105,30 @@ function TaskRow({
   editMode: boolean;
 }) {
   const [pending, start] = useTransition();
-  const [editing, setEditing] = useState(false);
-  const [title, setTitle] = useState(task.title);
-  const [due, setDue] = useState(task.dueISO);
-  const [userId, setUserId] = useState(task.userId);
+  // The full task form (v0.839), the same as the app's Edit task: due time,
+  // repeat and reminders as well as name, day and person.
+  const [form, setForm] = useState<TaskFormValues | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  function reset() {
-    setTitle(task.title);
-    setDue(task.dueISO);
-    setUserId(task.userId);
-    setError(null);
-    setEditing(false);
-  }
-
-  if (editMode && editing) {
-    return (
-      <div className={`space-y-2 p-4 ${pending ? "opacity-50" : ""}`}>
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Task name"
-          className={FIELD}
-        />
-        <div className="flex flex-wrap gap-2">
-          <DateField
-            value={due}
-            onChange={setDue}
-            ariaLabel="Due date"
-            wrapperClassName="flex-1"
-            className={`${FIELD} tabular`}
-          />
-          <select
-            value={userId}
-            onChange={(e) => setUserId(e.target.value)}
-            className={`${FIELD} flex-1`}
-          >
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        {error && <p className="text-xs text-red-700">{error}</p>}
-        <div className="flex gap-2">
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() =>
-              start(async () => {
-                const r = await editTask({ id: task.id, title, dueDate: due, userId });
-                if (r.error) setError(r.error);
-                else setEditing(false);
-              })
-            }
-            className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-on-accent disabled:opacity-40"
-          >
-            Save
-          </button>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={reset}
-            className="rounded-md border border-hairline bg-surface px-3 py-1.5 text-sm text-muted hover:border-accent hover:text-accent"
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const openEdit = () =>
+    start(async () => {
+      setError(null);
+      const d = await loadTaskForEdit(task.id);
+      if (!d) {
+        setError("That task no longer exists.");
+        return;
+      }
+      setForm({
+        userId: d.userId,
+        title: d.title,
+        dueDate: d.recurring ? d.startDate : d.dueDate,
+        dueMinute: d.dueMinute,
+        reminders: d.reminders.length > 0 ? d.reminders : d.notifyMinutes != null ? [-d.notifyMinutes] : [],
+        recur: d.recurring
+          ? { freq: d.freq, interval: d.interval, byday: d.byday, endMode: d.endMode, maxCount: d.maxCount, until: d.until }
+          : null,
+      });
+    });
 
   return (
     <div className={`flex items-center gap-3 p-4 ${pending ? "opacity-50" : ""}`}>
@@ -192,11 +142,23 @@ function TaskRow({
         </p>
         <p className="mt-0.5 text-xs text-muted">
           <span className={`tabular ${task.overdue ? "font-medium text-red-700" : ""}`}>
-            due {formatShort(task.dueISO)}
+            due {formatDue(task.dueISO)}
           </span>
           {task.done && <span className="ml-2">· done</span>}
         </p>
+        {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
       </div>
+      {form && (
+        <TaskFormPopup
+          heading="Edit task"
+          saveLabel="Save"
+          people={people}
+          defaultDate={today}
+          initial={form}
+          onSave={(v) => updateTaskFull(task.id, v)}
+          onClose={() => setForm(null)}
+        />
+      )}
 
       {editMode && (
         <div className="flex shrink-0 items-center gap-1">
@@ -204,7 +166,7 @@ function TaskRow({
             type="button"
             aria-label={`Edit ${task.title}`}
             disabled={pending}
-            onClick={() => setEditing(true)}
+            onClick={openEdit}
             className="flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-accent/10 hover:text-accent disabled:opacity-40"
           >
             <PencilIcon className="h-4 w-4" />

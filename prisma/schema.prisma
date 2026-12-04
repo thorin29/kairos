@@ -386,7 +386,12 @@ model Task {
   // filling its slot instead of being rebuilt for the original owner.
   generatedFrom String?
   // Notification time (minutes from midnight, household-local) on the due date; null = no alert.
+  // Since v0.839 kept only for older apps (the first reminder on the due day).
   notifyMinutes Int?
+  // v0.839: a due time (minutes from local midnight; null = the whole day) and
+  // reminders, minutes before it (see src/lib/tasks/reminders.ts).
+  dueMinute     Int?
+  reminders     Int[] @default([])
 
   // Released back to the household: still due, but nobody owns it yet. Open
   // items drop out of the original person's score and appear on the
@@ -2127,6 +2132,9 @@ model RecurringTask {
   createdById String?
   // Alert time (minutes from midnight) stamped onto each generated occurrence.
   notifyMinutes Int?
+  // v0.839: stamped onto each occurrence like notifyMinutes.
+  dueMinute     Int?
+  reminders     Int[] @default([])
   createdAt   DateTime  @default(now())
 
   @@index([active])
