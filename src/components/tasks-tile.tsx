@@ -1,7 +1,6 @@
 "use client";
 
-import { useTransition, type ReactNode } from "react";
-import { toggleTask } from "@/lib/actions/tasks";
+import type { ReactNode } from "react";
 import { HomeTile } from "@/components/home-tile";
 import { taskWhen } from "@/lib/tasks/reminders";
 
@@ -19,7 +18,8 @@ const SHOWN = 3;
 /**
  * The Tasks tile (v0.839), the same as the app's: late tasks (red), today's,
  * then what's coming up, each with when it's due ("Tomorrow · 7:00 PM").
- * A repeating task shows once, at its next date. Lines tick off with a tap.
+ * A repeating task shows once, at its next date. The tile opens the Tasks
+ * page, where they're checked off (like Chores and School).
  */
 export function TasksTile({
   icon,
@@ -40,7 +40,6 @@ export function TasksTile({
   todayISO: string;
   href: string;
 }) {
-  const [pending, start] = useTransition();
   const now = [...late, ...today];
   const shownNow = now.slice(0, SHOWN);
   const shownAhead = upcoming.slice(0, Math.max(0, SHOWN - shownNow.length));
@@ -49,41 +48,29 @@ export function TasksTile({
   const allDone = lateCount === 0 && today.length > 0 && today.every((l) => l.done);
 
   const line = (l: TasksTileLine) => (
-    <button
-      key={l.id}
-      type="button"
-      disabled={pending}
-      onClick={() => start(() => void toggleTask(l.id))}
-      aria-label={l.done ? `Mark ${l.title} not done` : `Mark ${l.title} done`}
-      className="flex w-full items-start gap-2 rounded-lg text-left hover:bg-ground/60 disabled:opacity-60"
-    >
+    <span key={l.id} className="flex items-start gap-2">
       <span
         aria-hidden
-        className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 text-[10px] font-bold ${
-          l.done ? "border-emerald-600 bg-emerald-600 text-white" : ""
-        }`}
-        style={l.done ? undefined : { borderColor: l.late ? "#dc2626" : color }}
-      >
-        {l.done ? "✓" : ""}
-      </span>
+        className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full"
+        style={{ backgroundColor: l.done ? "#16a34a" : l.late ? "#dc2626" : color }}
+      />
       <span className="min-w-0 flex-1">
         <span className={`block truncate text-[15px] font-semibold ${l.done ? "text-muted line-through" : ""}`}>{l.title}</span>
         <span className={`tabular block truncate text-xs ${l.late && !l.done ? "font-medium text-red-700" : "text-muted"}`}>
           {taskWhen(l.dueISO, todayISO, l.dueMinute)}
         </span>
       </span>
-    </button>
+    </span>
   );
 
   return (
-    <div className={pending ? "opacity-70" : undefined}>
-      <HomeTile
+    <HomeTile
         icon={icon}
         color={color}
         label="Tasks"
         state={allDone ? "done" : lateCount ? "overdue" : "normal"}
         badge={lateCount ? String(lateCount) : null}
-        headerHref={href}
+        href={href}
       >
         {shownNow.map(line)}
         {shownAhead.length > 0 && shownNow.length > 0 && (
@@ -92,6 +79,5 @@ export function TasksTile({
         {shownAhead.map(line)}
         {more > 0 && <span className="text-xs text-muted">+{more} more</span>}
       </HomeTile>
-    </div>
   );
 }

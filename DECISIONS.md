@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — Tasks tile opens the page (v0.839.1, app 0.607.1)
+
+- The owner wants the Tasks tile to work like Chores, School and Bible: the
+  whole tile opens the area's page, which is where things are checked off.
+  The tile's lines are a read-only list (dots, not checkboxes) and the "›"
+  header link is gone. The web Tasks page gained an Upcoming card
+  (`loadUpcomingTasks`, up to 50) under Today; the app opens its Tasks
+  section.
+
 ## 2026-12 — Task reminders and the Tasks tile (v0.839, app 0.607)
 
 - Tasks had one reminder, a time on the due day, so "a day before" couldn't
@@ -27,7 +36,7 @@
 - Wording is computed when the notification shows (`AlertText`): "Due in 1
   hour · 7:00 PM", "Due now", "Due tomorrow", "Due today"; events "In 1 day ·
   Sat 3:00 PM · place", "Starting now", "Tomorrow · all day".
-- Tasks tile (web `TasksTile`, app `TasksHomeTile`, category OTHER): late,
+- Tasks tile (web `TasksTile`, app `TasksHomeTile`, category OTHER; the tile opens the Tasks page, v0.839.1): late,
   today, then upcoming (`loadUpcomingTasks`: a series once, at its next date,
   not at all when it shows today), three lines and "+N more", each with
   `taskWhen` ("Tomorrow · 7:00 PM", "Dec 30, 2026").
