@@ -307,6 +307,28 @@ const SPLITS: Short[] = [
   ["90/90 hip lift-off", "LEGS", "MOBILITY", "", "R", "Sit in 90/90 and lift the back knee a little off the floor, then lower it, under control. Each side."],
 ];
 
+/**
+ * General stretching (v0.844): static holds for the areas a stretching day
+ * rotates through, logged as time. One side per set where it says so.
+ */
+const STRETCH: Short[] = [
+  ["Doorway chest stretch", "CHEST", "MOBILITY", "", "T", "Forearms on the door frame at shoulder height, step through until the chest opens. Ribs down, no arching."],
+  ["Cross-body shoulder stretch", "SHOULDERS", "MOBILITY", "", "T", "Pull one straight arm across the chest just above the elbow. Shoulder down, away from the ear. One side per set, switching each set."],
+  ["Sleeper stretch", "SHOULDERS", "MOBILITY", "", "T", "Lie on one side, that arm out in front with the elbow bent 90 degrees. Gently press the hand toward the floor. One side per set, switching each set."],
+  ["Child's pose lat stretch", "BACK", "MOBILITY", "", "T", "Kneel and sit back on the heels, arms long in front. Walk both hands to one side to stretch the opposite lat, then the other."],
+  ["Thread the needle", "BACK", "MOBILITY", "", "T", "On hands and knees, slide one arm under the body along the floor, shoulder and ear down, and hold. One side per set, switching each set."],
+  ["Neck side stretch", "SHOULDERS", "MOBILITY", "", "T", "Sit tall, drop one ear toward the shoulder, the other shoulder down. A hand on the head adds a little. One side per set, switching each set."],
+  ["Calf stretch", "LEGS", "MOBILITY", "", "T", "Hands on a wall, back leg straight with the heel down, lean in. One side per set, switching each set."],
+  ["Soleus stretch", "LEGS", "MOBILITY", "", "T", "Calf stretch with the back knee bent, heel still down, sit the hips down. One side per set, switching each set."],
+  ["Standing quad stretch", "LEGS", "MOBILITY", "", "T", "Hold one ankle behind you, knees together, squeeze the glute and tuck the hips. Hold a wall. One side per set, switching each set."],
+  ["Standing hamstring stretch", "LEGS", "MOBILITY", "", "T", "Heel on a step or bench, leg straight, toes up. Hinge forward from the hips with a long back. One side per set, switching each set."],
+  ["Seated forward fold", "LEGS", "MOBILITY", "", "T", "Sit with legs straight together, toes up, fold forward from the hips. Knees can bend a little."],
+  ["Pigeon stretch", "LEGS", "MOBILITY", "", "T", "Front shin across, back leg long, hips square. Fold forward when it settles. One side per set, switching each set."],
+  ["Figure-four stretch", "LEGS", "MOBILITY", "", "T", "On your back, one ankle over the other knee, pull the bottom leg in. One side per set, switching each set."],
+  ["Knees to chest", "BACK", "MOBILITY", "", "T", "On your back, hug both knees in and let the low back round and relax."],
+  ["Supine twist", "BACK", "MOBILITY", "", "T", "On your back, drop both bent knees to one side, shoulders flat, look the other way. One side per set, switching each set."],
+];
+
 /** Isometric holds (v0.661), for Isometric days. Logged as time. */
 const ISOMETRIC: Short[] = [
   ["Split squat hold", "LEGS", "SQUAT", "", "T", "Split stance, lower until both knees are at 90 degrees and hold. One side per set, switching each set."],
@@ -334,6 +356,7 @@ export const LIBRARY: readonly LibraryMovement[] = [
   ...build("STRETCHING", MOBILITY),
   ...build("ISOMETRIC", ISOMETRIC),
   ...build("STRETCHING", SPLITS),
+  ...build("STRETCHING", STRETCH),
 ];
 
 /** Name match for merging: case, plurals, hyphens and spaces ignored. */

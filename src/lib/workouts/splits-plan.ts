@@ -108,3 +108,44 @@ export function cleanSplitsRoles(raw: unknown): SplitsRole[] {
 
 /** Weekly minutes, for the summary line. */
 export const splitsWeekMinutes = (roles: readonly SplitsRole[]) => roles.reduce((n, r) => n + SPLITS_ROLE_MINUTES[r], 0);
+
+/** One day of a week (Monday first) for `splitsWithHockey`. */
+export type SplitsWeekIn = {
+  dow: number;
+  role: SplitsRole;
+  /** Hockey on the calendar that day, or the next. */
+  sport: boolean;
+  sportNext: boolean;
+  /** A leg or deadlift day, or legs the next day. */
+  legs: boolean;
+  deadlift: boolean;
+  legsNext: boolean;
+};
+export type SplitsWeekOut = { dow: number; role: SplitsRole; hockey: boolean; from: number | null };
+
+/**
+ * A week once hockey is on the calendar (v0.844). A long session on a day
+ * with hockey becomes practice that day, and the long one moves to the
+ * nearest practice day that week with no hockey that day or the next, no legs
+ * or deadlifts that day or legs the next, and not next to the other long day
+ * (earlier first, so it's done before the game). No such day: practice only
+ * that week. `days` run Monday to Sunday.
+ */
+export function splitsWithHockey(days: readonly SplitsWeekIn[]): SplitsWeekOut[] {
+  const out: SplitsWeekOut[] = days.map((d) => ({ dow: d.dow, role: d.role, hockey: false, from: null }));
+  const moved = days.map((d, i) => (d.role === "long" && d.sport ? i : -1)).filter((i) => i >= 0);
+  for (const p of moved) {
+    out[p] = { ...out[p], role: "short", hockey: true };
+    const longs = () => out.map((o, i) => (o.role === "long" ? i : -1)).filter((i) => i >= 0);
+    let best = -1;
+    for (let q = 0; q < days.length; q++) {
+      const d = days[q];
+      if (q === p || d.role !== "short" || out[q].from != null) continue;
+      if (d.sport || d.sportNext || d.legs || d.deadlift || d.legsNext) continue;
+      if (longs().some((r) => Math.abs(r - q) < 2)) continue;
+      if (best < 0 || Math.abs(q - p) < Math.abs(best - p) || (Math.abs(q - p) === Math.abs(best - p) && q < best)) best = q;
+    }
+    if (best >= 0) out[best] = { ...out[best], role: "long", from: days[p].dow };
+  }
+  return out;
+}

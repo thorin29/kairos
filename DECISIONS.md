@@ -1,5 +1,32 @@
 # Decisions
 
+## 2026-12 — General stretching and hockey moves (v0.844, app 0.612)
+
+- General stretching is its own rotation kind "stretch"
+  (`STRETCH_ROTATION_LIBRARY`): seven ~10-minute routines of timed holds,
+  every area kept under about 4 minutes a session (more adds little; ~10 min
+  per area a week is enough). Entries are WEIGHTS with no muscle group, like
+  splits, and outlive a lifting program change (`stretchRow`, `setupRow`).
+- Placement (`proposeStretchWeek`): 3 spread-out training days on its own, 2
+  beside Goalie splits; never a rest day or a long splits day. On a splits
+  day the rotation skips hips (and hamstrings unless middle-only), so other
+  stretching can share the day without repeating splits' work. Changing
+  splits re-points those rotations (`refreshStretchRotations`).
+- Hockey moves (`splitsWithHockey`, pure): a long splits session on a day
+  with a sport event becomes practice; the long one moves to the nearest
+  practice day that week with no sport that day or the next, no legs or
+  deadlifts that day or legs the next, and not next to the other long day.
+  Nothing fits → practice only that week. Applied per day where the day's
+  plan is read (`withSplitsMove` in loadTodayPlannedWorkouts, and
+  `plannedSlotFor` for the sets), so the stored weekly plan never changes.
+  Task and tile names still show the weekly entry's name.
+- Sport events now come from the calendar ahead (next 4 weeks for setup,
+  the week for moves), not logged history. `sportDaysBetween` gains
+  `playingOnly`: an event's owner counts only when it lists no one else or
+  lists them too, so a parent's entry for a kid's game isn't theirs.
+- The older Front splits / Middle splits stretching routines are hidden
+  from pickers while Goalie splits is in the plan; Goalie hips stays.
+
 ## 2026-12 — Goalie splits (v0.843, app 0.611)
 
 - Owner wants deeper splits (middle and front), for himself and optionally a

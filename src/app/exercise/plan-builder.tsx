@@ -3,7 +3,7 @@
 import { rotationKindOf, rotationLabel } from "@/lib/workouts/core-library";
 import { WarmupChooser, WarmupPlanLine } from "./warmup-window";
 import { CorePlanLine, CoreRotationPicker } from "./core-days";
-import { SplitsCard } from "./splits-setup";
+import { StretchingCard } from "./splits-setup";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { DAY_NAMES } from "@/lib/days";
 import { DateField } from "@/components/date-field";
@@ -273,8 +273,8 @@ export function PlanBuilder({
         )}
       </div>
       </div>
-      {/* Stretching (v0.843): Goalie splits, set up for the whole week. */}
-      <SplitsCard userId={userId} />
+      {/* Stretching (v0.843): Goalie splits and General stretching, each set up for the whole week. */}
+      <StretchingCard userId={userId} />
       <p className={SECTION_LABEL}>Week</p>
       {plan.map((d) => (
         <DayRow

@@ -45,7 +45,7 @@ export type CoreWorkout = {
   /** "arms" for an Arms workout (v0.651), "iso" for Isometric (v0.661),
    *  "endurance" for a circuit and "carry" for a carry finisher (v0.754);
    *  absent means Core. */
-  kind?: "arms" | "iso" | "endurance" | "carry" | "splits";
+  kind?: "arms" | "iso" | "endurance" | "carry" | "splits" | "stretch";
 };
 
 export const CORE_LIB_PREFIX = "lib:";
@@ -303,7 +303,64 @@ export const SPLITS_LIBRARY: readonly CoreWorkout[] = ([
   ]),
 ] as CoreWorkout[]).map((w) => ({ ...w, kind: "splits" as const }));
 
-export type RotationKind = "core" | "arms" | "iso" | "endurance" | "carry" | "splits";
+/**
+ * General stretching (v0.844): ten-minute routines a stretching day rotates
+ * through, each hold timed. Research (claude/stretching-plan.md): gains come
+ * from regular exposure; past about 4 minutes per area in a session adds
+ * little, and about 10 minutes per area a week is enough, so each routine
+ * keeps every area under that. On a Goalie splits day the rotation leaves
+ * out the hip routines (stretch-plan.ts).
+ */
+export const STRETCH_ROTATION_LIBRARY: readonly CoreWorkout[] = ([
+  lib("stretch-upper", "Upper back and shoulders", 10, "Door frame", [
+    ["Doorway chest stretch", "TIME", 2, 30, 45],
+    ["Cross-body shoulder stretch", "TIME", 2, 30, 45],
+    ["Sleeper stretch", "TIME", 2, 30, 45],
+    ["Child's pose lat stretch", "TIME", 2, 30, 45],
+    ["Thread the needle", "TIME", 2, 30, 45],
+  ]),
+  lib("stretch-lower-legs", "Calves and quads", 10, "A wall", [
+    ["Calf stretch", "TIME", 4, 30, 45],
+    ["Soleus stretch", "TIME", 2, 30, 45],
+    ["Standing quad stretch", "TIME", 4, 30, 45],
+  ]),
+  lib("stretch-hamstrings", "Hamstrings and low back", 10, "A step or bench", [
+    ["Standing hamstring stretch", "TIME", 4, 30, 45],
+    ["Seated forward fold", "TIME", 1, 45, 60],
+    ["Knees to chest", "TIME", 1, 45, 60],
+    ["Supine twist", "TIME", 2, 30, 45],
+  ]),
+  lib("stretch-hips", "Hips and glutes", 10, "No equipment", [
+    ["Pigeon stretch", "TIME", 2, 45, 60],
+    ["Figure-four stretch", "TIME", 2, 30, 45],
+    ["Hip flexor stretch", "TIME", 2, 45, 60],
+    ["Butterfly stretch", "TIME", 1, 45, 60],
+    ["Supine twist", "TIME", 2, 30, 45],
+  ]),
+  lib("stretch-hockey", "Hockey legs", 10, "A wall", [
+    ["Hip flexor stretch", "TIME", 2, 45, 60],
+    ["Couch stretch", "TIME", 2, 30, 45],
+    ["Frog stretch", "TIME", 1, 45, 60],
+    ["Calf stretch", "TIME", 2, 30, 45],
+    ["Standing hamstring stretch", "TIME", 2, 30, 45],
+  ]),
+  lib("stretch-full", "Full body", 12, "Door frame", [
+    ["Doorway chest stretch", "TIME", 1, 30, 45],
+    ["Child's pose lat stretch", "TIME", 2, 30, 45],
+    ["Standing hamstring stretch", "TIME", 2, 30, 45],
+    ["Hip flexor stretch", "TIME", 2, 30, 45],
+    ["Figure-four stretch", "TIME", 2, 30, 45],
+    ["Calf stretch", "TIME", 2, 30, 45],
+  ]),
+  lib("stretch-desk", "Desk reset", 8, "Door frame", [
+    ["Neck side stretch", "TIME", 2, 30, 45],
+    ["Doorway chest stretch", "TIME", 2, 30, 45],
+    ["Thread the needle", "TIME", 2, 30, 45],
+    ["Child's pose lat stretch", "TIME", 1, 30, 45],
+  ]),
+] as CoreWorkout[]).map((w) => ({ ...w, kind: "stretch" as const }));
+
+export type RotationKind = "core" | "arms" | "iso" | "endurance" | "carry" | "splits" | "stretch";
 export const rotationKindOf = (v: unknown): RotationKind =>
   v === "arms"
     ? "arms"
@@ -315,10 +372,14 @@ export const rotationKindOf = (v: unknown): RotationKind =>
           ? "carry"
           : v === "splits"
             ? "splits"
-            : "core";
+            : v === "stretch"
+              ? "stretch"
+              : "core";
 export const rotationLibrary = (kind: RotationKind): readonly CoreWorkout[] =>
   kind === "splits"
     ? SPLITS_LIBRARY
+    : kind === "stretch"
+    ? STRETCH_ROTATION_LIBRARY
     : kind === "arms"
     ? ARMS_LIBRARY
     : kind === "iso"
@@ -341,7 +402,9 @@ export const rotationLabel = (kind: RotationKind) =>
           ? "Carries"
           : kind === "splits"
             ? "Splits"
-            : "Core";
+            : kind === "stretch"
+              ? "Stretching"
+              : "Core";
 /** The kind as stored on a workout or day: absent for Core. */
 export const kindTag = (kind: RotationKind): { kind?: Exclude<RotationKind, "core"> } => (kind === "core" ? {} : { kind });
 /** Kinds with a monthly test: Core's plank, Isometric's three holds. */
@@ -355,6 +418,7 @@ export function libraryCoreWorkout(id: string | null | undefined): CoreWorkout |
     ENDURANCE_LIBRARY.find((w) => w.id === id) ??
     CARRY_LIBRARY.find((w) => w.id === id) ??
     SPLITS_LIBRARY.find((w) => w.id === id) ??
+    STRETCH_ROTATION_LIBRARY.find((w) => w.id === id) ??
     null
   );
 }
@@ -411,7 +475,7 @@ const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padSt
  * work, and its timer switches sides.
  */
 export const switchesSides = (name: string) =>
-  /side plank|suitcase|overhead carry|overhead kettlebell hold|waiter|single[- ]arm|one[- ]arm|copenhagen|split squat hold|lateral lunge hold|single[- ]leg glute bridge hold|knee to wall hold|arm lift-off hold|front split|couch stretch|side-lying hip adduction/i.test(
+  /side plank|suitcase|overhead carry|overhead kettlebell hold|waiter|single[- ]arm|one[- ]arm|copenhagen|split squat hold|lateral lunge hold|single[- ]leg glute bridge hold|knee to wall hold|arm lift-off hold|front split|couch stretch|side-lying hip adduction|cross-body shoulder|sleeper stretch|thread the needle|neck side stretch|calf stretch|soleus stretch|standing quad|standing hamstring|pigeon stretch|figure-four|hip flexor stretch|supine twist/i.test(
     name,
   );
 

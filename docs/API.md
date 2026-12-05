@@ -344,6 +344,14 @@ ms, household zone, from the last 36 h on so a phone can catch up); `minute`
 stays for old apps. Events carry `allDay` (an all-day `startMs` is midnight
 UTC of its date).
 
+`GET /workouts/stretching` (v0.844) → { days: [{ dow, role, why, holds }],
+active, lookedAt }: General stretching's proposal (role "on" or "off",
+Sunday first), or its days once in the plan. `POST /workouts/stretching`
+{ roles: [7 roles] } puts it in the plan; all "off" removes it. → { status: "ok" }.
+Day plans (v0.844): on a week with hockey, a Goalie splits entry can come
+back as practice ("Splits · Practice · hockey today") or as a moved long
+session ("Splits · Long: loaded · from Sat"), with that workout's movements.
+
 `GET /workouts/splits` (v0.843) → { days: [{ dow, role, why, holds }], active,
 lookedAt }: Kairos's Goalie splits proposal (roles "long", "short", "middle",
 "off", Sunday first), or the roles in place once active. `POST

@@ -39,8 +39,18 @@ export async function routinesFor(userId: string, kind: RoutineKind = "warmup"):
     orderBy: { name: "asc" },
     select: { id: true, name: true, steps: true },
   })) as Row[];
-  return [...libraryRoutinesOf(kind), ...own.map(toRoutine)];
+  // With Goalie splits in the plan (v0.844), the older Front and Middle
+  // splits routines are left out of the list: the program does that work.
+  let lib = libraryRoutinesOf(kind);
+  if (kind === "stretching") {
+    const { hasSplits } = await import("@/lib/workouts/stretch-run");
+    if (await hasSplits(userId)) lib = lib.filter((r) => !SPLITS_ROUTINE_IDS.includes(r.id));
+  }
+  return [...lib, ...own.map(toRoutine)];
 }
+
+/** The routines Goalie splits replaces (v0.844). */
+const SPLITS_ROUTINE_IDS = ["lib:str-front-splits", "lib:str-middle-splits"];
 
 /** One routine by its id, if the person may use it. */
 export async function routineFor(userId: string, id: string | null | undefined): Promise<WarmupRoutine | null> {

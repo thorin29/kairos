@@ -69,6 +69,10 @@ export async function sportDaysBetween(
   userId: string,
   fromISO: string,
   toISO: string,
+  /** Planning (v0.844): someone who made an event for others (a kid's game)
+   *  isn't playing in it. The owner counts only when the event lists no one
+   *  else, or lists them too. */
+  opts: { playingOnly?: boolean } = {},
 ): Promise<{ date: string; label: string; kind: SportKind }[]> {
   const tz = householdTz();
   const events = (await prisma.event.findMany({
@@ -102,8 +106,9 @@ export async function sportDaysBetween(
   const out: { date: string; label: string; kind: SportKind }[] = [];
   const replaced = await replacedOccurrences(events);
   for (const e of events) {
+    const owner = e.userId === userId && (!opts.playingOnly || e.participants.length === 0 || e.participants.some((p) => p.userId === userId));
     const mine =
-      e.userId === userId ||
+      owner ||
       e.participants.some((p) => p.userId === userId) ||
       (!!e.externalCalendar?.sportWorkout &&
         (e.externalCalendar.userId === userId || (e.externalCalendar.memberIds ?? []).includes(userId)));

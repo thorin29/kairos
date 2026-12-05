@@ -22,6 +22,7 @@ import {
   joinOther,
   otherKindOf,
   splitsRow,
+  stretchRow,
   setupRow,
   splitOther,
 } from "@/lib/workouts/other-days";
@@ -1044,11 +1045,12 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
           id: string;
         }[])
       : [];
-    // Goalie splits (v0.843) is its own program: it outlives a lifting change.
+    // Goalie splits (v0.843) and General stretching (v0.844) are their own
+    // parts of the plan: they outlive a lifting change.
     const splits = ((await prisma.plannedWorkout.findMany({ where: { userId }, select: { id: true, core: true } })) as {
       id: string;
       core: unknown;
-    }[]).filter(splitsRow);
+    }[]).filter((r) => splitsRow(r) || stretchRow(r));
     await prisma.plannedWorkout.deleteMany({
       where: { userId, id: { notIn: [...keepIds, ...theirs.map((t) => t.id), ...splits.map((t) => t.id)] } },
     });
@@ -1577,6 +1579,10 @@ export async function plannedSlotFor(
     where: { poolExerciseId: slot, plannedWorkout: { userId, dayOfWeek: await planDow(userId, dateISO) } },
     select: { scheme: true, programRole: true, plannedWorkout: { select: { muscleGroup: true, programId: true } } },
   })) as { scheme: string | null; programRole: string | null; plannedWorkout: { muscleGroup: string | null; programId: string | null } }[];
+  // Goalie splits moved by hockey this week (v0.844): the moved workout's sets.
+  const { splitsMoveScheme } = await import("@/lib/workouts/splits-run");
+  const moved = await splitsMoveScheme(userId, dateISO, slot);
+  if (moved) return { scheme: moved, programRole: null, muscleGroup: null };
   const r = rows.find((x) => x.scheme) ?? rows[0];
   if (r) return { scheme: r.scheme, programRole: r.programRole, muscleGroup: r.plannedWorkout.muscleGroup, programId: r.plannedWorkout.programId };
   // An isometric workout added to the day (v0.667) brings its own sets.

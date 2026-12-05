@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.843.0";
+export const APP_VERSION = "0.844.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,14 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.844.0",
+    summary: [
+      "General stretching: ten-minute routines that rotate through the body (shoulders and upper back, calves and quads, hamstrings, hips, hockey legs, full body, desk reset), each hold timed and logged. Set it up from Your plan → Stretching; Kairos suggests the days. On a Goalie splits day it leaves the hips alone.",
+      "Goalie splits follows your calendar: a long session on a day with hockey becomes practice that day, and the long one moves to a free day that week. Its setup now looks at hockey coming up on your calendar, not the last 12 weeks, and leaves out games you made for someone else.",
+      "With Goalie splits in your plan, the older Front splits and Middle splits stretching routines are no longer offered, so the same work isn't added twice.",
+    ],
+  },
   {
     version: "0.843.0",
     summary: [

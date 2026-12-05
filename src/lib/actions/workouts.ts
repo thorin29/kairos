@@ -2123,3 +2123,21 @@ export async function saveSplits(userId: string, roles: string[]) {
   if (r.ok) refresh();
   return r;
 }
+
+/** General stretching (v0.844): the "where it fits" step's proposal (or the
+ *  current days once it's set up). */
+export async function loadStretchSetup(userId: string) {
+  await requireCanActFor(userId);
+  const { stretchSetup } = await import("@/lib/workouts/stretch-run");
+  return stretchSetup(userId);
+}
+
+/** General stretching (v0.844): "on" or "off" per weekday; all off takes it out. */
+export async function saveStretch(userId: string, roles: string[]) {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  const { applyStretch } = await import("@/lib/workouts/stretch-run");
+  const r = await applyStretch(userId, roles);
+  if (r.ok) refresh();
+  return r;
+}

@@ -1,6 +1,7 @@
 import "server-only";
 import { trackedItems, type TrackedItem } from "@/lib/workouts/tracked-count";
 import { repeatsByPlan } from "@/lib/workouts/day-repeats";
+import { splitsRow } from "@/lib/workouts/other-days";
 import { planDow, swapsFor } from "@/lib/workouts/day-swap-run";
 import { swapName } from "@/lib/workouts/day-swap";
 import { prisma } from "@/lib/prisma";
@@ -667,12 +668,13 @@ export async function loadTodayPlannedWorkouts(
   // and read as not done. When that day logged another workout of the
   // rotation, the entry is that workout, as it was logged.
   // A rotation day ahead (v0.815.3): the workout it will hold then, not now's.
-  const plans =
+  const rotationPlans =
     dayISO < todayISO()
       ? await asLoggedRotation(userId, dayISO, withExtraRows)
       : dayISO > todayISO()
         ? await asProjectedRotation(userId, dayISO, withExtraRows)
         : withExtraRows;
+  const plans = await withSplitsMove(userId, dayISO, rotationPlans);
 
   // The day's skips and its sessions, read once for every plan below.
   const day = toDateColumn(dayISO);
@@ -3374,6 +3376,24 @@ async function asLoggedRotation<P extends { id: string; name: string; category: 
     const core = { ...(p.core as Record<string, unknown>), test: false, withTest: false };
     return { ...p, name: done.name as string, exercises, core, asLogged: true };
   });
+}
+
+/**
+ * Goalie splits on a week with hockey (v0.844): a long session on a game day
+ * is practice, and moves to another day (splits-run.ts). A day already logged
+ * as something else keeps what was logged.
+ */
+async function withSplitsMove<P extends { id: string; name: string; core?: unknown; exercises: unknown[] }>(
+  userId: string,
+  dayISO: string,
+  plans: P[],
+): Promise<P[]> {
+  if (!plans.some((p) => splitsRow(p) && !(p as { asLogged?: boolean }).asLogged)) return plans;
+  const { splitsMoveOn, splitsMoveExercises } = await import("@/lib/workouts/splits-run");
+  const move = await splitsMoveOn(userId, dayISO);
+  if (!move) return plans;
+  const exercises = await splitsMoveExercises(userId, move);
+  return plans.map((p) => (p.id === move.rowId && !(p as { asLogged?: boolean }).asLogged ? { ...p, name: move.name, exercises } : p));
 }
 
 /** Rotation entries on a day still to come (v0.815.3), as `projectedRotation`. */
