@@ -177,7 +177,8 @@ export async function planCoopCore(input: {
       await prisma.event.update({ where: { id: existing.id }, data: { startsAt, endsAt, allDay, title: p.title } });
     } else {
       const ev = await prisma.event.create({
-        data: { isFamily: true, kind: EventKind.OTHER, title: p.title, startsAt, endsAt, allDay },
+        // An ordinary event (v0.850.1): OTHER is "Medical / Dental".
+        data: { isFamily: true, kind: EventKind.APPOINTMENT, title: p.title, startsAt, endsAt, allDay },
         select: { id: true },
       });
       eventId = ev.id;

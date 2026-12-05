@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — Reward events are ordinary events (v0.850.1)
+
+- `planCoopCore` created the calendar event as OTHER, which has been
+  "Medical / Dental" since the kind was renamed. It now creates APPOINTMENT
+  ("Event"). Migration 193 re-tags existing reward events that are still
+  OTHER with no custom type; events a parent re-typed are left alone.
+
 ## 2026-12 — Rereading one book; All books by testament (v0.850, app 0.618)
 
 - Owner: after the whole New Testament, a Hebrews plan read Hebrews again and
