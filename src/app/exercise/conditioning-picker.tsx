@@ -218,7 +218,8 @@ const FORMATS: { key: string; label: string; types: WorkoutType[] }[] = [
 function choiceMeta(c: WodChoice): string[] {
   return [
     c.last ? `Your last: ${c.last}` : null,
-    c.best ? `Household best: ${c.best.name} ${c.best.result}` : null,
+    c.myBest ? `Your best: ${c.myBest}` : null,
+    c.best && c.best.name !== "you" ? `Household best: ${c.best.name} ${c.best.result}` : null,
   ].filter((x): x is string => !!x);
 }
 
@@ -320,7 +321,7 @@ function PickOne({
         </span>
       </span>
       <span className="block truncate text-xs text-muted">{c.movements.map((m) => m.name).join(", ")}</span>
-      {(c.last || c.best) && <span className="block text-xs text-muted">{choiceMeta(c).join(" · ")}</span>}
+      {(c.last || c.myBest || c.best) && <span className="block text-xs text-muted">{choiceMeta(c).join(" · ")}</span>}
     </button>
   );
 

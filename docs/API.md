@@ -344,6 +344,10 @@ ms, household zone, from the last 36 h on so a phone can catch up); `minute`
 stays for old apps. Events carry `allDay` (an all-day `startMs` is midnight
 UTC of its date).
 
+HIIT cards and the workout picker (v0.849) add `myBest`: the person's own
+best result text (Rx, or Scaled if never done Rx), beside `last` and the
+household `best`.
+
 Export for AI (v0.848): `POST /workouts/plan/ai` { request?, lifts?: true }
 → { text }. `POST /workouts/plan/import` accepts the AI's whole reply as
 `file` (the JSON is found inside it); files may carry `parts` ([{ kind,

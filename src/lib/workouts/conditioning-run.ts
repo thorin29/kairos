@@ -2,6 +2,7 @@ import "server-only";
 import { planDow } from "@/lib/workouts/day-swap-run";
 import { prisma } from "@/lib/prisma";
 import { addDays, dayOfWeek, toDateColumn, fromDateColumn } from "@/lib/dates";
+import { personalBest } from "@/lib/workouts/hiit-best";
 import { hiitResult, formatHiitMovement, type WorkoutType } from "@/lib/workouts/catalog";
 import { hasScaled, versionMoves } from "@/lib/workouts/wod-library";
 import { readScaled, resultText, versionFor, type MoveLine, type Version } from "@/lib/workouts/wod-run";
@@ -30,6 +31,8 @@ export type ConditioningPlan = {
   today: string | null;
   last: string | null;
   best: { name: string; result: string } | null;
+  /** The person's own best (v0.849): Rx, or Scaled if never done Rx. */
+  myBest: string | null;
   effort: string | null;
   hurt: string | null;
 };
@@ -145,6 +148,7 @@ export async function conditioningPlansOf(
       const b = best ? val(best) : null;
       if (b == null || (r.metric === "DURATION" ? v < b : v > b)) best = s;
     }
+    const own = personalBest(mine, userId, val, r.metric === "DURATION");
     const f = fb.get(hiitSlot(p.id));
     const moves = w.movements
       .filter((m) => m.poolExercise)
@@ -171,6 +175,7 @@ export async function conditioningPlansOf(
             result: text(best) ?? "",
           }
         : null,
+      myBest: text(own),
       effort: f?.effort ?? null,
       hurt: f?.hurt ?? null,
     };

@@ -84,7 +84,9 @@ export function ConditioningCard({
   const meta = [
     workout.today ? `Today: ${workout.today}` : null,
     workout.last ? `Your last: ${workout.last}` : null,
-    workout.best ? `Household best: ${workout.best.name} ${workout.best.result}` : null,
+    workout.myBest ? `Your best: ${workout.myBest}` : null,
+    // The household's Rx best beside yours on the web (v0.849), when it isn't yours.
+    workout.best && workout.best.name !== "you" ? `Household best: ${workout.best.name} ${workout.best.result}` : null,
   ].filter(Boolean);
 
   return (

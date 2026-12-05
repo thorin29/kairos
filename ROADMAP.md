@@ -83,7 +83,7 @@ Kept here so they don't come back as open items.
 - Changing HIIT / CrossFit workouts to progress (Dec 2026): progress is
   beating your own score, already shown (Your last, household Rx best, the
   timer's Last time, and Progress → Conditioning's attempts, best and new
-  bests). Confirmed in code, nothing to build.
+  bests). Confirmed in code; v0.849 adds Your best on the cards.
 - Workout progress feeding Strength. Strength counts workouts done (Nov 2026).
 - Memory verses (Nov 2026).
 - Season tier rewards. The tier ladder isn't shown; badges cover it (Nov 2026).
@@ -120,9 +120,9 @@ Kept here so they don't come back as open items.
 
 ## Versions
 
-- Web 0.848.1 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
+- Web 0.849.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
   192_task_reminders, all registered in `MIGRATIONS`.
-- App 0.616.1 (versionCode 719, CLIENT_BUILD 719).
+- App 0.617.0 (versionCode 720, CLIENT_BUILD 720).
 - ice-time 0.1.3.
 - Game-time collector 5.0.0.
 

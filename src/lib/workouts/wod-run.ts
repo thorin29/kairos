@@ -1,3 +1,4 @@
+import { personalBest } from "@/lib/workouts/hiit-best";
 import "server-only";
 import { planDow } from "@/lib/workouts/day-swap-run";
 import { prisma } from "@/lib/prisma";
@@ -386,6 +387,8 @@ export type WodChoice = {
   last: string | null;
   lastDate: string | null;
   best: { name: string; result: string } | null;
+  /** The person's own best (v0.849): Rx, or Scaled if never done Rx. */
+  myBest: string | null;
 };
 
 /** About how long a workout takes when it doesn't say. */
@@ -480,6 +483,10 @@ export async function conditioningChoices(
       best: best
         ? { name: best.userId === userId ? "you" : best.user?.displayName?.trim() || best.user?.name || "", result: text(best) ?? "" }
         : null,
+      myBest: (() => {
+        const own = personalBest(mine, userId, val, dur);
+        return own ? text(own) : null;
+      })(),
     };
   });
   const rank = (c: WodChoice) => (c.kind === "HERO" ? 2 : 0) + (c.lastDate ? 1 : 0);

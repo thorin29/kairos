@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Your best on HIIT / CrossFit cards (v0.849, app 0.617)
+
+- Owner: everyone wants their own best in the app; the household best can be
+  shown as well on the web. `personalBest` (hiit-best.ts): the person's best
+  Rx result, else their best Scaled. Cards (conditioning-run) and the picker
+  (wod-run) send `myBest`. Web shows Your last · Your best · Household best
+  (only when it's someone else's); the app shows Your last · Your best.
+
 ## 2026-12 — Split holds, and day names after a hockey move (v0.848.1, app 0.616.1)
 
 - The short Goalie splits session was "Practice", which read like hockey
