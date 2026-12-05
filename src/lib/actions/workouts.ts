@@ -2193,11 +2193,11 @@ export async function proposeBuildPlan(userId: string, input: unknown) {
 
 /** Build my plan (v0.846): write rest days and the parts (after the program
  *  is started, when there is one). */
-export async function startBuiltPlan(userId: string, input: unknown) {
+export async function startBuiltPlan(userId: string, input: unknown, rebuild = false) {
   await requireInteractive();
   await requireCanActFor(userId);
   const { startBuiltPlan: start } = await import("@/lib/workouts/build-run");
-  const r = await start(userId, input);
+  const r = await start(userId, input, { rebuild: rebuild === true });
   if (r.ok) refresh();
   return r;
 }

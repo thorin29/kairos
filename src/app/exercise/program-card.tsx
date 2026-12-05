@@ -98,6 +98,7 @@ export function ProgramCard({
   hasRotation = false,
   inviteOnly = false,
   onSaved,
+  rebuildLink = false,
 }: {
   userId: string;
   onChanged?: () => void;
@@ -110,6 +111,8 @@ export function ProgramCard({
   inviteOnly?: boolean;
   /** Saved plans (v0.781; was a button of its own on Workouts). */
   onSaved?: () => void;
+  /** Your plan (v0.851): only "Rebuild with Build my plan" and its windows. */
+  rebuildLink?: boolean;
 }) {
   const [data, setData] = useState<Data | null>(null);
   const [setup, setSetup] = useState<string | null>(null);
@@ -131,7 +134,7 @@ export function ProgramCard({
   // Build my plan (v0.846): its popup, then (with a program) the program's
   // setup on the days it placed, then the parts.
   const [building, setBuilding] = useState(false);
-  const [built, setBuilt] = useState<{ input: BuildInput; plan: BuildPlan } | null>(null);
+  const [built, setBuilt] = useState<{ input: BuildInput; plan: BuildPlan; rebuild?: boolean } | null>(null);
   const [pending, start] = useTransition();
 
   const reload = () =>
@@ -167,8 +170,8 @@ export function ProgramCard({
   };
   const askingChoice = asking ? data.choices.find((c) => c.key === asking) : undefined;
   const askingVersion = asking ? data.versions?.[asking] : undefined;
-  const finishBuild = async (input: BuildInput) => {
-    const r = await startBuiltPlan(userId, input);
+  const finishBuild = async (input: BuildInput, rebuild = false) => {
+    const r = await startBuiltPlan(userId, input, rebuild);
     if (r.ok) {
       setBuilt(null);
       done();
@@ -181,14 +184,17 @@ export function ProgramCard({
         <BuildPlanPopup
           userId={userId}
           busy={pending}
+          rebuild={rebuildLink}
           onClose={() => setBuilding(false)}
           onDone={(input, plan) => {
             setBuilding(false);
-            if (plan.program) {
-              setBuilt({ input, plan });
+            // Rebuilding with the program that's running keeps it as it is.
+            const same = rebuildLink && !!plan.program && plan.program.key === data.setup?.key;
+            if (plan.program && !same) {
+              setBuilt({ input, plan, rebuild: rebuildLink });
               setUseVersion(false);
               setSetup(plan.program.key);
-            } else start(() => finishBuild(input));
+            } else start(() => finishBuild(input, rebuildLink));
           }}
         />
       )}
@@ -337,7 +343,7 @@ export function ProgramCard({
               });
               if (r.ok && built) {
                 setSetup(null);
-                await finishBuild(built.input);
+                await finishBuild(built.input, built.rebuild === true);
                 return;
               }
               if (r.ok) {
@@ -354,6 +360,17 @@ export function ProgramCard({
       )}
     </>
   );
+
+  if (rebuildLink) {
+    return (
+      <>
+        <button type="button" onClick={() => setBuilding(true)} className="text-sm font-semibold text-accent hover:underline">
+          Rebuild with Build my plan
+        </button>
+        {windows}
+      </>
+    );
+  }
 
   const a = data.active;
   if (a) {

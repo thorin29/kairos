@@ -344,6 +344,9 @@ ms, household zone, from the last 36 h on so a phone can catch up); `minute`
 stays for old apps. Events carry `allDay` (an all-day `startMs` is midnight
 UTC of its date).
 
+Dashboard (v0.851) adds `familyReward` ({ state: tie | earned | planned,
+title, sub } | null) for parents: an Action items row that opens the goal.
+
 Reading tracker (v0.850): no shape change. A section's or testament's bar
 starts a new time through only from a plan or manual run that takes in the
 whole level.

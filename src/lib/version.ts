@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.850.1";
+export const APP_VERSION = "0.851.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.851.0",
+    summary: [
+      "Family reward: picking between tied ideas, planning the day and We did it are now in the parents' Action items. The family goal card on Home just shows where things stand (voting, working, Earned, Planned · Tue, Dec 8) for everyone.",
+      "Rebuild with Build my plan, on Your plan: goals, your week, what goes in and where it fits, starting from the plan you have (its days, program and parts). Keeping the same program leaves it running as it is; picking another runs its setup. Your plan as it was is saved under Saved plans first; warm-ups stay.",
+    ],
+  },
   {
     version: "0.850.1",
     summary: [

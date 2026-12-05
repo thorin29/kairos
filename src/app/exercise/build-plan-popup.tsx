@@ -6,7 +6,7 @@ import { loadBuildSetup, proposeBuildPlan } from "@/lib/actions/workouts";
 import { GOALS, GOAL_LABEL, GOAL_SUB, MINUTE_CHOICES, type BuildInput, type BuildPlan, type Goal } from "@/lib/workouts/build-plan";
 import type { PartKind } from "@/lib/workouts/parts-plan";
 import { PRIMARY_BTN } from "./buttons";
-import { PART_COLOR } from "./plan-parts";
+import { PART_COLOR } from "./part-colors";
 
 const ACCENT = "#7c3aed";
 const DAY_LETTER = ["S", "M", "T", "W", "T", "F", "S"];
@@ -25,18 +25,21 @@ export function BuildPlanPopup({
   onClose,
   onDone,
   busy = false,
+  rebuild = false,
 }: {
   userId: string;
   onClose: () => void;
   onDone: (input: BuildInput, plan: BuildPlan) => void;
   busy?: boolean;
+  /** v0.851: start from the plan as it is (its days, program and parts). */
+  rebuild?: boolean;
 }) {
   const [step, setStep] = useState(0);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [goalie, setGoalie] = useState(false);
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [minutes, setMinutes] = useState<number>(45);
-  const [calendar, setCalendar] = useState<{ sports: number[]; sportLine: string | null } | null>(null);
+  const [calendar, setCalendar] = useState<Awaited<ReturnType<typeof loadBuildSetup>> | null>(null);
   const [sportDays, setSportDays] = useState<number[]>([]);
   const [counts, setCounts] = useState<Partial<Record<PartKind, number>>>({});
   const [program, setProgram] = useState<string | null>(null);
@@ -45,12 +48,25 @@ export function BuildPlanPopup({
 
   useEffect(() => {
     loadBuildSetup(userId)
-      .then(setCalendar)
-      .catch(() => setCalendar({ sports: [0, 0, 0, 0, 0, 0, 0], sportLine: null }));
+      .then((s) => {
+        setCalendar(s);
+        // Rebuilding (v0.851): start from the plan as it is.
+        const cur = rebuild ? s.current : null;
+        if (cur) {
+          setDays([...new Set([...cur.days, ...(cur.program?.days ?? [])])].sort());
+          setCounts(cur.counts);
+          setProgram(cur.program?.key ?? "none");
+          setGoalie(cur.goalie);
+        }
+      })
+      .catch(() => setCalendar({ sports: [0, 0, 0, 0, 0, 0, 0], sportLine: null, current: null }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
   const sports = calendar?.sportLine ? calendar.sports : [0, 1, 2, 3, 4, 5, 6].map((d) => (sportDays.includes(d) ? 1 : 0));
-  const input: BuildInput = { goals, goalie, days, minutes, sports, counts, program };
+  const cur = rebuild ? (calendar?.current ?? null) : null;
+  const keepDays = cur?.program && program === cur.program.key ? cur.program.days : undefined;
+  const input: BuildInput = { goals, goalie, days, minutes, sports, counts, program, ...(keepDays ? { programDays: keepDays } : {}) };
   const propose = (next: BuildInput) =>
     start(async () => {
       setPlan(await proposeBuildPlan(userId, next));
@@ -75,7 +91,13 @@ export function BuildPlanPopup({
       onClick={() => (step < 3 ? setStep(step + 1) : plan && onDone(input, plan))}
       className={`${PRIMARY_BTN} w-full`}
     >
-      {step < 3 ? "Next" : plan?.program ? `Next: set up ${plan.program.name}` : "Start"}
+      {step < 3
+        ? "Next"
+        : plan?.program && !(cur?.program && plan.program.key === cur.program.key)
+          ? `Next: set up ${plan.program.name}`
+          : rebuild
+            ? "Rebuild my plan"
+            : "Start"}
     </button>
   );
 
@@ -88,6 +110,11 @@ export function BuildPlanPopup({
 
         {step === 0 && (
           <>
+            {rebuild && (
+              <p className="rounded-xl bg-accent/5 px-3 py-2 text-sm text-muted">
+                Starts from your plan as it is: its days, program and parts. Your plan now is saved under Saved plans first.
+              </p>
+            )}
             <p className="text-[15px]">What do you want from training? Pick up to 3.</p>
             <div className="grid grid-cols-2 gap-2">
               {GOALS.map((g) => {
@@ -243,7 +270,15 @@ export function BuildPlanPopup({
               {[plan.program ? `${plan.program.name} ${plan.program.days.length}` : null, ...plan.parts.map((p) => `${p.label} ${p.count}`)].filter(Boolean).join(" · ")} ·{" "}
               {plan.restDays.length} day{plan.restDays.length === 1 ? "" : "s"} off
             </p>
-            {plan.program && <p className="text-xs text-muted">Next you pick {plan.program.name}&apos;s lifts and starting weights; then everything goes in your plan.</p>}
+            {plan.program && !(cur?.program && plan.program.key === cur.program.key) && (
+              <p className="text-xs text-muted">Next you pick {plan.program.name}&apos;s lifts and starting weights; then everything goes in your plan.</p>
+            )}
+            {rebuild && (
+              <p className="text-xs text-muted">
+                {cur?.program && plan.program?.key === cur.program.key ? `${cur.program.name} carries on as it is. ` : ""}Everything else in your plan is
+                replaced by this week; warm-ups stay.
+              </p>
+            )}
           </>
         )}
       </div>

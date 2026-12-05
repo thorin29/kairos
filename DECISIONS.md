@@ -1,5 +1,24 @@
 # Decisions
 
+## 2026-12 — Reward actions in Action items; Rebuild with Build my plan (v0.851, app 0.619)
+
+- Owner: picking, planning and confirming the family reward are parent jobs.
+  `rewardItem` (action-items.ts) puts the tie / earned / planned state on
+  every admin and parent account's Action items (whoever acts clears it for
+  all); the row opens /coop (app: the goal page), where the controls are.
+  The Home family-goal card (web tile, app card) keeps only the status and
+  the Vote nudge: no Pick / Plan it badges, no We did it button.
+- Owner: Build my plan for a plan that's running, from Your plan ("Rebuild
+  with Build my plan"). It starts from the plan as it is (`buildSetup`
+  `current`: days, first program and its days, part counts, goalie), so the
+  counts are explicit and the same program keeps its own days
+  (`programDays`). Start with `rebuild`: saves "Before Build my plan"
+  (auto), ends a running program if none was picked, deletes every entry
+  that isn't the program's or a warm-up, then adds rest days and parts. A
+  different program runs its setup first (which saves the plan it
+  replaces), then the same rebuild. Web: ProgramCard's `rebuildLink` mode on
+  the Parts card; app: `Route.ProgramsRebuild`.
+
 ## 2026-12 — Reward events are ordinary events (v0.850.1)
 
 - `planCoopCore` created the calendar event as OTHER, which has been

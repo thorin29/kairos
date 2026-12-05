@@ -55,6 +55,9 @@ export type BuildInput = {
   counts?: Partial<Record<PartKind, number>>;
   /** A program picked instead of the suggestion; "none" for no lifting. */
   program?: string | null;
+  /** Rebuilding (v0.851): the running program's own days, kept when the
+   *  same program stays. */
+  programDays?: number[];
 };
 
 /** `plan` (v0.847): the cardio program a Cardio part follows. */
@@ -160,7 +163,8 @@ export function buildPlan(input: BuildInput, programs: readonly BuildProgram[]):
   const suggested = suggestProgram({ ...input, days }, programs);
   const key = input.program === "none" ? null : (input.program ?? suggested?.key ?? null);
   const prog = key ? (programs.find((p) => p.key === key && p.defaultDays.length <= days.length) ?? null) : null;
-  const progDays = prog ? placeProgram(prog.defaultDays, days, sports) : [];
+  const keep = input.programDays && prog && input.programDays.length === prog.defaultDays.length ? [...input.programDays].sort((a, b) => a - b) : null;
+  const progDays = prog ? (keep ?? placeProgram(prog.defaultDays, days, sports)) : [];
 
   // Each day as the part rules see it, updated as parts go in.
   const groups = new Map<number, string[]>();
@@ -269,7 +273,11 @@ export function cleanBuildInput(raw: unknown): BuildInput {
       if (["core", "arms", "iso", "cardio", "conditioning", "splits", "stretch"].includes(k) && typeof v === "number") counts[k as PartKind] = v;
     }
   }
+  const programDays = (Array.isArray(o.programDays) ? o.programDays : []).filter(
+    (d): d is number => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6,
+  );
   return {
+    ...(programDays.length ? { programDays: [...new Set(programDays)] } : {}),
     goals,
     goalie: o.goalie === true,
     days: [...new Set(days)],

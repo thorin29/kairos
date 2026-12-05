@@ -8,27 +8,14 @@ import { PART_LABEL, PART_MINUTES, isPartKind, type PartKind } from "@/lib/worko
 import { CARDIO_PLANS, CARDIO_PLAN_ABOUT, CARDIO_PLAN_LABEL } from "@/lib/workouts/cardio-plans";
 import { PRIMARY_BTN, SECTION_CARD, SECTION_LABEL } from "./buttons";
 import { SplitsSetupPopup, type SplitsSetupData } from "./splits-setup";
+import { ProgramCard } from "./program-card";
+import { PART_COLOR } from "./part-colors";
 
 type Parts = Awaited<ReturnType<typeof loadPlanParts>>;
 type Setup = NonNullable<Awaited<ReturnType<typeof loadPartSetup>>>;
 
 const ACCENT = "#7c3aed";
-/** Each part's color bar. */
-export const PART_COLOR: Record<string, string> = {
-  program: "#1d4ed8",
-  core: "#ea580c",
-  arms: "#db2777",
-  iso: "#0891b2",
-  endurance: "#0d9488",
-  carry: "#92400e",
-  cardio: "#16a34a",
-  conditioning: "#dc2626",
-  splits: "#7c3aed",
-  stretch: "#a78bfa",
-  mobility: "#9aa3ad",
-  stretching: "#c4b5fd",
-  own: "#64748b",
-};
+
 const colorOf = (key: string) => PART_COLOR[key.startsWith("program:") ? "program" : key] ?? "#64748b";
 
 /** What each part is, for its first step. */
@@ -103,6 +90,10 @@ export function PlanPartsCard({ userId, version = "" }: { userId: string; versio
             )}
           </div>
         ))}
+      </div>
+      {/* Build my plan from the plan as it is (v0.851). */}
+      <div className="text-center">
+        <ProgramCard userId={userId} rebuildLink onChanged={() => void reload()} />
       </div>
       {parts && parts.addable.length > 0 && (
         <button

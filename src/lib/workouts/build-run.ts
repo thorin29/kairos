@@ -8,7 +8,10 @@ import { applySplits } from "@/lib/workouts/splits-run";
 import { applyStretch } from "@/lib/workouts/stretch-run";
 import { generateWorkoutTasks } from "@/lib/workouts/generate";
 import { buildPlan, cleanBuildInput, type BuildPlan, type BuildProgram } from "@/lib/workouts/build-plan";
-import { dayList } from "@/lib/workouts/parts-plan";
+import { dayList, isPartKind, type PartKind } from "@/lib/workouts/parts-plan";
+import { planParts } from "@/lib/workouts/parts-run";
+import { loadActivePrograms, endProgram } from "@/lib/workouts/program-run";
+import { savePlan } from "@/lib/workouts/plan-share-run";
 
 /** About how long a day of each program takes. */
 const PROGRAM_MINUTES: Record<string, number> = {
@@ -33,8 +36,19 @@ export function buildPrograms(): BuildProgram[] {
   }));
 }
 
-/** What Build my plan starts from (v0.846): hockey on the calendar. */
-export async function buildSetup(userId: string): Promise<{ sports: number[]; sportLine: string | null }> {
+/** The plan as it is (v0.851), for rebuilding from it. */
+export type BuildCurrent = {
+  program: { key: string; name: string; days: number[] } | null;
+  /** Days with anything planned besides rest and warm-ups. */
+  days: number[];
+  /** Days per part now (core, arms, iso, cardio, conditioning, stretch, splits). */
+  counts: Partial<Record<PartKind, number>>;
+  goalie: boolean;
+};
+
+/** What Build my plan starts from (v0.846): hockey on the calendar, and
+ *  (v0.851) the plan as it is now. */
+export async function buildSetup(userId: string): Promise<{ sports: number[]; sportLine: string | null; current: BuildCurrent | null }> {
   const today = todayISO();
   const found = await sportDaysBetween(userId, today, addDays(today, 27), { playingOnly: true });
   const sports = new Array(7).fill(0) as number[];
@@ -46,7 +60,27 @@ export async function buildSetup(userId: string): Promise<{ sports: number[]; sp
   }
   const days = sports.map((n, d) => (n > 0 ? d : -1)).filter((d) => d >= 0);
   const name = [...new Set(label.values())][0] ?? "Sport";
-  return { sports, sportLine: days.length ? `${name} on ${dayList(days)}` : null };
+  return { sports, sportLine: days.length ? `${name} on ${dayList(days)}` : null, current: await currentPlan(userId) };
+}
+
+async function currentPlan(userId: string): Promise<BuildCurrent | null> {
+  const rows = (await prisma.plannedWorkout.findMany({ where: { userId }, select: { dayOfWeek: true, isRest: true, category: true } })) as {
+    dayOfWeek: number;
+    isRest: boolean;
+    category: string | null;
+  }[];
+  const days = [...new Set(rows.filter((r) => !r.isRest && r.category !== "WARMUP").map((r) => r.dayOfWeek))].sort((a, b) => a - b);
+  if (!days.length) return null;
+  const [actives, parts] = await Promise.all([loadActivePrograms(userId), planParts(userId)]);
+  const first = actives[0] ?? null;
+  const counts: Partial<Record<PartKind, number>> = {};
+  for (const p of parts.parts) if (isPartKind(p.key)) counts[p.key] = p.days.length;
+  return {
+    program: first ? { key: first.program.key, name: first.program.name, days: first.days } : null,
+    days,
+    counts,
+    goalie: (counts.splits ?? 0) > 0,
+  };
 }
 
 export async function proposeBuild(raw: unknown): Promise<BuildPlan> {
@@ -59,8 +93,23 @@ export async function proposeBuild(raw: unknown): Promise<BuildPlan> {
  * or on its own when there's no lifting. Only adds: a part's own entries
  * are the only ones it touches.
  */
-export async function startBuiltPlan(userId: string, raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function startBuiltPlan(
+  userId: string,
+  raw: unknown,
+  /** Rebuilding a plan that's running (v0.851): the plan as it was is saved,
+   *  then everything but the program's own days and the warm-ups goes before
+   *  the new parts go in. With no program picked, a running one ends. A new
+   *  program is started first (its setup saves the plan it replaces). */
+  opts: { rebuild?: boolean } = {},
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const plan = await proposeBuild(raw);
+  if (opts.rebuild) {
+    await savePlan(userId, "Before Build my plan", { auto: true }).catch(() => null);
+    if (!plan.program) for (const a of await loadActivePrograms(userId)) await endProgram(userId, false, a.id);
+    await prisma.plannedWorkout.deleteMany({
+      where: { userId, programId: null, OR: [{ category: null }, { category: { not: "WARMUP" as never } }] },
+    });
+  }
   const rows = (await prisma.plannedWorkout.findMany({ where: { userId }, select: { dayOfWeek: true, isRest: true } })) as {
     dayOfWeek: number;
     isRest: boolean;

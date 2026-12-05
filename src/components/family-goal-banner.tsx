@@ -40,13 +40,14 @@ export async function FamilyGoalTile() {
       const t = data.tie!;
       title = parent ? "Tie: pick the winner" : "It\u2019s a tie";
       sub = `${t.seasonLabel} \u00b7 ${t.candidates.map((c) => c.title).join(" or ")}`;
-      badge = parent ? "Pick" : null;
+      // Picking, planning and "We did it" are in the parents' Action items (v0.851).
+      badge = null;
       break;
     }
     case "earned":
       title = goal!.title;
       sub = `Earned \u00b7 ${goal!.seasonLabel}`;
-      badge = parent ? "Plan it" : null;
+      badge = null;
       pct = 100;
       break;
     case "planned":

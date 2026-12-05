@@ -137,6 +137,8 @@ export type ApiDashboard = {
   shoppingTrips?: { storeId: string; storeName: string; got: number; total: number }[];
   rollover?: { fromTermName: string | null } | null;
   actionCount?: number;
+  /** The family reward waiting on a parent (v0.851): open the goal page. */
+  familyReward?: { state: string; title: string; sub: string } | null;
   /** Tasks due after today (v0.839), for the Tasks tile: a repeating task
    *  once, at its next date. `upcomingTaskCount` counts them all. */
   upcomingTasks?: UpcomingTask[];
@@ -504,6 +506,7 @@ export async function loadApiDashboard(
     shoppingTrips: actions.trips.map((t) => ({ storeId: t.storeId, storeName: t.storeName, got: t.got, total: t.total })),
     rollover: actions.rollover,
     actionCount: actions.total,
+    familyReward: actions.reward,
   };
 }
 

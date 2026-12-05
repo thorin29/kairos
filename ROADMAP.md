@@ -120,9 +120,9 @@ Kept here so they don't come back as open items.
 
 ## Versions
 
-- Web 0.850.1 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
+- Web 0.851.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
   192_task_reminders, all registered in `MIGRATIONS`.
-- App 0.618.0 (versionCode 721, CLIENT_BUILD 721).
+- App 0.619.0 (versionCode 722, CLIENT_BUILD 722).
 - ice-time 0.1.3.
 - Game-time collector 5.0.0.
 

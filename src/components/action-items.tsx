@@ -21,6 +21,7 @@ export type ActionItemsData = {
   money: { count: number; bibleRewards: number } | null;
   rollover: { fromTermName: string | null } | null;
   trips: Trip[];
+  reward?: { state: string; title: string; sub: string } | null;
   total: number;
 };
 
@@ -45,7 +46,7 @@ export function ActionItemsTile({ items, today }: { items: ActionItemsData; toda
   ]
     .sort((a, b) => askDate(a).localeCompare(askDate(b)))
     .filter((a) => !answered.has(askKey(a)));
-  const total = asks.length + (items.money ? 1 : 0) + (items.rollover ? 1 : 0) + items.trips.length;
+  const total = asks.length + (items.money ? 1 : 0) + (items.rollover ? 1 : 0) + items.trips.length + (items.reward ? 1 : 0);
   if (total === 0 && !current) return null;
 
   const line = "flex w-full items-center justify-between gap-2 rounded-md py-0.5 text-left text-sm hover:text-accent";
@@ -70,6 +71,15 @@ export function ActionItemsTile({ items, today }: { items: ActionItemsData; toda
       </button>,
     ),
   );
+  // The family reward (v0.851): pick, plan or "We did it", on the goal page.
+  if (items.reward) {
+    rows.push(
+      <Link key="reward" href="/coop" className={line}>
+        <span className="truncate">{items.reward.title}</span>
+        <span className="shrink-0 text-xs text-muted">{items.reward.sub}</span>
+      </Link>,
+    );
+  }
   if (items.money) {
     const m = items.money;
     const parts = [

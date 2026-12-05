@@ -16,6 +16,8 @@ import { pendingBibleRewards } from "@/lib/bible-rewards";
  *   money    transactions to approve, Bible rewards to grant (admins)
  *   rollover a new school term to set up (admins)
  *   trip     a shopping run in progress (the shopper): back into the cart
+ *   reward   the family reward (parents, v0.851): pick a tie, plan it, or
+ *            say "We did it" — on the goal page; Home shows only its status
  */
 export type ClassItem = { classId: string; userId: string; className: string; dateISO: string };
 export type ActionItems = {
@@ -24,14 +26,31 @@ export type ActionItems = {
   money: { count: number; bibleRewards: number } | null;
   rollover: { fromTermName: string | null } | null;
   trips: DashboardTrip[];
+  /** The family reward waiting on a parent: "tie" | "earned" | "planned". */
+  reward: { state: "tie" | "earned" | "planned"; title: string; sub: string } | null;
   total: number;
 };
 
-const EMPTY: ActionItems = { classes: [], sports: [], money: null, rollover: null, trips: [], total: 0 };
+const EMPTY: ActionItems = { classes: [], sports: [], money: null, rollover: null, trips: [], reward: null, total: 0 };
+
+/** The family reward a parent has to act on (v0.851), or null. */
+async function rewardItem(): Promise<ActionItems["reward"]> {
+  const { loadCoop } = await import("@/lib/queries/coop");
+  const { coopCard } = await import("@/lib/coop-card");
+  const data = await loadCoop();
+  const card = coopCard(data);
+  if (!card) return null;
+  if (card.state === "tie" && data.tie)
+    return { state: "tie", title: "Family reward: pick the winner", sub: data.tie.candidates.map((c) => c.title).join(" or ") };
+  if (card.state === "earned" && card.goal) return { state: "earned", title: `Plan ${card.goal.title}`, sub: "Earned" };
+  if (card.state === "planned" && card.goal)
+    return { state: "planned", title: `${card.goal.title}: did you do it?`, sub: card.goal.plannedLabel ?? "Planned" };
+  return null;
+}
 
 /** Everyone's, keyed by person id (the shared home). */
 export async function loadActionItems(today: string): Promise<Map<string, ActionItems>> {
-  const [sports, classes, trips, rollover, moneyCount, bible, admins] = await Promise.all([
+  const [sports, classes, trips, rollover, moneyCount, bible, admins, parents, reward] = await Promise.all([
     pendingSportPrompts(today),
     pendingClassPrompts(today),
     loadDashboardTrips(),
@@ -39,11 +58,13 @@ export async function loadActionItems(today: string): Promise<Map<string, Action
     pendingMoneyCount(),
     pendingBibleRewards(today),
     prisma.user.findMany({ where: { role: "ADMIN", isActive: true }, select: { id: true } }),
+    prisma.user.findMany({ where: { isActive: true, OR: [{ role: "ADMIN" }, { kind: "PARENT" as never }] }, select: { id: true } }),
+    rewardItem(),
   ]);
   const out = new Map<string, ActionItems>();
   const of = (id: string) => {
     let a = out.get(id);
-    if (!a) out.set(id, (a = { ...EMPTY, classes: [], sports: [], trips: [] }));
+    if (!a) out.set(id, (a = { ...EMPTY, classes: [], sports: [], trips: [], reward: null }));
     return a;
   };
   for (const c of classes) of(c.userId).classes.push({ classId: c.classId, userId: c.userId, className: c.className, dateISO: c.dateISO });
@@ -54,10 +75,12 @@ export async function loadActionItems(today: string): Promise<Map<string, Action
     if (moneyCount > 0 || bible.count > 0) of(id).money = { count: moneyCount, bibleRewards: bible.count };
     if (rollover.needed) of(id).rollover = { fromTermName: rollover.fromTerm?.name ?? null };
   }
+  // Parents (admins and parent accounts): whoever acts clears it for all.
+  if (reward) for (const { id } of parents) of(id).reward = reward;
   for (const a of out.values()) {
     a.classes.sort((x, y) => x.dateISO.localeCompare(y.dateISO));
     a.sports.sort((x, y) => x.dateISO.localeCompare(y.dateISO));
-    a.total = a.classes.length + a.sports.length + (a.money ? 1 : 0) + (a.rollover ? 1 : 0) + a.trips.length;
+    a.total = a.classes.length + a.sports.length + (a.money ? 1 : 0) + (a.rollover ? 1 : 0) + a.trips.length + (a.reward ? 1 : 0);
   }
   return out;
 }

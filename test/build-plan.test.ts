@@ -46,3 +46,13 @@ describe("buildPlan", () => {
     expect(i.minutes).toBe(45);
   });
 });
+
+describe("rebuilding (v0.851)", () => {
+  it("keeps the running program's own days", () => {
+    const plan = buildPlan(
+      { goals: ["strength"], goalie: false, days: [1, 2, 4, 5, 6], minutes: 45, sports: [0, 0, 0, 0, 0, 0, 0], program: "wendler-531", programDays: [1, 2, 4, 6] },
+      programs,
+    );
+    expect(plan.program?.days).toEqual([1, 2, 4, 6]);
+  });
+});
