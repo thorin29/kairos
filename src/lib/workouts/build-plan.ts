@@ -18,6 +18,7 @@
 import { proposeSplitsWeek, type SplitsRole } from "@/lib/workouts/splits-plan";
 import { proposeStretchWeek } from "@/lib/workouts/stretch-plan";
 import { PART_LABEL, PART_MINUTES, proposePart, type PartDayInfo, type PartKind } from "@/lib/workouts/parts-plan";
+import { CARDIO_PLAN_LABEL, type CardioPlanKey } from "@/lib/workouts/cardio-plans";
 
 export type Goal = "strength" | "muscle" | "endurance" | "flexibility" | "hockey" | "healthy";
 export const GOALS: readonly Goal[] = ["strength", "muscle", "endurance", "flexibility", "hockey", "healthy"];
@@ -56,7 +57,8 @@ export type BuildInput = {
   program?: string | null;
 };
 
-export type BuildPart = { kind: PartKind; label: string; count: number; why: string; roles: string[] };
+/** `plan` (v0.847): the cardio program a Cardio part follows. */
+export type BuildPart = { kind: PartKind; label: string; count: number; why: string; roles: string[]; plan?: CardioPlanKey };
 export type BuildDay = { dow: number; rest: boolean; items: { kind: string; label: string; minutes: number }[]; why: string; minutes: number };
 export type BuildPlan = {
   program: { key: string; name: string; days: number[]; why: string } | null;
@@ -129,7 +131,7 @@ function suggestCounts(input: BuildInput, liftDays: number): { kind: PartKind; c
     add("core", input.days.length >= 5 ? 2 : 1, has(input, "hockey") ? "Hockey: trunk for skating and shots" : "A strong trunk for the big lifts");
   else if (has(input, "healthy")) add("core", 1, "Stay healthy: a strong back and trunk");
   if (has(input, "muscle")) add("arms", 1, "Build muscle: arms get their own day");
-  if (has(input, "endurance")) add("cardio", 3, "Endurance: three cardio days toward 150 minutes a week");
+  if (has(input, "endurance")) add("cardio", 3, "Endurance: Aerobic base, 8 weeks of easy days and 4 × 4 intervals");
   else if (has(input, "healthy") && !hockey) add("cardio", 2, "Stay healthy: cardio twice a week");
   if (has(input, "endurance") && !hockey) add("conditioning", 1, "Endurance: one harder day");
   if (input.goalie && (has(input, "flexibility") || has(input, "hockey"))) add("splits", 6, "You play goal: middle and front splits most days");
@@ -209,7 +211,16 @@ export function buildPlan(input: BuildInput, programs: readonly BuildProgram[]):
       roles.forEach((r, dow) => r === "on" && put(dow, kind, PART_LABEL[kind], PART_MINUTES[kind]));
     }
     const placed = roles.filter((r) => r !== "off").length;
-    parts.push({ kind, label: PART_LABEL[kind], count: kind === "splits" ? placed : placed, why: c.why, roles });
+    // Endurance follows Aerobic base (v0.847); other cardio is any cardio.
+    const plan: CardioPlanKey | undefined = kind === "cardio" && has(input, "endurance") ? "base" : undefined;
+    parts.push({
+      kind,
+      label: plan ? `${PART_LABEL[kind]} · ${CARDIO_PLAN_LABEL[plan]}` : PART_LABEL[kind],
+      count: placed,
+      why: c.why,
+      roles,
+      ...(plan ? { plan } : {}),
+    });
   }
 
   const inParts = new Set(parts.map((p) => p.kind));

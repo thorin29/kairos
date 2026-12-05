@@ -2152,23 +2152,27 @@ export async function loadPlanParts(userId: string) {
   return planParts(userId);
 }
 
-/** A part's "where it fits" step (v0.845): its days, or Kairos's proposal. */
-export async function loadPartSetup(userId: string, kind: string) {
+/** A part's "where it fits" step (v0.845): its days, or Kairos's proposal.
+ *  Cardio (v0.847) can ask for a program's proposal ("c25k", "base", or
+ *  "" for any cardio). */
+export async function loadPartSetup(userId: string, kind: string, cardioPlan?: string) {
   await requireCanActFor(userId);
   const { isPartKind } = await import("@/lib/workouts/parts-plan");
   if (!isPartKind(kind)) return null;
+  const { isCardioPlan } = await import("@/lib/workouts/cardio-plans");
   const { partSetup } = await import("@/lib/workouts/parts-run");
-  return partSetup(userId, kind);
+  return partSetup(userId, kind, cardioPlan === undefined ? {} : { cardioPlan: isCardioPlan(cardioPlan) ? cardioPlan : null });
 }
 
 /** Put a part in the plan on its days (v0.845); all off takes it out. */
-export async function savePart(userId: string, kind: string, roles: string[]) {
+export async function savePart(userId: string, kind: string, roles: string[], cardioPlan?: string) {
   await requireInteractive();
   await requireCanActFor(userId);
   const { isPartKind } = await import("@/lib/workouts/parts-plan");
   if (!isPartKind(kind)) return { ok: false as const, error: "Unknown part." };
+  const { isCardioPlan } = await import("@/lib/workouts/cardio-plans");
   const { applyPart } = await import("@/lib/workouts/parts-run");
-  const r = await applyPart(userId, kind, roles);
+  const r = await applyPart(userId, kind, roles, cardioPlan === undefined ? {} : { cardioPlan: isCardioPlan(cardioPlan) ? cardioPlan : null });
   if (r.ok) refresh();
   return r;
 }

@@ -1,5 +1,25 @@
 # Decisions
 
+## 2026-12 — Cardio programs (v0.847, app 0.615)
+
+- Step 4 of claude/build-my-plan.md: something real for an Endurance goal.
+  Two programs on the Cardio part (not new rows or a schema change):
+  Couch to 5K exactly as the NHS publishes it (27 runs over 9 weeks), and
+  Aerobic base (8 weeks × 3 days, any cardio; 4 × 4 at 90–95% HRmax with
+  3 min easy from week 3, per Helgerud 2007's 3 days × 8 weeks; the rest
+  easy, polarized-style per Seiler and the 2024 Silva Oliveira
+  meta-analysis). The easy days' +5 min every two weeks is ours, said so.
+- A session moves on per cardio day logged since the program started (any
+  CARDIO / ROWING / RUNNING / RUCKING session), not by date, so a missed day
+  repeats it (the NHS plan says repeat when needed). Stored as a setting
+  (`workouts.cardioPlan.<userId>`: key, startedOn).
+- `syncCardioPlan` renames the Cardio part's entries for the sessions due
+  this week (next plan day gets the next session; a day logged today keeps
+  its own), called from loadTodayPlannedWorkouts, planParts and the Cardio
+  setup. Any cardio still completes the day. Turning Cardio off, or "Any
+  cardio", stops the program and names the entries "Cardio" again.
+- Build my plan's Endurance goal suggests Cardio with Aerobic base.
+
 ## 2026-12 — Build my plan (v0.846, app 0.614)
 
 - Step 3 of claude/build-my-plan.md. Goals (up to 3), days, time per day,

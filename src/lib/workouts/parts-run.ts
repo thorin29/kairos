@@ -6,6 +6,8 @@ import { setCoreDay, syncCoreDays } from "@/lib/workouts/core-run";
 import { generateWorkoutTasks } from "@/lib/workouts/generate";
 import { loadActivePrograms } from "@/lib/workouts/program-run";
 import { enduranceCardioRow } from "@/lib/workouts/other-days";
+import { CARDIO_PLAN_DAYS, CARDIO_PLAN_LABEL, type CardioPlanKey } from "@/lib/workouts/cardio-plans";
+import { cardioPlanOf, cardioPlanStatus, setCardioPlan, syncCardioPlan } from "@/lib/workouts/cardio-plan-run";
 import { upcomingSportsByDow, splitsSetup, applySplits } from "@/lib/workouts/splits-run";
 import { stretchSetup, applyStretch } from "@/lib/workouts/stretch-run";
 import {
@@ -35,8 +37,14 @@ export type PlanPart = {
 
 export type PlanParts = { parts: PlanPart[]; addable: { key: PartKind; label: string; line: string }[] };
 
-/** The "where it fits" step, for any part (same shape as Goalie splits'). */
-export type PartSetup = { days: { dow: number; role: string; why: string; holds: string }[]; active: boolean; lookedAt: string };
+/** The "where it fits" step, for any part (same shape as Goalie splits').
+ *  Cardio (v0.847) also says which program it follows, if any. */
+export type PartSetup = {
+  days: { dow: number; role: string; why: string; holds: string }[];
+  active: boolean;
+  lookedAt: string;
+  cardioPlan?: CardioPlanKey | null;
+};
 
 type Row = {
   id: string;
@@ -73,7 +81,9 @@ const days = (rows: Row[]) => [...new Set(rows.map((r) => r.dayOfWeek))];
 
 /** Your plan's parts, in the order a person reads them, and what can be added. */
 export async function planParts(userId: string): Promise<PlanParts> {
+  await syncCardioPlan(userId);
   const rows = await planRows(userId);
+  const cardio = await cardioPlanStatus(userId);
   const parts: PlanPart[] = [];
   const used = new Set<string>();
   for (const p of await loadActivePrograms(userId)) {
@@ -92,7 +102,7 @@ export async function planParts(userId: string): Promise<PlanParts> {
   for (const kind of ["core", "arms", "iso"] as const) add(kind, PART_LABEL[kind], partRows(rows, kind), true);
   add("endurance", "Endurance circuits", rows.filter((r) => rotationOf(r) === "endurance" || enduranceCardioRow(r)), false);
   add("carry", "Carries", rows.filter((r) => rotationOf(r) === "carry"), false);
-  add("cardio", PART_LABEL.cardio, partRows(rows, "cardio"), true);
+  add("cardio", PART_LABEL.cardio, partRows(rows, "cardio"), true, cardio ? ` · ${CARDIO_PLAN_LABEL[cardio.plan.key]}, ${cardio.line}` : "");
   add("conditioning", PART_LABEL.conditioning, partRows(rows, "conditioning"), true);
   add("splits", PART_LABEL.splits, partRows(rows, "splits"), true);
   add("stretch", PART_LABEL.stretch, partRows(rows, "stretch"), true);
@@ -120,11 +130,14 @@ function holdsOf(rows: Row[], dow: number, kind: PartKind): string {
 }
 
 /** A part's "where it fits": its days now, or Kairos's proposal. */
-export async function partSetup(userId: string, kind: PartKind): Promise<PartSetup> {
+export async function partSetup(userId: string, kind: PartKind, opts: { cardioPlan?: CardioPlanKey | null } = {}): Promise<PartSetup> {
   if (kind === "splits") return splitsSetup(userId);
   if (kind === "stretch") return stretchSetup(userId);
   const rows = await planRows(userId);
   const mine = partRows(rows, kind);
+  const running = kind === "cardio" ? await cardioPlanOf(userId) : null;
+  // A cardio program asked about (v0.847) proposes its own number of days.
+  const asked = opts.cardioPlan !== undefined ? opts.cardioPlan : (running?.key ?? null);
   let plan: PartDayPlan[];
   if (mine.length) {
     plan = [0, 1, 2, 3, 4, 5, 6].map((dow) => ({ dow, role: mine.some((r) => r.dayOfWeek === dow) ? "on" : "off", why: "" }));
@@ -139,15 +152,17 @@ export async function partSetup(userId: string, kind: PartKind): Promise<PartSet
           rest: own.some((r) => r.isRest),
           groups: own.filter((r) => r.category === "WEIGHTS" && r.muscleGroup).map((r) => r.muscleGroup as string),
           sports: sports[dow],
-          busy: own.some((r) => !r.isRest && r.category !== "WARMUP"),
+          busy: own.some((r) => !r.isRest && r.category !== "WARMUP" && !(kind === "cardio" && isCardio(r))),
         };
       }),
+      kind === "cardio" && asked ? { want: CARDIO_PLAN_DAYS[asked] } : {},
     );
   }
   return {
     days: plan.map((d) => ({ ...d, holds: holdsOf(rows, d.dow, kind) })),
     active: mine.length > 0,
     lookedAt: "Your weekly plan, rest days and hockey on your calendar for the next 4 weeks.",
+    ...(kind === "cardio" ? { cardioPlan: running?.key ?? null } : {}),
   };
 }
 
@@ -156,7 +171,13 @@ export async function partSetup(userId: string, kind: PartKind): Promise<PartSet
  * the part's entries, a day turned on gets one (a rotation keeps the
  * workouts it already rotates through). All off takes it out.
  */
-export async function applyPart(userId: string, kind: PartKind, raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function applyPart(
+  userId: string,
+  kind: PartKind,
+  raw: unknown,
+  /** Cardio (v0.847): the program to follow, null for any cardio; left out keeps it. */
+  opts: { cardioPlan?: CardioPlanKey | null } = {},
+): Promise<{ ok: true } | { ok: false; error: string }> {
   if (kind === "splits") return applySplits(userId, raw);
   if (kind === "stretch") return applyStretch(userId, raw);
   const roles = cleanOnOff(raw);
@@ -178,6 +199,11 @@ export async function applyPart(userId: string, kind: PartKind, raw: unknown): P
       const r = await setCoreDay(userId, { day: dow, rotation, test: template ? template.test : kind !== "arms", kind });
       if (!r.ok) return r;
     }
+  }
+  if (kind === "cardio") {
+    if (!roles.includes("on")) await setCardioPlan(userId, null);
+    else if (opts.cardioPlan !== undefined) await setCardioPlan(userId, opts.cardioPlan);
+    await syncCardioPlan(userId);
   }
   await syncCoreDays(userId);
   await generateWorkoutTasks();

@@ -5,6 +5,7 @@ import { Popup } from "@/components/popup";
 import { DAY_NAMES } from "@/lib/days";
 import { loadPartSetup, loadPlanParts, loadSplitsSetup, savePart } from "@/lib/actions/workouts";
 import { PART_LABEL, PART_MINUTES, isPartKind, type PartKind } from "@/lib/workouts/parts-plan";
+import { CARDIO_PLANS, CARDIO_PLAN_ABOUT, CARDIO_PLAN_LABEL } from "@/lib/workouts/cardio-plans";
 import { PRIMARY_BTN, SECTION_CARD, SECTION_LABEL } from "./buttons";
 import { SplitsSetupPopup, type SplitsSetupData } from "./splits-setup";
 
@@ -153,15 +154,27 @@ function OnOffPopup({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [step, setStep] = useState<"about" | "fit">(setup.active ? "fit" : "about");
+  // Cardio (v0.847) can follow a program; Change on cardio opens on the choice.
+  const [step, setStep] = useState<"about" | "fit">(setup.active && kind !== "cardio" ? "fit" : "about");
+  const [setupNow, setSetupNow] = useState(setup);
   const [roles, setRoles] = useState<string[]>(setup.days.map((d) => d.role));
+  const [cardioPlan, setCardioPlan] = useState<string>(setup.cardioPlan ?? "any");
   const [saving, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const minutes = PART_MINUTES[kind];
+  const pickPlan = (p: string) => {
+    setCardioPlan(p);
+    if (setup.active) return;
+    void loadPartSetup(userId, "cardio", p).then((s) => {
+      if (!s) return;
+      setSetupNow(s);
+      setRoles(s.days.map((d) => d.role));
+    });
+  };
   const save = (next: string[]) =>
     start(async () => {
       setError(null);
-      const r = await savePart(userId, kind, next);
+      const r = await savePart(userId, kind, next, kind === "cardio" ? cardioPlan : undefined);
       if (r.ok) onSaved();
       else setError(r.error);
     });
@@ -186,6 +199,30 @@ function OnOffPopup({
             ))}
             <li>Nothing else in your plan changes.</li>
           </ul>
+          {kind === "cardio" && (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold">Follow a program?</p>
+              {(["any", ...CARDIO_PLANS] as const).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => pickPlan(p)}
+                  className="block w-full rounded-xl border-2 px-3 py-2 text-left"
+                  style={cardioPlan === p ? { borderColor: ACCENT, backgroundColor: `${ACCENT}12` } : { borderColor: "#dce3ea" }}
+                >
+                  <span className="block text-[15px] font-semibold" style={cardioPlan === p ? { color: ACCENT } : undefined}>
+                    {p === "any" ? "Any cardio" : CARDIO_PLAN_LABEL[p]}
+                  </span>
+                  <span className="block text-xs text-muted">
+                    {p === "any" ? "A row, run, ruck, bike or walk counts. No set sessions." : CARDIO_PLAN_ABOUT[p]}
+                  </span>
+                </button>
+              ))}
+              {cardioPlan !== "any" && (
+                <p className="text-xs text-muted">Each cardio day you log moves you to the next session; a missed day repeats it. The day&apos;s card names the session.</p>
+              )}
+            </div>
+          )}
         </div>
       </Popup>
     );
@@ -195,7 +232,7 @@ function OnOffPopup({
     <Popup
       title="Where it fits"
       onClose={onClose}
-      onBack={setup.active ? undefined : () => setStep("about")}
+      onBack={setup.active && kind !== "cardio" ? undefined : () => setStep("about")}
       footer={
         <div className="flex flex-wrap items-center gap-2">
           {error && <p className="w-full text-sm font-medium text-red-700">{error}</p>}
@@ -216,9 +253,9 @@ function OnOffPopup({
       }
     >
       <div className="space-y-3">
-        {!setup.active && <p className="text-sm text-muted">Kairos looked at {setup.lookedAt.charAt(0).toLowerCase() + setup.lookedAt.slice(1)}</p>}
+        {!setup.active && <p className="text-sm text-muted">Kairos looked at {setupNow.lookedAt.charAt(0).toLowerCase() + setupNow.lookedAt.slice(1)}</p>}
         <div className="divide-y divide-hairline rounded-xl border border-hairline">
-          {setup.days.map((d, i) => (
+          {setupNow.days.map((d, i) => (
             <div key={d.dow} className="space-y-1.5 px-3 py-2.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-[15px] font-semibold">{DAY_NAMES[d.dow]}</span>

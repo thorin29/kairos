@@ -635,6 +635,9 @@ export async function loadTodayPlannedWorkouts(
   opts: { full?: boolean; withExtras?: boolean } = {},
 ): Promise<NonNullable<TodayPlanned>[]> {
   await syncCoreDays(userId);
+  // A cardio program's entries named for the sessions due (v0.847).
+  const { syncCardioPlan } = await import("@/lib/workouts/cardio-plan-run");
+  await syncCardioPlan(userId);
   const system = await loadWorkoutUnitSystem();
 
   const planRows = await prisma.plannedWorkout.findMany({

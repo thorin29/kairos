@@ -71,7 +71,12 @@ export async function startBuiltPlan(userId: string, raw: unknown): Promise<{ ok
   }
   // Splits first: General stretching follows its days.
   for (const p of [...plan.parts].sort((a, b) => (a.kind === "splits" ? -1 : b.kind === "splits" ? 1 : 0))) {
-    const r = p.kind === "splits" ? await applySplits(userId, p.roles) : p.kind === "stretch" ? await applyStretch(userId, p.roles) : await applyPart(userId, p.kind, p.roles);
+    const r =
+      p.kind === "splits"
+        ? await applySplits(userId, p.roles)
+        : p.kind === "stretch"
+          ? await applyStretch(userId, p.roles)
+          : await applyPart(userId, p.kind, p.roles, p.kind === "cardio" ? { cardioPlan: p.plan ?? null } : {});
     if (!r.ok) return r;
   }
   await generateWorkoutTasks();

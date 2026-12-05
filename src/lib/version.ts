@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.846.0";
+export const APP_VERSION = "0.847.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,14 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.847.0",
+    summary: [
+      "Cardio programs: the Cardio part can follow Couch to 5K (the NHS plan: 9 weeks, 3 runs a week, up to a 30-minute run) or Aerobic base (8 weeks, 3 days of any cardio: easy days you can talk through and, from week 3, 4 × 4 minutes hard with 3 minutes easy). Pick it from Your plan → Parts → Cardio.",
+      "Each cardio day you log moves you to the next session and a missed day repeats it. The day's card names the session (\"C25K W3 · …\"), and Your plan shows the week you're on.",
+      "Build my plan: the Endurance goal now suggests Cardio with Aerobic base, 3 days a week.",
+    ],
+  },
   {
     version: "0.846.0",
     summary: [

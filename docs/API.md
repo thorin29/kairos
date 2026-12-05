@@ -344,6 +344,13 @@ ms, household zone, from the last 36 h on so a phone can catch up); `minute`
 stays for old apps. Events carry `allDay` (an all-day `startMs` is midnight
 UTC of its date).
 
+Cardio programs (v0.847): `GET /workouts/parts/cardio?plan=c25k|base|any`
+proposes days for that program (3 a week); the setup also returns
+`cardioPlan` (the program it follows, null for any cardio). `POST
+/workouts/parts/cardio` takes `plan` too; left out keeps it. The Cardio
+entries' names carry the session due ("C25K W3 · …", "Base W4 · 4 × 4 min
+hard, 3 min easy"), and `/workouts/parts` adds the week to Cardio's line.
+
 `GET /workouts/build` (v0.846) → { sports: [7 counts], sportLine }: hockey
 on the calendar for Build my plan. `POST /workouts/build/propose` { goals,
 goalie, days, minutes, sports, counts?, program? } → { program: { key, name,
