@@ -228,8 +228,10 @@ export async function loadApiDashboard(
 
   const [tasks, workoutNames, workoutExtras, daySchedule] = await Promise.all([
     loadPersonDay(userId, dayISO),
-    loadWorkoutPlanNames(userId),
-    loadWorkoutDayExtras(userId),
+    // That day's names as hockey changed Goalie splits (v0.849); other days
+    // read the same weekly names as before.
+    loadWorkoutPlanNames(userId, dayISO),
+    loadWorkoutDayExtras(userId, dayISO),
     loadDaySchedule(dayISO),
   ]);
   // The line under the home card's workout (v0.628): what else the day holds

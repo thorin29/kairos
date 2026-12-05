@@ -154,7 +154,7 @@ export async function splitsMoveOn(userId: string, dayISO: string): Promise<Spli
   const out = splitsWithHockey(week).find((d) => d.dow === dayOfWeek(dayISO));
   const row = rowOn(dayOfWeek(dayISO));
   if (!out || !row) return null;
-  if (out.hockey) return { rowId: row.id, workoutId: "lib:splits-short", name: "Splits · Practice · hockey today" };
+  if (out.hockey) return { rowId: row.id, workoutId: "lib:splits-short", name: "Splits · Split holds · hockey today" };
   if (out.from != null) {
     const from = rowOn(out.from);
     const day = from ? cleanCoreDay(from.core, dayISO) : null;

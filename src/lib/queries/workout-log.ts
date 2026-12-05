@@ -2651,7 +2651,7 @@ async function loggedOtherFor(
 /** A program day's title, as on the home card: the program and the day's main
  *  lift ("5/3/1 · Bench press"), or just the program on a day without one. */
 export async function programDayTitle(userId: string, dateISO: string, programName: string): Promise<string> {
-  const t = (await loadWorkoutPlanNames(userId)).get(await planDow(userId, dateISO));
+  const t = (await loadWorkoutPlanNames(userId, dateISO)).get(await planDow(userId, dateISO));
   return t && t.startsWith(programName) ? t : programName;
 }
 
@@ -2785,7 +2785,7 @@ export async function loadDayLogState(
     program,
     programTitle: !program
       ? active
-        ? ((await loadWorkoutPlanNames(userId)).get(await planDow(userId, dateISO)) ?? null)
+        ? ((await loadWorkoutPlanNames(userId, dateISO)).get(await planDow(userId, dateISO)) ?? null)
         : null
       : planIds.length === 0 && logged.lifted && logged.title
         ? `${program.name} \u00b7 ${logged.title}`

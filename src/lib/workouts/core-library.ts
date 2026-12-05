@@ -291,12 +291,12 @@ export const SPLITS_LIBRARY: readonly CoreWorkout[] = ([
     ["Side-lying hip adduction", "REPS", 4, 10, 15],
     ["Seated knee drops", "REPS", 2, 8, 12],
   ]),
-  lib("splits-short", "Practice", 10, "Blocks or books", [
+  lib("splits-short", "Split holds", 10, "Blocks or books", [
     ["Middle split hold", "TIME", 2, 45, 90],
     ["Front split hold", "TIME", 4, 45, 90],
     ["Frog stretch", "TIME", 1, 60, 90],
   ]),
-  lib("splits-middle", "Middle split practice", 8, "Blocks or books", [
+  lib("splits-middle", "Middle split holds", 8, "Blocks or books", [
     ["Middle split hold", "TIME", 2, 60, 90],
     ["Frog stretch", "TIME", 2, 45, 60],
     ["Butterfly stretch", "TIME", 1, 60, 90],

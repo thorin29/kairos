@@ -78,9 +78,9 @@ export function proposeStretchWeek(days: readonly StretchDayInfo[], splits: read
     if (!picks.includes(dow)) return { dow, role: "off" as const, why: "" };
     const why =
       role(dow) === "middle"
-        ? "With middle split practice: hamstrings, calves, shoulders"
+        ? "With middle split holds: hamstrings, calves, shoulders"
         : role(dow) === "short"
-          ? "After splits practice: shoulders, calves and back"
+          ? "After split holds: shoulders, calves and back"
           : d.busy
             ? "After your workout"
             : "Ten minutes on its own";

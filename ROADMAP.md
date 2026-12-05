@@ -74,6 +74,16 @@ live in the database, never in this repository.
 
 Kept here so they don't come back as open items.
 
+- Progression for Mobility routines (Dec 2026): long-term range comes from
+  static / contract-relax stretching and full-range strength work, not longer
+  mobility routines; they stay warm-ups and light-day routines.
+- Time progression for Stretching routines (Dec 2026): past ~4 min per area
+  per session adds little; gains are going deeper in the same hold and
+  consistency. General stretching and Goalie splits already log holds as ranges.
+- Changing HIIT / CrossFit workouts to progress (Dec 2026): progress is
+  beating your own score, already shown (Your last, household Rx best, the
+  timer's Last time, and Progress → Conditioning's attempts, best and new
+  bests). Confirmed in code, nothing to build.
 - Workout progress feeding Strength. Strength counts workouts done (Nov 2026).
 - Memory verses (Nov 2026).
 - Season tier rewards. The tier ladder isn't shown; badges cover it (Nov 2026).
@@ -110,9 +120,9 @@ Kept here so they don't come back as open items.
 
 ## Versions
 
-- Web 0.848.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
+- Web 0.848.1 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
   192_task_reminders, all registered in `MIGRATIONS`.
-- App 0.616.0 (versionCode 718, CLIENT_BUILD 718).
+- App 0.616.1 (versionCode 719, CLIENT_BUILD 719).
 - ice-time 0.1.3.
 - Game-time collector 5.0.0.
 

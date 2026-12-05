@@ -129,7 +129,7 @@ export default async function PersonPage({
 
   const tasks = await loadPersonDay(id, today);
   const upcomingTasks = await loadUpcomingTasks(id, today);
-  const workoutNames = await loadWorkoutPlanNames(id);
+  const workoutNames = await loadWorkoutPlanNames(id, today);
   const activePause = await loadActivePause(today);
   const [progress, monthTarget] = await Promise.all([loadPersonProgress(id), getMonthGoalDays()]);
   const getAhead = await loadGetAhead(id, today);
@@ -158,7 +158,7 @@ export default async function PersonPage({
     progressToday && progressToday.logged && !progressToday.done ? progressToday.remaining : [];
   // Two or more workouts today (v0.745): "1 of 2 workouts"; a skipped one counts.
   const blocksToday = restToday.rest === "planned" ? null : await workoutBlocksFor(id, today);
-  const dayExtras = blocksToday ? ((await loadWorkoutDayExtras(id)).get(planWeekday(swaps, today)) ?? []) : [];
+  const dayExtras = blocksToday ? ((await loadWorkoutDayExtras(id, today)).get(planWeekday(swaps, today)) ?? []) : [];
   const restDayToday = !blocksToday && restToday.rest != null && !(restToday.rest === "skipped" && restToday.extraLogged);
   // "Start a workout program?" for someone with no plan and nothing logged lately.
   const showInvite = await inviteFor(id);

@@ -29,7 +29,7 @@ const PART_RULES = [
   '"cardio": any cardio counts; add "plan": "c25k" (NHS Couch to 5K, 3 days with a rest day between) or "base" (8 weeks, 3 days: easy days and 4 × 4 min intervals) to follow a program.',
   '"conditioning": a HIIT / CrossFit-style day, picked on the day.',
   '"stretch": 10-minute stretching routines after a workout (2–3 days is enough).',
-  '"splits": Goalie splits (middle and front splits); give the days for practice and Kairos places two 30-minute long sessions among them.',
+  '"splits": Goalie splits (middle and front splits); give the days and Kairos places two 30-minute long sessions among them.',
 ];
 
 /** The text to paste into an AI chat. */

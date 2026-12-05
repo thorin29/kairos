@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12 — Split holds, and day names after a hockey move (v0.848.1, app 0.616.1)
+
+- The short Goalie splits session was "Practice", which read like hockey
+  practice. Owner picked "Split holds" (middle-only: "Middle split holds");
+  "Stretching" was ruled out because General stretching already shows as
+  "Stretching · …". Library names changed, so syncCoreDays renames the
+  entries; history is matched by movements, not names.
+- Tasks and the Home Workouts tile read names by weekday; for the day shown
+  they now apply that date's splits move (`loadWorkoutPlanNames(userId,
+  dateISO)` / `loadWorkoutDayExtras`), so they match the day page.
+- Settled with the owner, recorded under ROADMAP "Not doing": no progression
+  for Mobility or Stretching routines, and HIIT / CrossFit progress is its
+  scores, which the app already shows.
+
 ## 2026-12 — Export for AI and import from AI (v0.848, app 0.616)
 
 - Built on the workouts file (v0.618) rather than a new format: an AI

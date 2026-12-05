@@ -16,7 +16,7 @@ export type SplitsRole = "long" | "short" | "middle" | "off";
 export const SPLITS_ROLES: readonly SplitsRole[] = ["long", "short", "middle", "off"];
 export const SPLITS_ROLE_LABEL: Record<SplitsRole, string> = {
   long: "Long",
-  short: "Practice",
+  short: "Split holds",
   middle: "Middle only",
   off: "Off",
 };

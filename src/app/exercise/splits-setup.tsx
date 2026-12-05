@@ -56,10 +56,10 @@ export function SplitsSetupPopup({ userId, setup, onClose, onSaved }: { userId: 
               Copenhagen work, horse stance and active hip rotation.
             </li>
             <li>
-              <b className="text-ink">Practice (8–10 min) on most other days</b>, after that day&apos;s workout: just the split positions.
-              Regular practice is what moves the needle, more than long sessions.
+              <b className="text-ink">Split holds (8–10 min) on most other days</b>, after that day&apos;s workout: just the split positions held.
+              Doing it most days is what moves the needle, more than long sessions.
             </li>
-            <li>Hockey on your calendar moves a long session: that day is practice, and the long one goes to a free day that week.</li>
+            <li>Hockey on your calendar moves a long session: that day is split holds, and the long one goes to a free day that week.</li>
             <li>Holds and reps are ranges. Reach the top on every set, then go a little deeper or heavier, like lifting.</li>
             <li>Go to a strong stretch, not pain. A pinch at the front of the hip means back off; rotation is never forced.</li>
           </ul>
@@ -122,7 +122,7 @@ export function SplitsSetupPopup({ userId, setup, onClose, onSaved }: { userId: 
           ))}
         </div>
         <p className="text-sm">
-          <b>{days} days</b> of practice · {roles.filter((r) => r === "long").length} long · about {splitsWeekMinutes(roles)} min a week
+          <b>{days} days</b> of splits · {roles.filter((r) => r === "long").length} long · about {splitsWeekMinutes(roles)} min a week
         </p>
       </div>
     </Popup>

@@ -204,12 +204,18 @@ export type WorkoutsBoard = {
 };
 
 /** Each weekday's home-card lines (v0.638): the main workout, and the rest. */
-async function loadWorkoutCardLines(userId: string): Promise<Map<number, { title: string | null; extras: string[] }>> {
+async function loadWorkoutCardLines(
+  userId: string,
+  /** v0.849: that date's Goalie splits as hockey changed it ("Splits ·
+   *  Split holds · hockey today", or a long session moved there). */
+  dateISO?: string,
+): Promise<Map<number, { title: string | null; extras: string[] }>> {
   const [planned, program] = (await Promise.all([
     prisma.plannedWorkout.findMany({
       where: { userId, isRest: false },
       orderBy: [{ dayOfWeek: "asc" }, { sortOrder: "asc" }],
       select: {
+        id: true,
         dayOfWeek: true,
         name: true,
         category: true,
@@ -224,6 +230,7 @@ async function loadWorkoutCardLines(userId: string): Promise<Map<number, { title
     prisma.personProgram.findFirst({ where: { userId, status: "ACTIVE" }, select: { programKey: true } }),
   ])) as [
     {
+      id: string;
       dayOfWeek: number;
       name: string;
       category: string | null;
@@ -237,8 +244,10 @@ async function loadWorkoutCardLines(userId: string): Promise<Map<number, { title
   // waves · Back squats"), not every block of the day (v0.619).
   const prog = programByKey(program?.programKey);
   const mainRoles = new Set(prog ? prog.days.flatMap((d) => d.roles.filter((r) => r.main).map((r) => r.key)) : []);
+  const move = dateISO ? await (await import("@/lib/workouts/splits-run")).splitsMoveOn(userId, dateISO) : null;
   const byDay = new Map<number, CardEntry[]>();
   for (const p of planned) {
+    if (move && p.id === move.rowId) p.name = move.name;
     const mains = prog
       ? p.exercises
           .filter((e) => e.programRole && mainRoles.has(e.programRole) && e.poolExercise)
@@ -257,9 +266,9 @@ async function loadWorkoutCardLines(userId: string): Promise<Map<number, { title
 }
 
 /** Each weekday's workout title for the home card and the day page (see `cardLines`). */
-export async function loadWorkoutPlanNames(userId: string): Promise<Map<number, string>> {
+export async function loadWorkoutPlanNames(userId: string, dateISO?: string): Promise<Map<number, string>> {
   const out = new Map<number, string>();
-  for (const [day, l] of await loadWorkoutCardLines(userId)) if (l.title) out.set(day, l.title);
+  for (const [day, l] of await loadWorkoutCardLines(userId, dateISO)) if (l.title) out.set(day, l.title);
   return out;
 }
 
@@ -268,9 +277,9 @@ export async function loadWorkoutPlanNames(userId: string): Promise<Map<number, 
  * the home card's title (v0.628, v0.638): conditioning, cardio, a sport, a
  * second workout. Never the warm-up, never what the title already says.
  */
-export async function loadWorkoutDayExtras(userId: string): Promise<Map<number, string[]>> {
+export async function loadWorkoutDayExtras(userId: string, dateISO?: string): Promise<Map<number, string[]>> {
   const out = new Map<number, string[]>();
-  for (const [day, l] of await loadWorkoutCardLines(userId)) if (l.extras.length) out.set(day, l.extras);
+  for (const [day, l] of await loadWorkoutCardLines(userId, dateISO)) if (l.extras.length) out.set(day, l.extras);
   return out;
 }
 

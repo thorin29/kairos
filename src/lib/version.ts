@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.848.0";
+export const APP_VERSION = "0.848.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.848.1",
+    summary: [
+      "Goalie splits: the short session is now Split holds (was Practice, which read like hockey practice), and the middle-only one Middle split holds.",
+      "When hockey moves a long splits session, the Tasks page and the Home Workouts tile now name that day's session too (\"Splits · Split holds · hockey today\"), like the day page.",
+    ],
+  },
   {
     version: "0.848.0",
     summary: [
