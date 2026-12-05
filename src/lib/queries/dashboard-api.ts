@@ -193,6 +193,10 @@ export type ApiDashboard = {
     color: string;
     ownerName: string;
     location: string | null;
+    /** v0.852: a family reward's event (gold trophy). */
+    reward?: boolean;
+    /** v0.852: covers the whole household (show "Everyone"). */
+    everyone?: boolean;
   }[];
 };
 
@@ -373,6 +377,8 @@ export async function loadApiDashboard(
       notes: e.notes,
       didNotAttend: e.didNotAttend,
       attendees: e.attendees,
+      reward: e.reward ?? false,
+      everyone: e.everyone ?? false,
     }));
 
   // These two genuinely only mean something "now": a chore is up for grabs, or

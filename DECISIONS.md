@@ -1,5 +1,23 @@
 # Decisions
 
+## 2026-12 — Reward trophy, rewards-done count, Everyone (v0.852, app 0.620)
+
+- Owner: a family reward's calendar event gets a gold trophy wherever its
+  title shows (web calendar views, Home schedule, event details; app calendar,
+  agenda and Home). `GridEvent.reward` is set when a CoopProposal's
+  `eventId` points at the event. The app uses the trophy emoji in front of
+  the title so it works in text-only chips.
+- Owner: Summary's Family goal card carries a gold count pill of rewards
+  done (option B of three mocked; not a trophy shelf or a separate card). A
+  reward counts once it's GRANTED (We did it) or EARNED with its planned
+  event over (`countRewardsDone`).
+- Owner: an event for the whole household says "Everyone" on the Home
+  schedule (and calendar agenda) instead of one name per line, so the row
+  stays one line tall. `GridEvent.everyone` = a family event, or one whose
+  people are every active person; `whoLabel` says "Everyone" for the latter.
+  Attendance marks (sport, class) still list each person. The detail popup
+  still lists every name.
+
 ## 2026-12 — Reward actions in Action items; Rebuild with Build my plan (v0.851, app 0.619)
 
 - Owner: picking, planning and confirming the family reward are parent jobs.

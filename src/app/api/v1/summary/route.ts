@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { apiOk } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
 import { loadProgression } from "@/lib/queries/progression";
-import { loadCoop } from "@/lib/queries/coop";
+import { countRewardsDone, loadCoop } from "@/lib/queries/coop";
 import { coopLine } from "@/lib/coop-card";
 import { addDays, addMonths, startOfMonth, startOfWeek, todayISO } from "@/lib/dates";
 import { currentSeasonWindow } from "@/lib/season";
@@ -37,6 +37,8 @@ export async function GET(req: NextRequest) {
     return {
       text: coopLine(coop),
       kids: coop.childrenTotal > 0 ? `${coop.childrenMeeting}/${coop.childrenTotal} kids` : null,
+      // v0.852: family rewards done (gold count pill).
+      rewardsDone: await countRewardsDone(),
     };
   };
   const [people, season, familyGoal] = await Promise.all([

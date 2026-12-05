@@ -61,8 +61,15 @@ export type GridEvent = {
   attendees: { name: string; state: string }[];
   /** Everyone the event belongs to, by name (owner + participants). */
   memberNames: string[];
-  /** Display label: "Family", a single name, "A & B", or "A +N" when crowded. */
+  /** Display label: "Family", a single name, "A & B", "Everyone" when it
+   *  covers every active person, or "A +N" when crowded. */
   whoLabel: string;
+  /** v0.852: a family event, or one whose people are every active person. The
+   *  Home agenda says "Everyone" instead of listing names. */
+  everyone?: boolean;
+  /** v0.852: the calendar event made for a family reward (Plan it): drawn
+   *  with a gold trophy. */
+  reward?: boolean;
   kind: string;
   calendarName: string | null;
   /** The underlying row, without the per-occurrence suffix. */
@@ -370,6 +377,7 @@ export async function loadRange(
   const memberNameById = new Map(
     [...memberInfoById].map(([id, v]) => [id, v.name] as const),
   );
+  const activeCount = memberInfoById.size;
 
   // Sport prompts the person answered "No" to: shown as "did not attend".
   // Per-person sport attendance for this range: a workout session linked to the
@@ -456,6 +464,17 @@ export async function loadRange(
     },
     select: { recurrenceId: true, recurrenceDate: true },
   });
+  // v0.852: events made for a family reward get a trophy.
+  const rewardEventIds = new Set(
+    (
+      await prisma.coopProposal.findMany({
+        where: { eventId: { in: (events as { id: string }[]).map((e) => e.id) } },
+        select: { eventId: true },
+      })
+    )
+      .map((r) => r.eventId)
+      .filter((id): id is string => Boolean(id)),
+  );
   const skipDates = new Map<string, Set<string>>();
   // The override's date is the occurrence it replaces — resolved through the
   // series (occurrenceDayFor), so one filed against the after-midnight piece
@@ -588,7 +607,13 @@ export async function loadRange(
             ...subMemberNames,
           ]),
         );
-    const whoLabel = e.isFamily ? "Family" : whoLabelFrom(memberNames);
+    const everyone =
+      e.isFamily || (activeCount >= 2 && memberIds.length >= activeCount);
+    const whoLabel = e.isFamily
+      ? "Family"
+      : everyone
+        ? "Everyone"
+        : whoLabelFrom(memberNames);
 
     // Per-member attendance (owner + participants), for sport and class events,
     // never for family events. state is "" for others (name shown, no icon).
@@ -657,6 +682,8 @@ export async function loadRange(
         : (e.user?.displayName ?? e.user?.name ?? "Family"),
       memberNames,
       whoLabel,
+      everyone,
+      reward: rewardEventIds.has(e.recurrenceId ?? e.id),
       kind: eventType?.name ?? (e.kind as string),
       bgKey: bgKeyForKind(eventType?.name ?? (e.kind as string)),
       calendarName: e.externalCalendar?.name ?? null,

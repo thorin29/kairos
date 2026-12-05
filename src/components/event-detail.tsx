@@ -1,5 +1,6 @@
 "use client";
 
+import { RewardTrophy } from "@/components/reward-trophy";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { GridEvent } from "@/lib/queries/calendar";
@@ -202,6 +203,7 @@ export function EventDetail({
             />
             <div className="min-w-0">
               <h3 className="font-display text-xl font-semibold leading-tight">
+                {event.reward && <RewardTrophy className="mr-1.5 h-5 w-5" />}
                 {event.title}
               </h3>
               <p className="mt-1 text-sm text-muted">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RewardTrophy } from "@/components/reward-trophy";
 import type { GridEvent } from "@/lib/queries/calendar";
 import { formatShort, formatWeekday } from "@/lib/dates";
 import { Card } from "@/components/ui";
@@ -91,6 +92,7 @@ export function PersonWeek({
                     className="mb-0.5 block truncate rounded px-1 py-0.5 text-[0.62rem] font-medium text-white"
                     style={{ backgroundColor: e.color }}
                   >
+                    {e.reward && <RewardTrophy className="mr-0.5 h-2.5 w-2.5" />}
                     {e.title}
                   </span>
                 ))}

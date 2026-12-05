@@ -39,10 +39,15 @@ export function AttendeeList({
   event,
   align = "end",
 }: {
-  event: Pick<GridEvent, "attendees" | "whoLabel">;
+  event: Pick<GridEvent, "attendees" | "whoLabel"> & { everyone?: boolean };
   align?: "start" | "end";
 }) {
   const attendees = event.attendees ?? [];
+  // v0.852: an event for the whole household says "Everyone" on one line
+  // (unless someone has an attendance mark to show).
+  if (event.everyone && !attendees.some((a) => a.state)) {
+    return <span className="text-xs text-muted">Everyone</span>;
+  }
   if (attendees.length === 0) {
     return event.whoLabel ? (
       <span className="text-xs text-muted">{event.whoLabel}</span>

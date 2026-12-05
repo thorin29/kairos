@@ -1,5 +1,6 @@
 "use client";
 
+import { RewardTrophy } from "@/components/reward-trophy";
 import { useEffect, useRef, useState } from "react";
 import type { GridEvent } from "@/lib/queries/calendar";
 import type { SharedStyle } from "@/lib/settings";
@@ -262,7 +263,7 @@ export function WeekGrid({
       {e.schoolType ? (
         <span className="flex items-center gap-1">
           <SchoolTypeIcon type={e.schoolType} className="h-3 w-3 shrink-0" />
-          <span className="truncate">{e.title}</span>
+          <span className="truncate">{e.reward && <RewardTrophy className="mr-0.5 h-3 w-3" />}{e.title}</span>
           {e.ownerName && (
             <span className="ml-auto shrink-0 pl-1 text-[0.6rem] font-normal opacity-85">
               {e.whoLabel}
@@ -270,7 +271,10 @@ export function WeekGrid({
           )}
         </span>
       ) : (
-        e.title
+        <>
+          {e.reward && <RewardTrophy className="mr-0.5 h-3 w-3" />}
+          {e.title}
+        </>
       )}
     </span>
   );
@@ -313,7 +317,7 @@ export function WeekGrid({
         {e.schoolType ? (
           <span className="flex items-center gap-1 font-medium">
             <SchoolTypeIcon type={e.schoolType} className="h-3 w-3 shrink-0" />
-            <span className="block truncate">{e.title}</span>
+            <span className="block truncate">{e.reward && <RewardTrophy className="mr-0.5 h-3 w-3" />}{e.title}</span>
             {e.ownerName && (
               <span className="ml-auto shrink-0 pl-1 text-[0.6rem] font-normal opacity-85">
                 {e.whoLabel}
@@ -321,7 +325,7 @@ export function WeekGrid({
             )}
           </span>
         ) : (
-          <span className="block truncate font-medium">{e.title}</span>
+          <span className="block truncate font-medium">{e.reward && <RewardTrophy className="mr-0.5 h-3 w-3" />}{e.title}</span>
         )}
         {height > 34 && (
           <span className="tabular block truncate text-[0.6rem] opacity-90">
@@ -376,7 +380,7 @@ export function WeekGrid({
           boxShadow: selected ? SELECTED_RING : undefined,
         }}
       >
-        <span className="block truncate font-semibold">{e.title}</span>
+        <span className="block truncate font-semibold">{e.reward && <RewardTrophy className="mr-0.5 h-3 w-3" />}{e.title}</span>
         {height > 30 && (
           <span className="tabular block truncate text-[0.6rem] opacity-85">
             {e.timeLabel} · {e.whoLabel}

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { loadProgression } from "@/lib/queries/progression";
-import { loadCoop } from "@/lib/queries/coop";
+import { countRewardsDone, loadCoop } from "@/lib/queries/coop";
 import { coopLine } from "@/lib/coop-card";
 import { addDays, addMonths, startOfMonth, startOfWeek, todayISO } from "@/lib/dates";
 import { currentSeasonWindow } from "@/lib/season";
 import { SectionHeading } from "@/components/ui";
 import { TrophyIcon } from "@/components/icons";
+import { RewardTrophy } from "@/components/reward-trophy";
 import { prisma } from "@/lib/prisma";
 import { personalUserId } from "@/lib/personal-scope";
 import { completionFilter, completionPeople, loadCompletion } from "@/lib/queries/completion";
@@ -39,9 +40,10 @@ export default async function SummaryPage({
   // The grid and the family goal load side by side (v0.740): the goal needs
   // everyone's scoring and is the slow part.
   const [people, seasonWin] = await Promise.all([completionPeople(me), currentSeasonWindow(today)]);
-  const [rows, coop] = await Promise.all([
+  const [rows, coop, rewardsDone] = await Promise.all([
     loadCompletion(people, from, to, filter),
     loadProgression().then((all) => loadCoop(all)),
+    countRewardsDone(),
   ]);
 
   return (
@@ -67,6 +69,16 @@ export default async function SummaryPage({
         {coop.childrenTotal > 0 && (
           <span className="tabular shrink-0 text-xs text-muted">
             {coop.childrenMeeting}/{coop.childrenTotal} kids
+          </span>
+        )}
+        {/* v0.852: family rewards done, in gold. */}
+        {rewardsDone > 0 && (
+          <span
+            className="tabular inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+            title={`${rewardsDone} family reward${rewardsDone === 1 ? "" : "s"} done`}
+          >
+            <RewardTrophy className="h-3.5 w-3.5" />
+            {rewardsDone}
           </span>
         )}
       </Link>

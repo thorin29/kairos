@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RewardTrophy } from "@/components/reward-trophy";
 import type { GridEvent } from "@/lib/queries/calendar";
 import { AttendeeList } from "@/components/attendance";
 import { Card } from "@/components/ui";
@@ -47,7 +48,7 @@ export function DaySchedule({
               style={{ backgroundColor: e.color }}
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{e.title}</p>
+              <p className="truncate text-sm font-medium">{e.reward && <RewardTrophy className="mr-1 h-3.5 w-3.5" />}{e.title}</p>
               <p className="tabular truncate text-xs text-muted">
                 {e.timeLabel}
                 {e.location ? ` · ${e.locationName ?? e.location}` : ""}
@@ -162,7 +163,7 @@ export function ScheduleCard({
               <li key={e.id} className="flex items-start gap-3 px-4 py-3">
                 <span aria-hidden className="mt-0.5 h-9 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: e.color }} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{e.title}</p>
+                  <p className="truncate text-sm font-medium">{e.reward && <RewardTrophy className="mr-1 h-3.5 w-3.5" />}{e.title}</p>
                   <p className="tabular truncate text-xs text-muted">
                     {e.timeLabel}
                     {e.location ? ` \u00b7 ${e.locationName ?? e.location}` : ""}

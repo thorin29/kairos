@@ -94,6 +94,10 @@ export type CalEvent = {
   background: boolean;
   /** v0.788: a work feed's own title when `title` is the feed's name. */
   feedTitle: string | null;
+  /** v0.852: a family reward's event (gold trophy). */
+  reward: boolean;
+  /** v0.852: covers the whole household (show "Everyone"). */
+  everyone: boolean;
 };
 
 export type CalendarOptions = {
@@ -214,6 +218,8 @@ function toWire(e: GridEvent): CalEvent {
     schoolClassName: e.schoolClassName ?? null,
     background: e.background ?? false,
     feedTitle: e.feedTitle ?? null,
+    reward: e.reward ?? false,
+    everyone: e.everyone ?? false,
   };
 }
 

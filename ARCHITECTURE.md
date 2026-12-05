@@ -206,6 +206,8 @@ production:
 | Past points follow a zone that was moved or resized | `retagZone` in `src/lib/places/zone-retag.ts` (on zone save) |
 | Family goal lifecycle: close day, winner, Earned/Missed | `resolveCoop` in `src/lib/coop-lifecycle.ts`, applied on read in `loadCoop` |
 | What the home family-goal card shows (one state) | `coopCard` in `src/lib/coop-card.ts` |
+| Family rewards done (Summary's gold count) | `countRewardsDone` in `src/lib/queries/coop.ts` |
+| Reward trophy and "Everyone" on events | `reward` / `everyone` on `GridEvent` in `loadRange` (`src/lib/queries/calendar.ts`); `RewardTrophy` in `src/components/reward-trophy.tsx` |
 | Who a shared chore is available for (none set = everyone) | `loadPoolEligibility` / `isAvailableTo` in `src/lib/chores/pool-eligibility.ts` |
 | Whose turn a shared chore is | `furthestBehind` in `loadOpenTasks` (`src/lib/queries/overview.ts`), honouring `PoolReminderOptOut` |
 | The least growth a returning companion keeps | `bankedGrowthFloor` in `src/lib/companions.ts` (read in progression) |

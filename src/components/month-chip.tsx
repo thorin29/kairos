@@ -1,5 +1,6 @@
 "use client";
 
+import { RewardTrophy } from "@/components/reward-trophy";
 import { useState } from "react";
 import type { GridEvent } from "@/lib/queries/calendar";
 import type { SharedStyle } from "@/lib/settings";
@@ -65,6 +66,7 @@ export function MonthChip({
         {event.schoolType && (
           <SchoolTypeIcon type={event.schoolType} className="h-2.5 w-2.5 shrink-0" />
         )}
+        {event.reward && <RewardTrophy className="h-2.5 w-2.5" />}
         <span className="truncate">
           {event.allDay
             ? event.title

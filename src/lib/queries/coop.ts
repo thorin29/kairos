@@ -456,3 +456,30 @@ export async function coopGateFor(
   ).length;
   return { met: ids.length > 0 && meeting === ids.length, meeting, total: ids.length };
 }
+
+/**
+ * v0.852: how many family rewards are done, for the gold count on Summary:
+ * checked off (We did it), or earned with its planned day already over.
+ */
+export async function countRewardsDone(now: Date = new Date()): Promise<number> {
+  const [granted, planned] = await Promise.all([
+    prisma.coopProposal.count({ where: { status: "GRANTED" } }),
+    prisma.coopProposal.findMany({
+      where: { status: "EARNED", plannedFor: { not: null, lt: now } },
+      select: { plannedFor: true, plannedAllDay: true, eventId: true },
+    }),
+  ]);
+  const ids = planned.map((p) => p.eventId).filter((id): id is string => Boolean(id));
+  const ends = new Map(
+    (
+      await prisma.event.findMany({ where: { id: { in: ids } }, select: { id: true, endsAt: true } })
+    ).map((e) => [e.id, e.endsAt] as const),
+  );
+  const over = planned.filter((p) => {
+    const end =
+      (p.eventId ? ends.get(p.eventId) : undefined) ??
+      new Date(p.plannedFor!.getTime() + (p.plannedAllDay ? 86_400_000 : 0));
+    return end.getTime() <= now.getTime();
+  }).length;
+  return granted + over;
+}

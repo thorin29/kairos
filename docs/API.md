@@ -344,6 +344,11 @@ ms, household zone, from the last 36 h on so a phone can catch up); `minute`
 stays for old apps. Events carry `allDay` (an all-day `startMs` is midnight
 UTC of its date).
 
+Calendar and dashboard (v0.852): calendar events and dashboard `schedule`
+items add `reward` (a family reward's event: show a trophy) and `everyone`
+(the whole household: show "Everyone" instead of names). Summary's
+`familyGoal` adds `rewardsDone` (count of family rewards done).
+
 Dashboard (v0.851) adds `familyReward` ({ state: tie | earned | planned,
 title, sub } | null) for parents: an Action items row that opens the goal.
 
