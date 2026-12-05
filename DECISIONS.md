@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — One scroll bar on the workouts pane (v0.842.1)
+
+- The person's full-screen workouts pane (`fixed inset-0 overflow-y-auto`)
+  scrolled itself while the page behind kept its own scroll bar. The pane now
+  sets `overflow: hidden` on html and body while open and restores them on
+  close.
+
 ## 2026-12 — Chores page all round checks, Your turn (v0.842, app 0.610)
 
 - The Chores page still used Done buttons on Always open and Up for grabs,

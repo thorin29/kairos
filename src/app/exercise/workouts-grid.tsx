@@ -154,6 +154,20 @@ export function WorkoutsGrid({
     : [];
 
   const close = () => setOpenId(null);
+  // The full-screen pane scrolls itself; lock the page behind it so there's
+  // one scroll bar, not two (v0.842.1).
+  const overlayOpen = open != null && !personal;
+  useEffect(() => {
+    if (!overlayOpen) return;
+    const html = document.documentElement;
+    const before = [html.style.overflow, document.body.style.overflow];
+    html.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = before[0];
+      document.body.style.overflow = before[1];
+    };
+  }, [overlayOpen]);
   return (
     <>
       {!personal && (
