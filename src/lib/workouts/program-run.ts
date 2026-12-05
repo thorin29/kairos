@@ -21,6 +21,7 @@ import {
   enduranceOf,
   joinOther,
   otherKindOf,
+  splitsRow,
   setupRow,
   splitOther,
 } from "@/lib/workouts/other-days";
@@ -1043,7 +1044,14 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
           id: string;
         }[])
       : [];
-    await prisma.plannedWorkout.deleteMany({ where: { userId, id: { notIn: [...keepIds, ...theirs.map((t) => t.id)] } } });
+    // Goalie splits (v0.843) is its own program: it outlives a lifting change.
+    const splits = ((await prisma.plannedWorkout.findMany({ where: { userId }, select: { id: true, core: true } })) as {
+      id: string;
+      core: unknown;
+    }[]).filter(splitsRow);
+    await prisma.plannedWorkout.deleteMany({
+      where: { userId, id: { notIn: [...keepIds, ...theirs.map((t) => t.id), ...splits.map((t) => t.id)] } },
+    });
   }
   if (prev.rotationActive && !alongside) {
     await prisma.workoutRotation.updateMany({ where: { userId }, data: { isActive: false } });

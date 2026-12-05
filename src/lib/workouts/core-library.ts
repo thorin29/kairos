@@ -45,7 +45,7 @@ export type CoreWorkout = {
   /** "arms" for an Arms workout (v0.651), "iso" for Isometric (v0.661),
    *  "endurance" for a circuit and "carry" for a carry finisher (v0.754);
    *  absent means Core. */
-  kind?: "arms" | "iso" | "endurance" | "carry";
+  kind?: "arms" | "iso" | "endurance" | "carry" | "splits";
 };
 
 export const CORE_LIB_PREFIX = "lib:";
@@ -262,11 +262,64 @@ export const CARRY_LIBRARY: readonly CoreWorkout[] = ([
   ]),
 ] as CoreWorkout[]).map((w) => ({ ...w, kind: "carry" as const }));
 
-export type RotationKind = "core" | "arms" | "iso" | "endurance" | "carry";
+/**
+ * Goalie splits (v0.843): sessions, not a rotation of choices. A week holds
+ * two long sessions (contract-relax at depth, then end-range strength; the
+ * two alternate so each week has both) and short practice on most other
+ * days (the split positions only, after that day's workout), with Sunday-like
+ * rest days left alone. Research (claude/stretching-plan.md): regular
+ * exposure five or more days a week, about 10 minutes per area a week, static
+ * and contract-relax both work, and strength through the range builds range
+ * too. Holds and reps are ranges: reach the top on every set, then go a
+ * little deeper or heavier, like lifting.
+ */
+export const SPLITS_LIBRARY: readonly CoreWorkout[] = ([
+  lib("splits-long-a", "Long: contract-relax", 30, "Blocks or books, bench, kettlebell", [
+    ["Middle split contract-relax", "TIME", 3, 60, 90],
+    ["Front split contract-relax", "TIME", 4, 60, 90],
+    ["Couch stretch", "TIME", 2, 45, 60],
+    ["Cossack squat", "WEIGHT", 3, 6, 10],
+    ["Copenhagen plank", "TIME", 4, 15, 30],
+    ["Horse stance", "TIME", 2, 30, 60],
+    ["90/90 hip lift-off", "REPS", 2, 5, 8],
+  ]),
+  lib("splits-long-b", "Long: loaded", 30, "Blocks or books, bench, dumbbells", [
+    ["Middle split hold", "TIME", 3, 45, 90],
+    ["Front split hold", "TIME", 4, 45, 90],
+    ["Pancake good morning", "WEIGHT", 3, 8, 12],
+    ["Copenhagen adduction", "REPS", 4, 4, 10],
+    ["Side-lying hip adduction", "REPS", 4, 10, 15],
+    ["Seated knee drops", "REPS", 2, 8, 12],
+  ]),
+  lib("splits-short", "Practice", 10, "Blocks or books", [
+    ["Middle split hold", "TIME", 2, 45, 90],
+    ["Front split hold", "TIME", 4, 45, 90],
+    ["Frog stretch", "TIME", 1, 60, 90],
+  ]),
+  lib("splits-middle", "Middle split practice", 8, "Blocks or books", [
+    ["Middle split hold", "TIME", 2, 60, 90],
+    ["Frog stretch", "TIME", 2, 45, 60],
+    ["Butterfly stretch", "TIME", 1, 60, 90],
+  ]),
+] as CoreWorkout[]).map((w) => ({ ...w, kind: "splits" as const }));
+
+export type RotationKind = "core" | "arms" | "iso" | "endurance" | "carry" | "splits";
 export const rotationKindOf = (v: unknown): RotationKind =>
-  v === "arms" ? "arms" : v === "iso" ? "iso" : v === "endurance" ? "endurance" : v === "carry" ? "carry" : "core";
+  v === "arms"
+    ? "arms"
+    : v === "iso"
+      ? "iso"
+      : v === "endurance"
+        ? "endurance"
+        : v === "carry"
+          ? "carry"
+          : v === "splits"
+            ? "splits"
+            : "core";
 export const rotationLibrary = (kind: RotationKind): readonly CoreWorkout[] =>
-  kind === "arms"
+  kind === "splits"
+    ? SPLITS_LIBRARY
+    : kind === "arms"
     ? ARMS_LIBRARY
     : kind === "iso"
       ? ISO_LIBRARY
@@ -278,7 +331,17 @@ export const rotationLibrary = (kind: RotationKind): readonly CoreWorkout[] =>
 /** "Core" / "Arms" / "Isometric" / "Endurance" / "Carries": the day's name
  *  (and Core's and Arms' muscle group). */
 export const rotationLabel = (kind: RotationKind) =>
-  kind === "arms" ? "Arms" : kind === "iso" ? "Isometric" : kind === "endurance" ? "Endurance" : kind === "carry" ? "Carries" : "Core";
+  kind === "arms"
+    ? "Arms"
+    : kind === "iso"
+      ? "Isometric"
+      : kind === "endurance"
+        ? "Endurance"
+        : kind === "carry"
+          ? "Carries"
+          : kind === "splits"
+            ? "Splits"
+            : "Core";
 /** The kind as stored on a workout or day: absent for Core. */
 export const kindTag = (kind: RotationKind): { kind?: Exclude<RotationKind, "core"> } => (kind === "core" ? {} : { kind });
 /** Kinds with a monthly test: Core's plank, Isometric's three holds. */
@@ -291,6 +354,7 @@ export function libraryCoreWorkout(id: string | null | undefined): CoreWorkout |
     ISO_LIBRARY.find((w) => w.id === id) ??
     ENDURANCE_LIBRARY.find((w) => w.id === id) ??
     CARRY_LIBRARY.find((w) => w.id === id) ??
+    SPLITS_LIBRARY.find((w) => w.id === id) ??
     null
   );
 }
@@ -347,7 +411,7 @@ const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padSt
  * work, and its timer switches sides.
  */
 export const switchesSides = (name: string) =>
-  /side plank|suitcase|overhead carry|overhead kettlebell hold|waiter|single[- ]arm|one[- ]arm|copenhagen|split squat hold|lateral lunge hold|single[- ]leg glute bridge hold|knee to wall hold|arm lift-off hold/i.test(
+  /side plank|suitcase|overhead carry|overhead kettlebell hold|waiter|single[- ]arm|one[- ]arm|copenhagen|split squat hold|lateral lunge hold|single[- ]leg glute bridge hold|knee to wall hold|arm lift-off hold|front split|couch stretch|side-lying hip adduction/i.test(
     name,
   );
 
@@ -358,7 +422,7 @@ export const switchesSides = (name: string) =>
  * sets aren't split by side the way `switchesSides` movements are.
  */
 export const worksEachSide = (name: string) =>
-  !switchesSides(name) && /windmill|turkish get[- ]?up|pallof|rotational throw|concentration curl/i.test(name);
+  !switchesSides(name) && /windmill|turkish get[- ]?up|pallof|rotational throw|concentration curl|cossack|90\/90 hip lift-off/i.test(name);
 
 /** "3 × 8–12", "3 × 0:30–0:45", "1 × 1:10–3:45", "3 × 40 yd" (a carry). */
 export function coreMoveLabel(m: CoreMove): string {

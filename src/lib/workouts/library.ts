@@ -109,6 +109,11 @@ const STRENGTH: Short[] = [
   ["Romanian deadlift", "DEADLIFT", "HINGE", "barbell", "W", "Stand holding the bar. Push the hips back with soft knees until you feel the hamstrings, then stand. The bar stays close."],
   ["Sumo deadlift", "DEADLIFT", "HINGE", "barbell", "W", "Wide stance, hands inside the knees. Chest up, push the knees out and stand up with the bar."],
   ["Good morning", "LEGS", "HINGE", "barbell", "W", "Bar on the back. Push the hips back and tip the chest forward with a flat back, then stand. Keep it light."],
+  // End-range strength for the splits (v0.843).
+  ["Cossack squat", "LEGS", "SQUAT", "kettlebells", "W", "Wide stance; sit into one hip with the other leg straight, toes up, a kettlebell at the chest. Each side. Bodyweight to start."],
+  ["Pancake good morning", "LEGS", "HINGE", "dumbbells", "W", "Sit with the legs wide and straight, a light dumbbell at the chest. Hinge forward with a long back, then sit up tall."],
+  ["Copenhagen adduction", "LEGS", "CORE", "", "R", "Side plank with the top leg on a bench (knee on it to start, foot for harder). Lower the hips to the floor and lift back up. One side per set, switching each set."],
+  ["Side-lying hip adduction", "LEGS", "CORE", "", "R", "Lie on your side, top foot planted in front. Lift the bottom leg straight up and lower slowly. One side per set, switching each set."],
   ["Hip thrust", "LEGS", "HINGE", "barbell", "W", "Upper back on a bench, bar across the hips. Drive the hips up until level with the shoulders, squeeze, lower."],
   ["Bench press", "CHEST", "PUSH", "barbell", "W", "Lie on the bench, feet planted. Lower the bar to mid-chest, then press it back up over the shoulders."],
   ["Incline bench press", "CHEST", "PUSH", "barbell", "W", "Bench press on a bench tilted up. Lower to the upper chest, press back up."],
@@ -285,6 +290,23 @@ const MOBILITY: Short[] = [
   ["Leg swings", "LEGS", "MOBILITY", "", "R", "Hold a wall, swing one leg forward and back, then side to side. Both legs."],
 ];
 
+/**
+ * Goalie splits (v0.843): the split positions and the stretches around them,
+ * logged as time (a contract-relax round is one set: relax 30 s, press 10 s
+ * at about half effort, relax and sink 20 s), and active hip rotation done
+ * under control, never forced.
+ */
+const SPLITS: Short[] = [
+  ["Middle split contract-relax", "LEGS", "MOBILITY", "", "T", "Legs wide, hips square, hands or forearms on blocks or books. Relax into it 30 s, press the legs into the floor 10 s at about half effort, then relax and sink 20 s. One round per set."],
+  ["Front split contract-relax", "LEGS", "MOBILITY", "", "T", "One leg forward, back knee down, hips square, hands on blocks. Relax 30 s, press the front heel and back knee into the floor 10 s at half effort, then relax and sink 20 s. One side per set, switching each set."],
+  ["Middle split hold", "LEGS", "MOBILITY", "", "T", "Legs wide, toes up, hips square, hands on blocks. Go to a strong stretch, not pain, and breathe. A pinch at the front of the hip means back off."],
+  ["Front split hold", "LEGS", "MOBILITY", "", "T", "One leg forward, back knee down or straight, hips square, hands on blocks. Strong stretch, not pain. One side per set, switching each set."],
+  ["Frog stretch", "LEGS", "MOBILITY", "", "T", "On forearms and knees, knees wide, ankles in line with the knees. Rock the hips back slowly and hold."],
+  ["Butterfly stretch", "LEGS", "MOBILITY", "", "T", "Soles together, heels in, sit tall and let the knees drop. Lean forward from the hips."],
+  ["Seated knee drops", "LEGS", "MOBILITY", "", "R", "Sit with feet wide and knees bent. Let both knees drop slowly to one side, then the other, under control. Never force it."],
+  ["90/90 hip lift-off", "LEGS", "MOBILITY", "", "R", "Sit in 90/90 and lift the back knee a little off the floor, then lower it, under control. Each side."],
+];
+
 /** Isometric holds (v0.661), for Isometric days. Logged as time. */
 const ISOMETRIC: Short[] = [
   ["Split squat hold", "LEGS", "SQUAT", "", "T", "Split stance, lower until both knees are at 90 degrees and hold. One side per set, switching each set."],
@@ -311,6 +333,7 @@ export const LIBRARY: readonly LibraryMovement[] = [
   ...build("HIIT", CONDITIONING),
   ...build("STRETCHING", MOBILITY),
   ...build("ISOMETRIC", ISOMETRIC),
+  ...build("STRETCHING", SPLITS),
 ];
 
 /** Name match for merging: case, plurals, hyphens and spaces ignored. */

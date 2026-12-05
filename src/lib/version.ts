@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.842.1";
+export const APP_VERSION = "0.843.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.843.0",
+    summary: [
+      "Goalie splits: a stretching program for middle and front splits, with the hip and strength work around them. Two long sessions a week and short practice on most other days, logged like your other workouts.",
+      "Set it up from Your plan → Stretching: Kairos reads your week (lifting days, rest days, hockey) and proposes a role for each day with the reason. Change any day before you start. It stays when you change your lifting program.",
+    ],
+  },
   {
     version: "0.842.1",
     summary: ["Workouts: a person's full-screen workouts page no longer shows a second scroll bar for the page behind it."],

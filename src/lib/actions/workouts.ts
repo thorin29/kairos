@@ -2104,3 +2104,22 @@ export async function elevationProfileAction(sessionId: string): Promise<import(
   const { elevationForSession } = await import("@/lib/workouts/elevation-profile");
   return elevationForSession(sessionId);
 }
+
+/** Goalie splits (v0.843): the "where it fits" step's proposal (or the
+ *  current roles once it's set up). */
+export async function loadSplitsSetup(userId: string) {
+  await requireCanActFor(userId);
+  const { splitsSetup } = await import("@/lib/workouts/splits-run");
+  return splitsSetup(userId);
+}
+
+/** Goalie splits (v0.843): put it in the plan with a role per weekday; all
+ *  off takes it out. */
+export async function saveSplits(userId: string, roles: string[]) {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  const { applySplits } = await import("@/lib/workouts/splits-run");
+  const r = await applySplits(userId, roles);
+  if (r.ok) refresh();
+  return r;
+}

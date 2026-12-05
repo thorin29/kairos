@@ -1,5 +1,37 @@
 # Decisions
 
+## 2026-12 — Goalie splits (v0.843, app 0.611)
+
+- Owner wants deeper splits (middle and front), for himself and optionally a
+  goalie son, without piling on workouts; Sunday stays rest; Isometric stays.
+  No tests (progress is seen over time). Plan doc: claude/stretching-plan.md.
+- Research used: static and contract-relax both build range; regular
+  exposure (≥5 days a week) matters and gains fade after 2–6 weeks off;
+  about 10 min per area a week; long holds right before strength or power
+  cost about 4–5%; strength through the range builds range like stretching;
+  adductor strength protects against groin strains (Tyler 2001, Harøy 2019);
+  goalies' hip risk is end-range internal rotation, so rotation work is
+  active only. Cycles and light weeks have no evidence for flexibility and
+  were dropped.
+- Built on the rotation machinery as a new kind "splits"
+  (`SPLITS_LIBRARY`): Long: contract-relax, Long: loaded (the two long days
+  alternate so each week has both), Practice, Middle split practice. Holds
+  and reps are ranges (double progression). Entries are WEIGHTS with no
+  muscle group (like Endurance). New library movements: the split holds and
+  contract-relax rounds, frog and butterfly stretches, seated knee drops,
+  90/90 hip lift-off, Cossack squat, pancake good morning, Copenhagen
+  adduction, side-lying hip adduction.
+- Where it fits (`proposeSplitsWeek`, pure): rest days off; two long days at
+  least two days apart, never a leg or deadlift day or the day before legs,
+  preferring the weekdays with the fewest hockey sessions in 12 weeks;
+  middle split only after deadlifts; practice on the other days.
+  `splitsRow` entries count as setup rows (Other days ignore them) and are
+  kept when a lifting program starts or changes.
+- Not yet: a long session moving off a day with a hockey event that week
+  (the proposal avoids hockey-heavy days instead); General stretching as a
+  logged rotation (the Stretching routines still cover it); the shared
+  "where it fits" step for every kind of program.
+
 ## 2026-12 — One scroll bar on the workouts pane (v0.842.1)
 
 - The person's full-screen workouts pane (`fixed inset-0 overflow-y-auto`)

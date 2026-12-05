@@ -31,7 +31,7 @@ import { Modal } from "./plan-file-panel";
 
 type Kind = RotationKind;
 /** "Core" / "Arms" / "Isometric" (v0.661); circuits and carries (v0.754). */
-const LABEL: Record<Kind, string> = { core: "Core", arms: "Arms", iso: "Isometric", endurance: "Circuit", carry: "Carry" };
+const LABEL: Record<Kind, string> = { core: "Core", arms: "Arms", iso: "Isometric", endurance: "Circuit", carry: "Carry", splits: "Splits" };
 
 export function useCoreWorkouts(userId: string, kind: Kind = "core") {
   const [list, setList] = useState<CoreWorkout[] | null>(null);

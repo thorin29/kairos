@@ -45,7 +45,14 @@ type Row = {
  *  endurance day's cardio (v0.754) is the day's own. */
 export function setupRow(r: Row): boolean {
   if (enduranceCardioRow(r)) return false;
+  // Goalie splits (v0.843) is set up on its own and outlives program changes.
+  if (splitsRow(r)) return true;
   return r.category === "WARMUP" || (!!r.category && CARDIO_CATEGORIES.includes(r.category)) || r.category === "HIIT" || !!r.hiitWorkoutId;
+}
+
+/** A Goalie splits entry (v0.843). */
+export function splitsRow(r: { core?: unknown }): boolean {
+  return !!r.core && typeof r.core === "object" && (r.core as { kind?: unknown }).kind === "splits";
 }
 
 function rotationKind(core: unknown): string | null {

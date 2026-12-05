@@ -344,6 +344,12 @@ ms, household zone, from the last 36 h on so a phone can catch up); `minute`
 stays for old apps. Events carry `allDay` (an all-day `startMs` is midnight
 UTC of its date).
 
+`GET /workouts/splits` (v0.843) → { days: [{ dow, role, why, holds }], active,
+lookedAt }: Kairos's Goalie splits proposal (roles "long", "short", "middle",
+"off", Sunday first), or the roles in place once active. `POST
+/workouts/splits` { roles: [7 roles] } puts it in the plan; all "off" removes
+it.
+
 `GET /dashboard` (v0.839): `workoutPause` { title, note } | null on a paused workout day (v0.841); each task has `dueMinute`; for today,
 `upcomingTasks` [{ id, title, dueISO, dueMinute }] (category OTHER, after
 today, a series once at its next date, at most 30 since v0.840) and `upcomingTaskCount`.
