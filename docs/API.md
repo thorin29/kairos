@@ -344,6 +344,15 @@ ms, household zone, from the last 36 h on so a phone can catch up); `minute`
 stays for old apps. Events carry `allDay` (an all-day `startMs` is midnight
 UTC of its date).
 
+`GET /workouts/parts` (v0.845) → { parts: [{ key, label, days, line,
+editable }], addable: [{ key, label, line }] }: what the plan is made of.
+key is a part kind, "program:<id>", "endurance", "carry", "mobility",
+"stretching" (routines) or "own". `GET /workouts/parts/{kind}` (core, arms,
+iso, cardio, conditioning, splits, stretch) → the same shape as
+`/workouts/splits`; roles "on" / "off" (splits keeps its own). `POST
+/workouts/parts/{kind}` { roles: [7 roles] } puts the part on those days;
+all "off" removes it. Nothing else in the plan changes. → { status: "ok" }.
+
 `GET /workouts/stretching` (v0.844) → { days: [{ dow, role, why, holds }],
 active, lookedAt }: General stretching's proposal (role "on" or "off",
 Sunday first), or its days once in the plan. `POST /workouts/stretching`

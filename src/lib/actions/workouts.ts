@@ -2141,3 +2141,31 @@ export async function saveStretch(userId: string, roles: string[]) {
   if (r.ok) refresh();
   return r;
 }
+
+/** Your plan's parts (v0.845): what the plan is made of, and what can be added. */
+export async function loadPlanParts(userId: string) {
+  await requireCanActFor(userId);
+  const { planParts } = await import("@/lib/workouts/parts-run");
+  return planParts(userId);
+}
+
+/** A part's "where it fits" step (v0.845): its days, or Kairos's proposal. */
+export async function loadPartSetup(userId: string, kind: string) {
+  await requireCanActFor(userId);
+  const { isPartKind } = await import("@/lib/workouts/parts-plan");
+  if (!isPartKind(kind)) return null;
+  const { partSetup } = await import("@/lib/workouts/parts-run");
+  return partSetup(userId, kind);
+}
+
+/** Put a part in the plan on its days (v0.845); all off takes it out. */
+export async function savePart(userId: string, kind: string, roles: string[]) {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  const { isPartKind } = await import("@/lib/workouts/parts-plan");
+  if (!isPartKind(kind)) return { ok: false as const, error: "Unknown part." };
+  const { applyPart } = await import("@/lib/workouts/parts-run");
+  const r = await applyPart(userId, kind, roles);
+  if (r.ok) refresh();
+  return r;
+}

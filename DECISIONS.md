@@ -1,5 +1,26 @@
 # Decisions
 
+## 2026-12 — Your plan's parts (v0.845, app 0.613)
+
+- Step 2 of the guided setup (claude/build-my-plan.md). A plan's parts are
+  derived, not stored: running programs (by programId), rotations by kind,
+  Cardio (CARDIO rows, not endurance), Conditioning (HIIT rows), Goalie
+  splits, General stretching, Mobility / Stretching routine rows, and the
+  rest as "Your own workouts". No migration.
+- Core, Arms, Isometric, Cardio, Conditioning, General stretching and
+  Goalie splits change here: on/off per day (splits keeps its own roles).
+  A day turned off loses that part's entries; a day turned on gets one (a
+  rotation copies the workouts it already rotates through, else the whole
+  library of its kind). Nothing else is touched. Programs change on the plan
+  card as before; the rest in the week.
+- Placement (`proposePart`): rest days kept; Core 2 days spread out after a
+  workout; Arms 1 day without pressing or pulling; Isometric 1 day away from
+  legs and the day before; Cardio 2 days off leg days, the day before them
+  and hockey days (interference effect; hockey counts as cardio);
+  Conditioning 1 day with the same rules plus not the day before hockey.
+- The Stretching card became the Parts card; splits and stretching keep
+  their endpoints, and `workouts/parts/[kind]` delegates to them.
+
 ## 2026-12 — General stretching and hockey moves (v0.844, app 0.612)
 
 - General stretching is its own rotation kind "stretch"

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.844.0";
+export const APP_VERSION = "0.845.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.845.0",
+    summary: [
+      "Your plan has a Parts card: what your plan is made of (your program, Core, Arms, Isometric, cardio, conditioning, stretching and your own workouts), each with its days.",
+      "Change a part on its own: Change opens where it fits, and nothing else in your plan moves. + Add a part offers Core, Arms, Isometric, Cardio, Conditioning, General stretching and Goalie splits, and Kairos suggests the days with the reason (rest days kept, cardio and conditioning off leg days and the day before, arms on a day without pressing or pulling).",
+    ],
+  },
   {
     version: "0.844.0",
     summary: [
