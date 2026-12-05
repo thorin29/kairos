@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.845.0";
+export const APP_VERSION = "0.846.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,14 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.846.0",
+    summary: [
+      "Build my plan: with no plan, pick up to 3 goals, the days you can train and the time you have. Kairos suggests a lifting program and the parts that go with it (Core, Arms, cardio, conditioning, stretching, Goalie splits for a goalie), each with the reason, lays out the week, and you change any count before you start. Hockey comes from your calendar, or pick your usual days.",
+      "With a program in it, you pick the lifts and starting weights next; then the whole plan goes in. The No plan yet card and the Start a workout plan invite open it; Pick a program is still there.",
+      "Changing to a new program keeps the rest of your plan: Core, cardio, stretching and other days you had stay as they were, instead of starting fresh. The setup's Other days step shows them and you can still change any.",
+    ],
+  },
   {
     version: "0.845.0",
     summary: [

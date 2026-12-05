@@ -32,15 +32,17 @@ export async function GET(req: NextRequest) {
     routinesFor(userId),
     currentSetup(userId),
   ]);
-  const [versions, garageFeet, plan, otherDays, also, plateau] = await Promise.all([
+  const [versions, garageFeet, plan, otherDays, partDays, also, plateau] = await Promise.all([
     versionsFor(userId, choices),
     loadGarageFeet(),
     planSummary(userId, active ? (setup?.days ?? []) : []),
     currentOtherDays(userId),
+    // v0.846: each day without any program's entries; a new program starts from these.
+    currentOtherDays(userId, { withoutPrograms: true }),
     alsoPrograms(userId),
     plateauFor(userId, todayISO()),
   ]);
   const me = authed.device.person;
   const canEditGarage = me.kind === "PARENT" || me.role === "ADMIN";
-  return apiOk({ choices, active, invite, current, warmups, setup, versions, garageFeet, canEditGarage, plan, otherDays, also, plateau });
+  return apiOk({ choices, active, invite, current, warmups, setup, versions, garageFeet, canEditGarage, plan, otherDays, partDays, also, plateau });
 }

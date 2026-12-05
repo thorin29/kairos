@@ -12,8 +12,11 @@ import {
   forgetProgramVersion,
   loadProgramsFor,
   nextProgramBlock,
+  startBuiltPlan,
   startProgramFor,
 } from "@/lib/actions/workouts";
+import type { BuildInput, BuildPlan } from "@/lib/workouts/build-plan";
+import { BuildPlanPopup } from "./build-plan-popup";
 import { SCHEME_CHOICES, parseScheme, roundLoad, schemeLabel } from "@/lib/workouts/programs";
 import type {
   CurrentExtras,
@@ -66,6 +69,8 @@ type Data = {
   plan?: PlanSummary;
   /** What each weekday holds now, Sunday first (v0.748). */
   otherDays?: string[];
+  /** Each weekday without any program's entries (v0.846). */
+  partDays?: string[];
   /** Programs running beside the first (v0.749), each with its setup. */
   also?: (ProgramInfo & { setup: CurrentSetup | null })[];
   /** No new best in 2+ main groups for 4 weeks (v0.752). */
@@ -123,6 +128,10 @@ export function ProgramCard({
   // "Make changes" at the end of a cycle: the next cycle's training maxes, and
   // the setup opened on the plan as it is (v0.626).
   const [endingOwn, setEndingOwn] = useState(false);
+  // Build my plan (v0.846): its popup, then (with a program) the program's
+  // setup on the days it placed, then the parts.
+  const [building, setBuilding] = useState(false);
+  const [built, setBuilt] = useState<{ input: BuildInput; plan: BuildPlan } | null>(null);
   const [pending, start] = useTransition();
 
   const reload = () =>
@@ -142,7 +151,7 @@ export function ProgramCard({
   }, [userId]);
 
   if (!data) return null;
-  if (inviteOnly && !data.invite && !setup) return null;
+  if (inviteOnly && !data.invite && !setup && !building) return null;
   const done = () => {
     void reload();
     onChanged?.();
@@ -158,8 +167,31 @@ export function ProgramCard({
   };
   const askingChoice = asking ? data.choices.find((c) => c.key === asking) : undefined;
   const askingVersion = asking ? data.versions?.[asking] : undefined;
+  const finishBuild = async (input: BuildInput) => {
+    const r = await startBuiltPlan(userId, input);
+    if (r.ok) {
+      setBuilt(null);
+      done();
+      onEditPlan?.();
+    }
+  };
   const windows = (
     <>
+      {building && (
+        <BuildPlanPopup
+          userId={userId}
+          busy={pending}
+          onClose={() => setBuilding(false)}
+          onDone={(input, plan) => {
+            setBuilding(false);
+            if (plan.program) {
+              setBuilt({ input, plan });
+              setUseVersion(false);
+              setSetup(plan.program.key);
+            } else start(() => finishBuild(input));
+          }}
+        />
+      )}
       {askingChoice && askingVersion && !program && (
         <Modal title={askingChoice.name} onClose={() => setAsking(null)} onBack={choosing ? () => setAsking(null) : undefined}>
           <div className="flex flex-col gap-2">
@@ -279,6 +311,8 @@ export function ProgramCard({
           nextMaxes={version?.setup.maxes}
           fromVersion={!!version}
           otherDays={data.otherDays}
+          partDays={data.partDays}
+          presetDays={built && built.plan.program?.key === program.key ? built.plan.program.days : undefined}
           alongside={adding}
           onBack={
             choosing || data.versions?.[program.key]
@@ -292,6 +326,7 @@ export function ProgramCard({
             setSetup(null);
             setChoosing(false);
             setAdding(false);
+            setBuilt(null);
           }}
           onStart={(input) =>
             start(async () => {
@@ -300,6 +335,11 @@ export function ProgramCard({
                 ...input,
                 ...(adding ? { add: true } : {}),
               });
+              if (r.ok && built) {
+                setSetup(null);
+                await finishBuild(built.input);
+                return;
+              }
               if (r.ok) {
                 setSetup(null);
                 setChoosing(false);
@@ -528,11 +568,14 @@ export function ProgramCard({
   if (data.invite) {
     return (
       <section className="space-y-3 rounded-2xl border border-accent/30 bg-accent/5 p-4">
-        <h4 className="font-display text-base font-semibold">Start a workout program?</h4>
-        <ProgramList choices={data.choices.filter((c) => STARTERS.includes(c.key))} edited={edited} onPick={pick} />
+        <h4 className="font-display text-base font-semibold">Start a workout plan?</h4>
+        <p className="text-sm text-muted">Pick your goals and days; Kairos puts together a program and what goes with it.</p>
+        <button type="button" onClick={() => setBuilding(true)} className={`${PRIMARY} w-full justify-center`}>
+          Build my plan
+        </button>
         <div className="flex flex-wrap gap-3 text-sm font-semibold">
           <button type="button" onClick={() => setChoosing(true)} className="text-accent">
-            More
+            Pick a program
           </button>
           {onSaved && (
             <button type="button" onClick={onSaved} className="text-accent">
@@ -632,8 +675,12 @@ export function ProgramCard({
   return (
     <section className="space-y-3 rounded-2xl border border-hairline bg-surface p-4">
       <h4 className="font-display text-base font-semibold">No plan yet</h4>
-      <button type="button" onClick={() => setChoosing(true)} className={`${PRIMARY} w-full justify-center`}>
-        New plan
+      <p className="text-sm text-muted">Pick your goals and days; Kairos puts together a program and what goes with it.</p>
+      <button type="button" onClick={() => setBuilding(true)} className={`${PRIMARY} w-full justify-center`}>
+        Build my plan
+      </button>
+      <button type="button" onClick={() => setChoosing(true)} className="w-full text-center text-sm font-semibold text-accent">
+        Pick a program
       </button>
       {onSaved && (
         <button type="button" onClick={onSaved} className="w-full text-center text-sm font-semibold text-accent">
@@ -815,7 +862,6 @@ export function WeekStrip({ days }: { days: StripDay[] }) {
 }
 
 /** The invite's three: easy starts. */
-const STARTERS = ["get-moving", "sets-of-ten", "full-body-3"];
 
 /** Kairos programs, My plans, or the household's plans. */
 function Chooser({
@@ -1077,6 +1123,8 @@ function ProgramSetupSteps({
   fromVersion = false,
   editMode = false,
   otherDays,
+  partDays,
+  presetDays,
   alongside = false,
   userId,
   onBack,
@@ -1093,8 +1141,15 @@ function ProgramSetupSteps({
   /** Changing the running program from the plan page (v0.747): "Save changes". */
   editMode?: boolean;
   /** What each weekday holds now, Sunday first (v0.748): the other days start
-   *  from it (the same program) or from its rest days (a new one). */
+   *  from it (the same program). */
   otherDays?: string[];
+  /** Each weekday without any program's entries (v0.846): a new program's
+   *  other days start from these, so the rest of the plan is kept. */
+  partDays?: string[];
+  /** Build my plan (v0.846): the program's weekdays, already placed. Days,
+   *  Other days, Cardio and Finishers are skipped; the plan's parts are
+   *  written after it starts. */
+  presetDays?: number[];
   busy: boolean;
   /** Open on the running program's plan (the next cycle, with changes). */
   initial?: CurrentSetup;
@@ -1108,9 +1163,13 @@ function ProgramSetupSteps({
   onStart: (input: SetupInput) => void;
 }) {
   const [step, setStep] = useState(0);
-  const steps: readonly string[] = alongside ? STEPS.filter((x) => !PLAN_WIDE.includes(x)) : STEPS;
+  const steps: readonly string[] = presetDays
+    ? STEPS.filter((x) => x !== "Days" && x !== "Other days" && x !== "Cardio" && x !== "Finishers")
+    : alongside
+      ? STEPS.filter((x) => !PLAN_WIDE.includes(x))
+      : STEPS;
   const cur = steps[step];
-  const [days, setDays] = useState<number[]>(initial?.days ?? program.defaultDays);
+  const [days, setDays] = useState<number[]>(presetDays ?? initial?.days ?? program.defaultDays);
   const [picks, setPicks] = useState<Record<string, string | null>>(() => {
     if (initial) return { ...initial.picks };
     const out: Record<string, string | null> = {};
@@ -1131,7 +1190,9 @@ function ProgramSetupSteps({
   const [warmup, setWarmup] = useState<string>(current.warmup ? (current.warmupRoutine ?? "") : "");
   const [cardio, setCardio] = useState<number[] | null>(null);
   const [conditioning, setConditioning] = useState<number[]>(current.conditioningDays);
-  const [other, setOther] = useState<Record<number, string>>(() => startOther(otherDays, editMode));
+  const [other, setOther] = useState<Record<number, string>>(() =>
+    presetDays ? {} : editMode ? startOther(otherDays, true) : partDays ? startOther(partDays, true) : startOther(otherDays, false),
+  );
   // Finishers after the lifts (v0.754), by weekday; the running program's own when changing it.
   const [finishers, setFinishers] = useState<Record<number, string>>(() => ({ ...(initial?.finishers ?? {}) }));
   const [maxText, setMaxText] = useState<Record<string, string>>({});

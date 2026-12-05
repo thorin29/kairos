@@ -53,10 +53,10 @@ export function stretchRotationFor(splits: SplitsRole | null): string[] {
 
 /** The proposal: spread-out training days, after the workout; not on rest
  *  days or long splits days. */
-export function proposeStretchWeek(days: readonly StretchDayInfo[], splits: readonly SplitsRole[] | null): StretchDayPlan[] {
+export function proposeStretchWeek(days: readonly StretchDayInfo[], splits: readonly SplitsRole[] | null, wantDays?: number): StretchDayPlan[] {
   const info = (dow: number): StretchDayInfo => days.find((d) => d.dow === dow) ?? { dow, rest: false, busy: false, sports: 0 };
   const role = (dow: number): SplitsRole | null => (splits ? (splits[dow] ?? "off") : null);
-  const want = splits && splits.some((r) => r !== "off") ? 2 : 3;
+  const want = wantDays ?? (splits && splits.some((r) => r !== "off") ? 2 : 3);
   const ok = (d: number) => !info(d).rest && role(d) !== "long";
   // Prefer days with a workout to follow, then middle-split days (room for
   // the hamstrings), then days without hockey.

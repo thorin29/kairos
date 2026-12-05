@@ -1738,6 +1738,8 @@ export async function loadProgramsFor(userId: string): Promise<{
   plan: PlanSummary;
   /** What each weekday holds now, Sunday first (v0.748). */
   otherDays: string[];
+  /** Each weekday without any program's entries (v0.846). */
+  partDays: string[];
   /** Programs running beside the first (v0.749), each with its setup. */
   also: (ProgramInfo & { setup: CurrentSetup | null })[];
   /** Two or more main groups with no new best in 4 weeks (v0.752), or null. */
@@ -1753,14 +1755,15 @@ export async function loadProgramsFor(userId: string): Promise<{
     routinesFor(userId),
     currentSetup(userId),
   ]);
-  const [versions, plan, otherDays, also, plateau] = await Promise.all([
+  const [versions, plan, otherDays, partDays, also, plateau] = await Promise.all([
     versionsFor(userId, choices),
     planSummary(userId, active ? (setup?.days ?? []) : []),
     currentOtherDays(userId),
+    currentOtherDays(userId, { withoutPrograms: true }),
     alsoPrograms(userId),
     plateauFor(userId, todayISO()),
   ]);
-  return { choices, active, invite, current, warmups, setup, versions, plan, otherDays, also, plateau };
+  return { choices, active, invite, current, warmups, setup, versions, plan, otherDays, partDays, also, plateau };
 }
 
 /** Pick 5/3/1's 7th week (v0.783): "deload" or "test". */
@@ -2166,6 +2169,31 @@ export async function savePart(userId: string, kind: string, roles: string[]) {
   if (!isPartKind(kind)) return { ok: false as const, error: "Unknown part." };
   const { applyPart } = await import("@/lib/workouts/parts-run");
   const r = await applyPart(userId, kind, roles);
+  if (r.ok) refresh();
+  return r;
+}
+
+/** Build my plan (v0.846): hockey on the calendar, to start from. */
+export async function loadBuildSetup(userId: string) {
+  await requireCanActFor(userId);
+  const { buildSetup } = await import("@/lib/workouts/build-run");
+  return buildSetup(userId);
+}
+
+/** Build my plan (v0.846): the proposal for goals and a week. */
+export async function proposeBuildPlan(userId: string, input: unknown) {
+  await requireCanActFor(userId);
+  const { proposeBuild } = await import("@/lib/workouts/build-run");
+  return proposeBuild(input);
+}
+
+/** Build my plan (v0.846): write rest days and the parts (after the program
+ *  is started, when there is one). */
+export async function startBuiltPlan(userId: string, input: unknown) {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  const { startBuiltPlan: start } = await import("@/lib/workouts/build-run");
+  const r = await start(userId, input);
   if (r.ok) refresh();
   return r;
 }

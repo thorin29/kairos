@@ -344,6 +344,16 @@ ms, household zone, from the last 36 h on so a phone can catch up); `minute`
 stays for old apps. Events carry `allDay` (an all-day `startMs` is midnight
 UTC of its date).
 
+`GET /workouts/build` (v0.846) → { sports: [7 counts], sportLine }: hockey
+on the calendar for Build my plan. `POST /workouts/build/propose` { goals,
+goalie, days, minutes, sports, counts?, program? } → { program: { key, name,
+days, why } | null, programChoices, parts: [{ kind, label, count, why, roles
+}], leftOut, week: [{ dow, rest, items, why, minutes }], restDays }; writes
+nothing. `POST /workouts/build/start` (same body) writes rest days and the
+parts; start the program first with programs/start on the proposal's
+program days. `GET /workouts/programs` gains `partDays` (each weekday
+without any program's entries): a new program's Other days start from it.
+
 `GET /workouts/parts` (v0.845) → { parts: [{ key, label, days, line,
 editable }], addable: [{ key, label, line }] }: what the plan is made of.
 key is a part kind, "program:<id>", "endurance", "carry", "mobility",

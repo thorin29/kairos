@@ -65,7 +65,13 @@ const UPPER = new Set(["CHEST", "BACK", "SHOULDERS"]);
 const gap = (a: number, b: number) => Math.min(Math.abs(a - b), 7 - Math.abs(a - b));
 
 /** Kairos's proposal for a part with "on" / "off" days. */
-export function proposePart(kind: Exclude<PartKind, "splits" | "stretch">, days: readonly PartDayInfo[]): PartDayPlan[] {
+export function proposePart(
+  kind: Exclude<PartKind, "splits" | "stretch">,
+  days: readonly PartDayInfo[],
+  /** Build my plan (v0.846): how many days, and days already full for the
+   *  time a person has (used only when nothing else fits). */
+  opts: { want?: number; full?: (dow: number) => boolean } = {},
+): PartDayPlan[] {
   const info = (dow: number): PartDayInfo => days.find((d) => d.dow === dow) ?? { dow, rest: false, groups: [], sports: 0, busy: false };
   const legs = (d: number) => info(d).groups.some((g) => LEGS.has(g) || g === "DEADLIFT");
   const upper = (d: number) => info(d).groups.some((g) => UPPER.has(g));
@@ -73,7 +79,7 @@ export function proposePart(kind: Exclude<PartKind, "splits" | "stretch">, days:
   const sport = (d: number) => info(d).sports > 0;
   const sportNext = (d: number) => sport((d + 1) % 7);
 
-  const want = kind === "core" || kind === "cardio" ? 2 : 1;
+  const want = opts.want ?? (kind === "core" || kind === "cardio" ? 2 : 1);
   // Days it can't go, with the reason shown.
   const blocked = (d: number): string | null => {
     if (info(d).rest) return "Stays your rest day";
@@ -89,6 +95,7 @@ export function proposePart(kind: Exclude<PartKind, "splits" | "stretch">, days:
     if (kind === "core" || kind === "iso") s += info(d).busy ? 0 : 1;
     if (kind === "arms") s += (upper(d) ? 2 : 0) + (info(d).busy ? 0 : 1);
     if (kind === "cardio" || kind === "conditioning") s += info(d).busy ? 1 : 0;
+    if (opts.full?.(d)) s += 5;
     return s;
   };
   const candidates = [0, 1, 2, 3, 4, 5, 6].filter((d) => !blocked(d)).sort((a, b) => score(a) - score(b) || a - b);
@@ -99,7 +106,21 @@ export function proposePart(kind: Exclude<PartKind, "splits" | "stretch">, days:
       if (!picks.includes(d) && picks.every((p) => gap(p, d) >= minGap)) picks.push(d);
     }
   }
+  // Asked for more days than the rules leave (Build my plan's counts): the
+  // remaining training days, the day before legs ahead of a leg day.
+  const squeezed: number[] = [];
+  if (opts.want != null && picks.length < want) {
+    const soft = [0, 1, 2, 3, 4, 5, 6]
+      .filter((d) => !info(d).rest && !picks.includes(d))
+      .sort((a, b) => Number(legs(a)) - Number(legs(b)) || score(a) - score(b) || a - b);
+    for (const d of soft) {
+      if (picks.length >= want) break;
+      picks.push(d);
+      squeezed.push(d);
+    }
+  }
   return [0, 1, 2, 3, 4, 5, 6].map((dow) => {
+    if (squeezed.includes(dow)) return { dow, role: "on" as const, why: `${blocked(dow) ?? "Busy day"}, but no better day: keep it easy` };
     const no = blocked(dow);
     if (no) return { dow, role: "off" as const, why: no };
     if (!picks.includes(dow)) return { dow, role: "off" as const, why: "" };

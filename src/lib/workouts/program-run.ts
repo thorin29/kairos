@@ -1009,10 +1009,13 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
   const changedOther: [number, string][] = [];
   const finishersToMake: [number, string][] = [];
   if (otherIn) {
-    const all = (await prisma.plannedWorkout.findMany({
+    const every = (await prisma.plannedWorkout.findMany({
       where: { userId },
-      select: { id: true, name: true, dayOfWeek: true, category: true, muscleGroup: true, isRest: true, hiitWorkoutId: true, core: true },
-    })) as { id: string; name: string; dayOfWeek: number; category: string | null; muscleGroup: string | null; isRest: boolean; hiitWorkoutId: string | null; core: unknown }[];
+      select: { id: true, name: true, dayOfWeek: true, category: true, muscleGroup: true, isRest: true, hiitWorkoutId: true, core: true, programId: true },
+    })) as { id: string; name: string; dayOfWeek: number; category: string | null; muscleGroup: string | null; isRest: boolean; hiitWorkoutId: string | null; core: unknown; programId: string | null }[];
+    // The program being replaced (v0.846): its own entries never count as a
+    // day's other part, so a day it leaves is kept as the rest of the plan has it.
+    const all = replacing ? every.filter((r) => r.programId !== replacing.id) : every;
     const onProgram = new Set(input.days);
     keepIds = [];
     for (let d = 0; d < 7; d++) {
@@ -1299,11 +1302,14 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
 /** What each weekday holds now, as an Other days choice (v0.748), Sunday
  *  first: the setup starts from these for the same program, and from the
  *  rest days alone for a new one. */
-export async function currentOtherDays(userId: string): Promise<string[]> {
-  const all = (await prisma.plannedWorkout.findMany({
+export async function currentOtherDays(userId: string, opts: { withoutPrograms?: boolean } = {}): Promise<string[]> {
+  const rows = (await prisma.plannedWorkout.findMany({
     where: { userId },
-    select: { name: true, dayOfWeek: true, category: true, muscleGroup: true, isRest: true, hiitWorkoutId: true, core: true },
-  })) as { name: string; dayOfWeek: number; category: string | null; muscleGroup: string | null; isRest: boolean; hiitWorkoutId: string | null; core: unknown }[];
+    select: { name: true, dayOfWeek: true, category: true, muscleGroup: true, isRest: true, hiitWorkoutId: true, core: true, programId: true },
+  })) as { name: string; dayOfWeek: number; category: string | null; muscleGroup: string | null; isRest: boolean; hiitWorkoutId: string | null; core: unknown; programId: string | null }[];
+  // A new program (v0.846) keeps the plan's other parts: each day as it is
+  // without any program's own entries.
+  const all = opts.withoutPrograms ? rows.filter((r) => !r.programId) : rows;
   return Array.from({ length: 7 }, (_, d) => otherKindOf(all.filter((r) => r.dayOfWeek === d)));
 }
 

@@ -1,5 +1,29 @@
 # Decisions
 
+## 2026-12 — Build my plan (v0.846, app 0.614)
+
+- Step 3 of claude/build-my-plan.md. Goals (up to 3), days, time per day,
+  hockey (calendar, or usual days when it has none), "do you play goal".
+  `buildPlan` (pure) picks a program by goal and days (5/3/1 or Beginners
+  for strength, BBB or Sets of 10 for muscle, In-season full body for a
+  sports season, Just get moving / Maintain for staying healthy, Maintain
+  as the 2-day floor), spreads its days off hockey, then places parts with
+  the same rules as "+ Add a part" (counts adjustable; asked-for days that
+  no rule allows go on the least-bad day with a "keep it easy" note), and
+  flags days over the time per day. Equipment isn't asked: the household's
+  equipment already drives lift choices.
+- Writing: with a program, its normal setup runs in a builder mode on the
+  placed days (Lifts, Warm-up, Maxes, Review only; no Other days, Cardio or
+  Finishers), then `startBuiltPlan` adds rest days and the parts. Without
+  one, the parts go straight in. Nothing is deleted by the builder.
+- Entry: "No plan yet" and the invite (web and app, and the app's home
+  invite) open Build my plan first, with Pick a program beside it. The
+  invite's three starter programs were replaced by it.
+- Reversed v0.748's "a new program starts the other days fresh": the owner
+  wants switching programs to keep the rest of the plan. Other days now
+  start from each day without any program's entries (`partDays`), and the
+  server never counts the replaced program's own rows as a day's other part.
+
 ## 2026-12 — Your plan's parts (v0.845, app 0.613)
 
 - Step 2 of the guided setup (claude/build-my-plan.md). A plan's parts are
