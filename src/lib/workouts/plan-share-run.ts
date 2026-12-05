@@ -4,7 +4,7 @@ import { fromDateColumn, todayISO, toDateColumn } from "@/lib/dates";
 import { generateWorkoutTasks } from "@/lib/workouts/generate";
 import { loadDayOrders, saveDayOrder } from "@/lib/workouts/day-order";
 import { cleanPlanScheme } from "@/lib/workouts/programs";
-import { nameKey } from "@/lib/workouts/library";
+import { LIBRARY, nameKey } from "@/lib/workouts/library";
 import { routineFor } from "@/lib/workouts/warmup-run";
 import {
   FILE_FORMAT,
@@ -235,7 +235,64 @@ async function importContext() {
   return { pool, workouts };
 }
 
-export type ImportPreview = ImportPlan & { summary: string; name: string | null; workoutCount: number };
+export type ImportPreview = ImportPlan & {
+  summary: string;
+  name: string | null;
+  workoutCount: number;
+  /** v0.848 (a file from an AI): parts it sets up ("Core: Tue, Fri"), what
+   *  its author says, and things to look at before importing. */
+  parts?: string[];
+  notes?: string | null;
+  checks?: string[];
+};
+
+const PART_NAME: Record<string, string> = {
+  core: "Core",
+  arms: "Arms",
+  iso: "Isometric",
+  cardio: "Cardio",
+  conditioning: "Conditioning",
+  stretch: "General stretching",
+  splits: "Goalie splits",
+};
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const daysText = (days: number[]) =>
+  [...days].sort((a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b)).map((d) => DAY[d]).join(", ");
+
+/** What to look at before importing (v0.848): parts on the file's rest days,
+ *  leg work on hockey days, movements that need equipment the household
+ *  doesn't have. */
+async function importChecks(userId: string, file: WorkoutsFile): Promise<string[]> {
+  const out: string[] = [];
+  const rest = new Set(file.plan.filter((e) => e.rest).map((e) => e.day));
+  for (const p of file.parts ?? []) {
+    const on = p.days.filter((d) => rest.has(d));
+    if (on.length) out.push(`${PART_NAME[p.kind] ?? p.kind} on ${daysText(on)}, a rest day in this plan.`);
+  }
+  const { upcomingSportsByDow } = await import("@/lib/workouts/splits-run");
+  const sports = await upcomingSportsByDow(userId);
+  const legDays = [...new Set(file.plan.filter((e) => !e.rest && e.movements.some((m) => m.muscleGroup === "LEGS" || m.muscleGroup === "DEADLIFT")).map((e) => e.day))];
+  const onSport = legDays.filter((d) => sports[d] > 0);
+  if (onSport.length) out.push(`Leg work on ${daysText(onSport)}, when you have hockey on your calendar.`);
+  const { loadEquipment } = await import("@/lib/workouts/library-run");
+  const equipment = await loadEquipment();
+  const have = new Set(equipment.filter((e) => e.have).map((e) => e.key));
+  const label = new Map(equipment.map((e) => [e.key, e.label]));
+  const missing = new Map<string, string[]>();
+  for (const e of file.plan)
+    for (const m of e.movements) {
+      const lib = LIBRARY.find((x) => nameKey(x.name) === nameKey(m.name));
+      for (const k of lib?.equipment ?? []) {
+        if (have.has(k)) continue;
+        const list = missing.get(k) ?? [];
+        if (!list.includes(m.name)) list.push(m.name);
+        missing.set(k, list);
+      }
+    }
+  for (const [k, names] of missing) out.push(`Needs ${label.get(k) ?? k}, which isn't in your equipment: ${names.join(", ")}.`);
+  return out;
+}
 
 /** What a file holds and what importing it would add. */
 export async function previewImport(userId: string, raw: unknown): Promise<{ ok: true; preview: ImportPreview } | { ok: false; error: string }> {
@@ -243,7 +300,21 @@ export async function previewImport(userId: string, raw: unknown): Promise<{ ok:
   if (!r.ok) return r;
   const { pool, workouts } = await importContext();
   const p = planImport(r.file, pool, workouts, userId);
-  return { ok: true, preview: { ...p, summary: planSummary(r.file.plan), name: r.file.name, workoutCount: r.file.workouts.length } };
+  const parts = (r.file.parts ?? []).map(
+    (x) => `${PART_NAME[x.kind] ?? x.kind}: ${daysText(x.days)}${x.plan ? ` (${x.plan === "c25k" ? "Couch to 5K" : "Aerobic base"})` : ""}`,
+  );
+  return {
+    ok: true,
+    preview: {
+      ...p,
+      summary: planSummary(r.file.plan),
+      name: r.file.name,
+      workoutCount: r.file.workouts.length,
+      ...(parts.length ? { parts } : {}),
+      ...(r.file.notes ? { notes: r.file.notes } : {}),
+      checks: await importChecks(userId, r.file),
+    },
+  };
 }
 
 export type ImportMode = "replace" | "add";
@@ -427,6 +498,24 @@ export async function applyImport(
   if (mode === "replace" && file.order) {
     if (file.order.everyDay.length) await saveDayOrder(userId, null, file.order.everyDay);
     for (const d of [0, 1, 2, 3, 4, 5, 6]) await saveDayOrder(userId, d, file.order.days[String(d)] ?? null);
+  }
+  // Parts (v0.848): set up the way "+ Add a part" does, on the file's days.
+  // Goalie splits first, so General stretching follows its days.
+  if (file.parts?.length) {
+    const { applyPart } = await import("@/lib/workouts/parts-run");
+    const { applySplits, splitsSetup } = await import("@/lib/workouts/splits-run");
+    const { applyStretch } = await import("@/lib/workouts/stretch-run");
+    const roles = (days: number[]) => [0, 1, 2, 3, 4, 5, 6].map((d) => (days.includes(d) ? "on" : "off"));
+    for (const p of [...file.parts].sort((a, b) => Number(b.kind === "splits") - Number(a.kind === "splits"))) {
+      if (p.kind === "splits") {
+        // Kairos's own roles (long, practice, middle) on the file's days.
+        const proposal = await splitsSetup(userId);
+        const r = [...proposal.days].sort((a, b) => a.dow - b.dow).map((d) => (p.days.includes(d.dow) ? (d.role === "off" ? "short" : d.role) : "off"));
+        await applySplits(userId, r);
+      } else if (p.kind === "stretch") await applyStretch(userId, roles(p.days));
+      else await applyPart(userId, p.kind as never, roles(p.days), p.kind === "cardio" ? { cardioPlan: (p.plan as never) ?? null } : {});
+      plans++;
+    }
   }
   await generateWorkoutTasks();
   return { ok: true, added: { plans, movements: movementsAdded, workouts: workoutsAdded } };

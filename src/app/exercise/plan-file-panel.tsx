@@ -3,6 +3,7 @@
 import { PRIMARY_BTN, SECONDARY_BTN, SECONDARY_LG } from "./buttons";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import {
+  exportForAi,
   exportMyWorkouts,
   importWorkouts,
   loadHouseholdPlans,
@@ -114,13 +115,28 @@ export function ImportChoice({
   return (
     <>
       <div className="space-y-1">
-        {preview.summary ? <p className="text-sm">{preview.summary}</p> : <p className="text-sm text-muted">No plan, workouts only.</p>}
+        {preview.name && <p className="text-[15px] font-semibold">{preview.name}</p>}
+        {preview.notes && <p className="whitespace-pre-line text-sm">{preview.notes}</p>}
+        {preview.summary ? (
+          <p className="text-sm">{preview.summary}</p>
+        ) : (
+          <p className="text-sm text-muted">{preview.parts?.length ? "No workouts of its own, parts only." : "No plan, workouts only."}</p>
+        )}
+        {preview.parts && preview.parts.length > 0 && <p className="text-sm">Sets up {preview.parts.join(" · ")}</p>}
         {adds.length > 0 && <p className="text-xs text-muted">Adds {adds.join(" and ")} of your own.</p>}
+        {preview.newMovements.length > 0 && <p className="text-xs text-muted">New: {preview.newMovements.map((m) => m.name).join(", ")}</p>}
         {preview.newWorkouts.length > 0 && <p className="text-xs text-muted">{preview.newWorkouts.join(", ")}</p>}
       </div>
+      {preview.checks && preview.checks.length > 0 && (
+        <ul className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          {preview.checks.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+      )}
       {error && <p className="text-sm text-red-700">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        {preview.entries > 0 && (
+        {(preview.entries > 0 || (preview.parts?.length ?? 0) > 0) && (
           <button
             type="button"
             disabled={busy}
@@ -133,14 +149,14 @@ export function ImportChoice({
           </button>
         )}
         <button type="button" disabled={busy} onClick={() => onPick("add")} className={QUIET}>
-          {preview.entries > 0 ? "Add to my plan" : "Add the workouts"}
+          {preview.entries > 0 || preview.parts?.length ? "Add to my plan" : "Add the workouts"}
         </button>
       </div>
     </>
   );
 }
 
-type Open = "menu" | "export" | "import" | "share" | "plans" | "mine" | null;
+type Open = "menu" | "export" | "import" | "share" | "plans" | "mine" | "ai-out" | "ai-in" | null;
 
 /**
  * Export, Import, Share this plan and Household plans (v0.618), each in its
@@ -162,6 +178,12 @@ export function PlanFilePanel({ userId, inline = false }: { userId: string; /** 
   const [name, setName] = useState("");
   const [plans, setPlans] = useState<SharedPlanRow[] | null>(null);
   const [picked, setPicked] = useState<SharedPlanRow | null>(null);
+  // Export for AI (v0.848): what to ask for, the text made, and the reply pasted back.
+  const [ask, setAsk] = useState("");
+  const [lifts, setLifts] = useState(true);
+  const [pack, setPack] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [reply, setReply] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const close = () => {
@@ -171,6 +193,9 @@ export function PlanFilePanel({ userId, inline = false }: { userId: string; /** 
     setText(null);
     setPreview(null);
     setPicked(null);
+    setPack("");
+    setCopied(false);
+    setReply("");
   };
   const show = (o: Open) => {
     close();
@@ -251,6 +276,8 @@ export function PlanFilePanel({ userId, inline = false }: { userId: string; /** 
                 ["share", ShareIcon, "Share with the household"],
                 ["export", DownloadIcon, "Export a file"],
                 ["import", UploadIcon, "Import a file"],
+                ["ai-out", DownloadIcon, "Export for AI"],
+                ["ai-in", UploadIcon, "Import from AI"],
               ] as const
             ).map(([k, Icon, label]) => (
               <button
@@ -311,6 +338,130 @@ export function PlanFilePanel({ userId, inline = false }: { userId: string; /** 
               {error && <p className="text-sm text-red-700">{error}</p>}
               <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className={PRIMARY}>
                 {busy ? "Reading…" : "Choose a file"}
+              </button>
+            </>
+          )}
+        </Modal>
+      )}
+
+      {open === "ai-out" && (
+        <Modal title="Export for AI" onClose={close}>
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">
+            <li>Say what you want, then make the text.</li>
+            <li>Copy it into an AI chat (ChatGPT, Claude, Gemini) and answer its questions.</li>
+            <li>Paste its answer into Import from AI. You see everything before it changes your plan.</li>
+          </ol>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-widest text-muted">What you want</span>
+            <textarea
+              value={ask}
+              onChange={(e) => setAsk(e.target.value)}
+              rows={4}
+              maxLength={2000}
+              placeholder="Get stronger and add goalie stretching, 5 days a week, 45 minutes, keep Sunday off."
+              className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
+            />
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={lifts} onChange={(e) => setLifts(e.target.checked)} />
+            Include my recent lifts
+          </label>
+          <p className="text-xs text-muted">It includes your plan, rest days, hockey days, equipment and the movement list. No names or contact details.</p>
+          {error && <p className="text-sm text-red-700">{error}</p>}
+          {pack ? (
+            <>
+              <textarea readOnly value={pack} rows={8} className="w-full rounded-xl border border-hairline bg-ground px-3 py-2 font-mono text-xs" />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void navigator.clipboard.writeText(pack).then(() => setCopied(true)).catch(() => setError("Couldn't copy. Select the text and copy it."))}
+                  className={PRIMARY}
+                >
+                  {copied ? "Copied" : "Copy"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = URL.createObjectURL(new Blob([pack], { type: "text/plain" }));
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `kairos-plan-for-ai-${new Date().toLocaleDateString("en-CA")}.txt`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className={QUIET}
+                >
+                  Download
+                </button>
+              </div>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                start(async () => {
+                  try {
+                    setPack(await exportForAi(userId, ask, lifts));
+                  } catch {
+                    setError("Couldn't make the text. Try again.");
+                  }
+                })
+              }
+              className={PRIMARY}
+            >
+              {busy ? "Making it…" : "Make the text"}
+            </button>
+          )}
+        </Modal>
+      )}
+
+      {open === "ai-in" && (
+        <Modal title="Import from AI" onClose={close}>
+          {done ? (
+            <p className="text-sm" aria-live="polite">
+              {done}
+            </p>
+          ) : preview && text ? (
+            <ImportChoice
+              preview={preview}
+              busy={busy}
+              error={error}
+              onPick={(how) =>
+                start(async () => {
+                  const r = await importWorkouts(userId, text, how);
+                  if (!r.ok) setError(r.error);
+                  else setDone(added(r.added));
+                })
+              }
+            />
+          ) : (
+            <>
+              <p className="text-sm text-muted">Paste the AI&apos;s whole answer, or just its JSON block.</p>
+              <textarea
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                rows={10}
+                className="w-full rounded-xl border border-hairline bg-surface px-3 py-2 font-mono text-xs outline-none focus:border-accent"
+              />
+              {error && <p className="text-sm text-red-700">{error}</p>}
+              <button
+                type="button"
+                disabled={busy || reply.trim().length < 20}
+                onClick={() =>
+                  start(async () => {
+                    setError("");
+                    const r = await previewWorkoutsImport(userId, reply);
+                    if (!r.ok) setError(r.error);
+                    else {
+                      setText(reply);
+                      setPreview(r.preview);
+                    }
+                  })
+                }
+                className={PRIMARY}
+              >
+                {busy ? "Checking…" : "Check it"}
               </button>
             </>
           )}

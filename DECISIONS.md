@@ -1,5 +1,24 @@
 # Decisions
 
+## 2026-12 — Export for AI and import from AI (v0.848, app 0.616)
+
+- Built on the workouts file (v0.618) rather than a new format: an AI
+  answers in `kairos-workouts` format 1, plus two optional fields, `parts`
+  ([{ kind, days, plan? }], kinds core, arms, iso, cardio (+ c25k / base),
+  conditioning, stretch, splits) and `notes`. Old files read as before.
+- The pack is plain text with the person's request, week (Monday first),
+  parts, rest days, hockey (calendar), equipment, optional top sets from the
+  last 12 weeks, the pool's names by category and group, the answer format
+  with an example (which the tests read back), and a request for an
+  evidence-based plan with a short why. No names, contact details or ids.
+- Import takes the whole reply: `readWorkoutsFile` falls back to
+  `extractFileJson` (a ```json block, else the first balanced object naming
+  the kind). Preview adds the notes, parts, new movement names and checks:
+  parts on the file's rest days, leg work on calendar hockey days, library
+  equipment the household lacks. Apply runs the parts after the plan, splits
+  first, through the same code as "+ Add a part"; splits gets Kairos's roles
+  on the file's days.
+
 ## 2026-12 — Cardio programs (v0.847, app 0.615)
 
 - Step 4 of claude/build-my-plan.md: something real for an Endurance goal.

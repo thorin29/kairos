@@ -344,6 +344,12 @@ ms, household zone, from the last 36 h on so a phone can catch up); `minute`
 stays for old apps. Events carry `allDay` (an all-day `startMs` is midnight
 UTC of its date).
 
+Export for AI (v0.848): `POST /workouts/plan/ai` { request?, lifts?: true }
+→ { text }. `POST /workouts/plan/import` accepts the AI's whole reply as
+`file` (the JSON is found inside it); files may carry `parts` ([{ kind,
+days, plan? }]) and `notes`, and the preview adds `parts` ("Core: Tue, Fri"),
+`notes` and `checks` (things to look at before importing).
+
 Cardio programs (v0.847): `GET /workouts/parts/cardio?plan=c25k|base|any`
 proposes days for that program (3 a week); the setup also returns
 `cardioPlan` (the program it follows, null for any cardio). `POST

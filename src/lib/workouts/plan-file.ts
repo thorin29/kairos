@@ -72,6 +72,12 @@ export type FileSession = {
   sets: FileSet[];
 };
 
+/** A part Kairos sets up and progresses itself (v0.848, from an AI's file):
+ *  core, arms, iso, cardio (with an optional program), conditioning,
+ *  stretch or splits, on these weekdays. */
+export type FilePart = { kind: string; days: number[]; plan?: string };
+export const FILE_PART_KINDS = ["core", "arms", "iso", "cardio", "conditioning", "stretch", "splits"] as const;
+
 export type WorkoutsFile = {
   kind: typeof FILE_KIND;
   format: number;
@@ -84,6 +90,9 @@ export type WorkoutsFile = {
   workouts: FileWorkout[];
   /** Everything logged, when asked for. Never imported. */
   history?: FileSession[];
+  /** v0.848: parts to set up, and what the file's author says about it. */
+  parts?: FilePart[];
+  notes?: string | null;
 };
 
 const WORKOUT_TYPES: readonly string[] = [
@@ -136,7 +145,14 @@ export function readWorkoutsFile(raw: unknown): { ok: true; file: WorkoutsFile }
     try {
       data = JSON.parse(raw);
     } catch {
-      return { ok: false, error: "That isn't a workouts file." };
+      // An AI's whole reply pasted in (v0.848): the file inside it.
+      const inner = extractFileJson(raw);
+      try {
+        data = inner ? JSON.parse(inner) : null;
+      } catch {
+        data = null;
+      }
+      if (!data) return { ok: false, error: "There's no workouts file in that. Paste the AI's whole answer, or the JSON block." };
     }
   }
   const o = obj(data);
@@ -226,7 +242,18 @@ export function readWorkoutsFile(raw: unknown): { ok: true; file: WorkoutsFile }
     order = { everyDay: clean(ord.everyDay), days };
   }
 
-  if (plan.length === 0 && workouts.length === 0) return { ok: false, error: "There's no plan or workout in that file." };
+  const parts: FilePart[] = [];
+  for (const p of arr(o.parts, 20)) {
+    const x = obj(p);
+    const kind = oneOf(x?.kind, FILE_PART_KINDS);
+    if (!x || !kind || parts.some((q) => q.kind === kind)) continue;
+    const days = [...new Set(arr(x.days, 7).filter((d): d is number => typeof d === "number" && Number.isInteger(d) && d >= 0 && d <= 6))];
+    if (!days.length) continue;
+    const plan = kind === "cardio" ? oneOf(x.plan, ["c25k", "base"]) : null;
+    parts.push({ kind, days, ...(plan ? { plan } : {}) });
+  }
+
+  if (plan.length === 0 && workouts.length === 0 && parts.length === 0) return { ok: false, error: "There's no plan or workout in that file." };
   return {
     ok: true,
     file: {
@@ -237,9 +264,42 @@ export function readWorkoutsFile(raw: unknown): { ok: true; file: WorkoutsFile }
       plan,
       order,
       workouts,
+      ...(parts.length ? { parts } : {}),
+      ...(str(o.notes, 1500) ? { notes: str(o.notes, 1500) } : {}),
     },
   };
 }
+
+/**
+ * The workouts file in an AI's reply: a ```json block, or the first balanced
+ * {...} that names the kind. Null when there's none.
+ */
+export function extractFileJson(text: string): string | null {
+  const fenced = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map((m) => m[1].trim());
+  for (const f of fenced) if (f.startsWith("{") && f.includes(FILE_KIND)) return f;
+  const at = text.indexOf("{");
+  for (let start = at; start >= 0; start = text.indexOf("{", start + 1)) {
+    let depth = 0;
+    let inStr = false;
+    for (let i = start; i < text.length; i++) {
+      const c = text[i];
+      if (inStr) {
+        if (c === "\\") i++;
+        else if (c === '"') inStr = false;
+        continue;
+      }
+      if (c === '"') inStr = true;
+      else if (c === "{") depth++;
+      else if (c === "}" && --depth === 0) {
+        const s = text.slice(start, i + 1);
+        if (s.includes(FILE_KIND)) return s;
+        break;
+      }
+    }
+  }
+  return null;
+}
+
 
 export type ImportPool = { id: string; name: string; category: string; ownerId: string | null }[];
 export type ImportWorkouts = { id: string; name: string; ownerId: string | null; approved: boolean }[];

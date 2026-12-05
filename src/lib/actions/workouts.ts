@@ -2201,3 +2201,11 @@ export async function startBuiltPlan(userId: string, input: unknown) {
   if (r.ok) refresh();
   return r;
 }
+
+/** Export for AI (v0.848): the text to paste into an AI chat. */
+export async function exportForAi(userId: string, request: string, lifts: boolean): Promise<string> {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  const { aiPackFor } = await import("@/lib/workouts/ai-pack-run");
+  return aiPackFor(userId, { request: String(request ?? ""), lifts: lifts === true });
+}

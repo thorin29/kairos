@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.847.0";
+export const APP_VERSION = "0.848.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,14 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.848.0",
+    summary: [
+      "Export for AI: Saved plans → Export for AI makes one text to paste into ChatGPT, Claude or Gemini: what you want, your week, rest and hockey days, your equipment, your recent lifts if you like, the movements Kairos knows, and the exact format to answer in. No names or contact details.",
+      "Import from AI: paste the AI's whole answer. Before anything changes you see its notes, the plan, the parts it sets up (Core, cardio programs, stretching, Goalie splits), new movements, and anything to look at: a part on a rest day, leg work on a hockey day, equipment you don't have. Then Replace my plan or Add to my plan.",
+      "Workouts files can now carry parts and notes; Kairos sets the parts up the way + Add a part does.",
+    ],
+  },
   {
     version: "0.847.0",
     summary: [
