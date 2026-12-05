@@ -1,5 +1,21 @@
 # Decisions
 
+## 2026-12 — Chores page all round checks, Your turn (v0.842, app 0.610)
+
+- The Chores page still used Done buttons on Always open and Up for grabs,
+  so it didn't read like Tasks. Both are round checks now (one tap logs or
+  claims-and-completes, as the buttons did); Get ahead keeps "Do it now".
+- Always open: today's count sits in the circle, ring and number in the
+  chore's badge color (`CHORE_ICONS[icon].hex`; Chores orange without one);
+  `alwaysOpen` rows carry `icon` on web and in `/dashboard`.
+- Your turn (`furthestBehind` on a shared chore): its own red card on the
+  page ("You last did it N days ago, longer than anyone else") and a red
+  "YOUR TURN" box on the tile, web and app; the rest stay amber (owner: the
+  page and tile colors always match). Up for grabs lines: "Shared · you last
+  did it N days ago", "Shared · you've never done it", "Released by Sam",
+  plus "· due Dec 3" in red when overdue. The web tile shows Your turn for
+  the first time. The notification is unchanged.
+
 ## 2026-12 — Tile heights, up for grabs, paused workouts (v0.841, app 0.609)
 
 - A grid row is as tall as its tallest tile; the Tasks tile's three

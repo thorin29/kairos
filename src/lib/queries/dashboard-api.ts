@@ -175,6 +175,8 @@ export type ApiDashboard = {
     title: string;
     readyAtMs: number | null;
     myCount: number;
+    /** Its badge key (v0.842), so the count circle takes the badge's color. */
+    icon: string | null;
   }[];
   /** Glyphs for chores this person completed today (one per icon, count for
    *  always-open repeats), shown after the Chores summary line. */
@@ -397,6 +399,7 @@ export async function loadApiDashboard(
       title: c.title,
       readyAtMs: c.readyAtMs,
       myCount: c.byUser.find((u) => u.id === userId)?.count ?? 0,
+      icon: c.icon,
     }));
   }
 

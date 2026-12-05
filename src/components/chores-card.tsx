@@ -18,6 +18,7 @@ export function ChoresTile({
   openTitles,
   badges = [],
   href,
+  turnTitles = [],
 }: {
   overdue: Row[];
   today: Row[];
@@ -25,6 +26,8 @@ export function ChoresTile({
   openTitles: string[];
   badges?: ChoreBadge[];
   href: string;
+  /** Shared chores this person did longest ago (v0.842): "Your turn", red. */
+  turnTitles?: string[];
 }) {
   const pendingOverdue = overdue.filter((r) => r.status !== "COMPLETE");
   const pendingToday = today.filter((r) => r.status !== "COMPLETE");
@@ -48,6 +51,21 @@ export function ChoresTile({
         <TileTitle>{completeForToday ? "All caught up" : summary}</TileTitle>
         <ChoreBadges badges={badges} />
       </span>
+      {/* Your turn (v0.842): red, the same as the Chores page's card. */}
+      {turnTitles.length > 0 && (
+        <span className="mt-1 flex min-w-0 flex-col rounded-r-[10px] border-l-[3px] border-[#dc2626] bg-red-500/[0.06] px-2.5 py-1.5">
+          <span className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-red-700">
+            <span aria-hidden className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#dc2626] text-[9px] font-extrabold text-white">
+              !
+            </span>
+            Your turn
+          </span>
+          <span className="truncate text-[15px] font-semibold">
+            {turnTitles[0]}
+            {turnTitles.length > 1 && <span className="font-medium text-muted"> +{turnTitles.length - 1} more</span>}
+          </span>
+        </span>
+      )}
       {/* Up for grabs (v0.841): an amber bar ties the label to the chore. */}
       {openTitles.length > 0 && (
         <span className="mt-1 flex min-w-0 flex-col rounded-r-[10px] border-l-[3px] border-[#f59e0b] bg-amber-400/10 px-2.5 py-1.5">

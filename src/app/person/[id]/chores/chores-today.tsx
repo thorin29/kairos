@@ -7,17 +7,17 @@ import { completeAlwaysOpenChore } from "@/lib/actions/chores";
 import { daysBetween, formatDueShort } from "@/lib/dates";
 import { FlameIcon } from "@/components/icons";
 import { ActionRow, CatchUpBox, CheckCard, CheckRow, ROW_BUTTON } from "@/components/check-list";
+import { CHORE_ICONS } from "@/lib/chore-icons";
 import type { Row } from "@/components/task-row";
 import type { OpenTask } from "@/lib/queries/overview";
 import type { AlwaysOpenChore } from "@/lib/queries/chores-summary";
-
-const lastDid = (d: number) => (d <= 0 ? " · you last did this today" : ` · you last did this ${d}d ago`);
 
 type Ahead = { taskId: string; title: string; dueDateISO: string; bonus: number };
 
 /**
  * Chores from the home tile (v0.840), in Today's reading's style: Today with
- * late chores inside it, then Always open, Up for grabs and Get ahead.
+ * late chores inside it, then Always open (today's count in the circle, in
+ * the badge's color), Your turn, Up for grabs and Get ahead (v0.842).
  */
 export function ChoresToday({
   userId,
@@ -66,6 +66,36 @@ export function ChoresToday({
   };
 
   const lateOpen = late.filter((r) => r.status !== "COMPLETE");
+  // Your turn (v0.842): a shared chore you did longest ago, in its own red
+  // card; the rest stay up for grabs (amber). One tap claims and completes.
+  const turn = upForGrabs.filter((t) => t.isShared && t.furthestBehind);
+  const grabs = upForGrabs.filter((t) => !(t.isShared && t.furthestBehind));
+  const grabRow = (t: OpenTask, mine: boolean) => {
+    const d = t.lastDoneISO ? daysBetween(t.lastDoneISO, todayISO) : null;
+    const ago = d == null ? null : d <= 0 ? "today" : d === 1 ? "1 day ago" : `${d} days ago`;
+    let sub = mine
+      ? ago
+        ? `You last did it ${ago}, longer than anyone else`
+        : "You've never done it"
+      : t.isShared
+        ? ago
+          ? `Shared · you last did it ${ago}`
+          : "Shared · you've never done it"
+        : `Released by ${t.releasedByName}`;
+    if (t.isOverdue) sub += ` · due ${formatDueShort(t.dueDateISO)}`;
+    return (
+      <CheckRow
+        key={t.id}
+        title={t.title}
+        sub={sub}
+        late={t.isOverdue}
+        done={false}
+        big
+        disabled={busy}
+        onTap={() => run(() => claimAndCompleteTask(t.id, userId))}
+      />
+    );
+  };
   const choreRow = (r: Row, isLate: boolean) => {
     const done = r.status === "COMPLETE";
     return (
@@ -121,35 +151,31 @@ export function ChoresToday({
             const mine = c.byUser.find((u) => u.id === userId)?.count ?? 0;
             const wait = c.readyAtMs && c.readyAtMs > nowMs ? c.readyAtMs : null;
             return (
-              <ActionRow key={c.id} title={c.title} sub={wait ? backIn(wait) : mine > 0 ? `Done ${mine} time${mine === 1 ? "" : "s"} today` : null}>
-                <button type="button" disabled={busy || wait != null} onClick={() => run(() => completeAlwaysOpenChore(c.id, userId))} className={ROW_BUTTON}>
-                  Done
-                </button>
-              </ActionRow>
+              <CheckRow
+                key={c.id}
+                title={c.title}
+                sub={wait ? backIn(wait) : null}
+                done={false}
+                big
+                count={mine}
+                countColor={(c.icon && CHORE_ICONS[c.icon]?.hex) || color}
+                disabled={busy || wait != null}
+                onTap={() => run(() => completeAlwaysOpenChore(c.id, userId))}
+              />
             );
           })}
         </CheckCard>
       )}
 
-      {upForGrabs.length > 0 && (
-        <CheckCard label="Up for grabs" color={color}>
-          {upForGrabs.map((t) => (
-            <ActionRow
-              key={t.id}
-              title={t.title}
-              sub={
-                <>
-                  {t.isShared ? "Shared chore" : `From ${t.releasedByName}`}
-                  {t.isShared && (t.lastDoneISO ? lastDid(daysBetween(t.lastDoneISO, todayISO)) : " · you've never done this")}
-                  {t.isOverdue && <span className="font-medium text-red-700"> · due {formatDueShort(t.dueDateISO)}</span>}
-                </>
-              }
-            >
-              <button type="button" disabled={busy} onClick={() => run(() => claimAndCompleteTask(t.id, userId))} className={ROW_BUTTON}>
-                Done
-              </button>
-            </ActionRow>
-          ))}
+      {turn.length > 0 && (
+        <CheckCard label="Your turn" color={color} tone="turn">
+          {turn.map((t) => grabRow(t, true))}
+        </CheckCard>
+      )}
+
+      {grabs.length > 0 && (
+        <CheckCard label="Up for grabs" color={color} tone="grabs">
+          {grabs.map((t) => grabRow(t, false))}
         </CheckCard>
       )}
 

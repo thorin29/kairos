@@ -6,13 +6,15 @@ export type ChoreIconEntry = {
   Icon: ComponentType<{ className?: string }>;
   /** Tailwind text-color class the badge is tinted with. */
   colorClass: string;
+  /** The same color as hex (v0.842), for the Chores page's count circle. */
+  hex: string;
 };
 
 /** The glyphs a chore can carry, keyed by the value stored in Chore.icon.
  *  Add an entry here (and the icon in icons.tsx) to offer a new badge. */
 export const CHORE_ICONS: Record<string, ChoreIconEntry> = {
-  grass: { label: "Grass", Icon: GrassIcon, colorClass: "text-green-600" },
-  water: { label: "Water", Icon: WaterIcon, colorClass: "text-blue-600" },
+  grass: { label: "Grass", Icon: GrassIcon, colorClass: "text-green-600", hex: "#16a34a" },
+  water: { label: "Water", Icon: WaterIcon, colorClass: "text-blue-600", hex: "#2563eb" },
 };
 
 export const CHORE_ICON_KEYS = Object.keys(CHORE_ICONS);

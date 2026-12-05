@@ -296,7 +296,8 @@ export default async function PersonPage({
         key="chore"
         overdue={catOverdue("CHORE")}
         today={catToday("CHORE")}
-        openTitles={choreOpenTasks.map((t) => t.title)}
+        openTitles={choreOpenTasks.filter((t) => !(t.isShared && t.furthestBehind)).map((t) => t.title)}
+        turnTitles={choreOpenTasks.filter((t) => t.isShared && t.furthestBehind).map((t) => t.title)}
         badges={choreBadges}
         href={`/person/${id}/chores`}
       />,

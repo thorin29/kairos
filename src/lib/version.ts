@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.841.0";
+export const APP_VERSION = "0.842.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.842.0",
+    summary: [
+      "Chores page: every row has the round check. Always-open chores show how many times you did them today inside the circle, in their badge's color.",
+      "Your turn: a shared chore you did longest ago gets its own red card (\"You last did it 83 days ago, longer than anyone else\"); the rest stay in the amber Up for grabs card. The Chores tile shows the same red and amber boxes.",
+    ],
+  },
   {
     version: "0.841.0",
     summary: [

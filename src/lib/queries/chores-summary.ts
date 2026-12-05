@@ -83,6 +83,7 @@ type AlwaysOpenDbRow = {
   title: string;
   effort: number;
   cooldownMinutes: number;
+  icon: string | null;
   tasks: {
     completedAt: Date | null;
     user: { id: string; name: string; displayName: string | null; color: string };
@@ -301,6 +302,8 @@ export type AlwaysOpenChore = {
   cooldownMinutes: number;
   /** When it becomes tappable again (epoch ms), or null if available now. */
   readyAtMs: number | null;
+  /** Its badge (v0.842): the Chores page colors today's count with it. */
+  icon: string | null;
 };
 
 /**
@@ -363,6 +366,7 @@ export async function loadAlwaysOpenChores(
       byUser: [...counts.entries()].map(([id, v]) => ({ id, ...v })),
       cooldownMinutes: c.cooldownMinutes,
       readyAtMs,
+      icon: c.icon ?? null,
     };
   });
 }
