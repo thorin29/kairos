@@ -304,17 +304,40 @@ export type TrackerPayload = {
   manual: { open: boolean; startedISO: string | null; untimed: boolean; chapters: number };
 };
 
-async function readEvents(scope: string): Promise<ReadEvent[]> {
-  const rows = await prisma.bibleRead.findMany({
+async function readEvents(scope: string): Promise<{ events: ReadEvent[]; covers: Map<string, Set<string>> }> {
+  const rows = (await prisma.bibleRead.findMany({
     where: { scope },
-    select: { bookName: true, chapter: true, readAt: true, timed: true, source: true },
-  });
-  return rows.map((r) => ({
+    select: { bookName: true, chapter: true, readAt: true, timed: true, source: true, sourceKey: true, runId: true },
+  })) as { bookName: string; chapter: number; readAt: Date; timed: boolean; source: string; sourceKey: string | null; runId: string | null }[];
+  // Which plan or manual run each read came from (v0.850), and what each takes
+  // in: a plan's own readings (not its extras), a manual run's marks so far.
+  const groupOf = (r: (typeof rows)[number]) =>
+    r.source === "plan" && r.sourceKey ? `plan:${r.sourceKey.split("|")[0]}` : r.source === "manual" && r.runId ? `run:${r.runId}` : undefined;
+  const covers = new Map<string, Set<string>>();
+  for (const r of rows) {
+    const g = groupOf(r);
+    if (g?.startsWith("run:")) covers.set(g, (covers.get(g) ?? new Set()).add(`${r.bookName}|${r.chapter}`));
+  }
+  const planIds = [...new Set(rows.map(groupOf).filter((g): g is string => !!g && g.startsWith("plan:")).map((g) => g.slice(5)))];
+  if (planIds.length) {
+    const days = (await prisma.readingDay.findMany({
+      where: { planId: { in: planIds }, isExtra: false },
+      select: { planId: true, passage: true },
+    })) as { planId: string; passage: string }[];
+    for (const d of days) {
+      const set = covers.get(`plan:${d.planId}`) ?? new Set<string>();
+      for (const r of refsOf(d.passage)) set.add(`${r.book}|${r.chapter}`);
+      covers.set(`plan:${d.planId}`, set);
+    }
+  }
+  const events = rows.map((r) => ({
     key: `${r.bookName}|${r.chapter}`,
     at: r.readAt.getTime(),
     timed: r.timed,
     extra: r.source === "extra",
+    group: groupOf(r),
   }));
+  return { events, covers };
 }
 
 async function startedOverAt(scope: string): Promise<number | null> {
@@ -332,8 +355,8 @@ export async function loadTrackerCore(
     await seedFamilyOnce(todayISO);
   }
   const scope = scopeOf(ownerId);
-  const [events, startedOver] = await Promise.all([readEvents(scope), startedOverAt(scope)]);
-  return { tracker: buildTracker(events, startedOver), events, startedOver };
+  const [{ events, covers }, startedOver] = await Promise.all([readEvents(scope), startedOverAt(scope)]);
+  return { tracker: buildTracker(events, startedOver, covers), events, startedOver };
 }
 
 /** "Start over": every bar back to 0%. Times read and milestones are kept. */

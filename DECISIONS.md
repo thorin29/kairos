@@ -1,5 +1,20 @@
 # Decisions
 
+## 2026-12 — Rereading one book; All books by testament (v0.850, app 0.618)
+
+- Owner: after the whole New Testament, a Hebrews plan read Hebrews again and
+  the General letters dropped to 38% (13 of 34 chapters into a "new time
+  through") while every book showed 100%. The bar rule said any plan reading
+  or manual mark after a level finished starts it again. Now a read starts a
+  level again only when its plan (or manual run) takes in that whole level:
+  a Hebrews plan restarts Hebrews; a New Testament plan restarts its sections
+  and the testament. Reads carry their plan (sourceKey) or run; a plan's
+  chapters are its non-extra readings, a run's are its marks. Reads with no
+  plan or run count as whole, as before. Times read and milestones unchanged.
+- All books (web and app) shows one testament at a time with a switch showing
+  each one's %; it opens on New when the Old is done and the New isn't, else
+  Old. The web keeps the choice in `?t=ot|nt`.
+
 ## 2026-12 — Your best on HIIT / CrossFit cards (v0.849, app 0.617)
 
 - Owner: everyone wants their own best in the app; the household best can be

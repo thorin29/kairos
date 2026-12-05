@@ -14,7 +14,9 @@ import { BOOKS, type Group } from "@/lib/bible/books";
 
 /** `extra`: a one-off reading (an added reading, a Christmas or Easter day) —
  *  it counts, but never starts a finished book again. */
-export type ReadEvent = { key: string; at: number; timed: boolean; extra?: boolean };
+/** `group` (v0.850): the plan or manual run it came from; `covers` in
+ *  buildTracker says which chapters that plan or run takes in. */
+export type ReadEvent = { key: string; at: number; timed: boolean; extra?: boolean; group?: string };
 
 export type LevelKind = "bible" | "testament" | "section" | "book";
 
@@ -83,6 +85,8 @@ function level(
   recent: Map<string, ReadEvent[]>,
   /** Times through the whole Bible since then. Omitted for the Bible itself. */
   floor?: number,
+  /** The chapters each plan or manual run takes in (v0.850). */
+  covers?: Map<string, Set<string>>,
 ): Level {
   let times = Infinity;
   for (const k of keys) times = Math.min(times, byKey.get(k)?.length ?? 0);
@@ -129,10 +133,16 @@ function level(
   if (recentTimes > 0) for (const k of keys) lastRecent = Math.max(lastRecent, recent.get(k)![recentTimes - 1].at);
 
   // Only a plan reading or a manual mark starts a finished level again; extras
-  // since it finished leave the bar full.
+  // since it finished leave the bar full. And only one from a plan (or manual
+  // run) that takes in the whole level (v0.850): reading Hebrews again starts
+  // Hebrews over, not the General letters or the New Testament.
+  const whole = (e: ReadEvent) => {
+    const c = e.group ? covers?.get(e.group) : undefined;
+    return !c || keys.every((k) => c.has(k));
+  };
   let restarted = false;
   for (const k of keys) {
-    if ((recent.get(k) ?? []).some((e) => e.at > lastRecent && !e.extra)) {
+    if ((recent.get(k) ?? []).some((e) => e.at > lastRecent && !e.extra && whole(e))) {
       restarted = true;
       break;
     }
@@ -176,8 +186,13 @@ function group(events: ReadEvent[]): Map<string, ReadEvent[]> {
 }
 
 /** `startedOverAt`: the last "Start over" — every bar counts from there; the
- *  ×counts and completions always count everything. */
-export function buildTracker(events: ReadEvent[], startedOverAt: number | null = null): Tracker {
+ *  ×counts and completions always count everything. `covers`: the chapters
+ *  each event's plan or manual run takes in (missing: counts as whole). */
+export function buildTracker(
+  events: ReadEvent[],
+  startedOverAt: number | null = null,
+  covers: Map<string, Set<string>> = new Map(),
+): Tracker {
   const byKey = group(events);
   const recent = startedOverAt === null ? byKey : group(events.filter((e) => e.at >= startedOverAt));
 
@@ -189,13 +204,13 @@ export function buildTracker(events: ReadEvent[], startedOverAt: number | null =
   for (const k of all) f = Math.min(f, recent.get(k)?.length ?? 0);
   return {
     bible,
-    ot: level("ot", "Old Testament", "testament", "OT", keysOf(ot), byKey, recent, f),
-    nt: level("nt", "New Testament", "testament", "NT", keysOf(nt), byKey, recent, f),
+    ot: level("ot", "Old Testament", "testament", "OT", keysOf(ot), byKey, recent, f, covers),
+    nt: level("nt", "New Testament", "testament", "NT", keysOf(nt), byKey, recent, f, covers),
     sections: SECTIONS.map((g) => {
       const books = BOOKS.filter((b) => b.group === g);
-      return level(g, SECTION_LABEL[g] ?? g, "section", books[0].testament, keysOf(books), byKey, recent, f);
+      return level(g, SECTION_LABEL[g] ?? g, "section", books[0].testament, keysOf(books), byKey, recent, f, covers);
     }),
-    books: BOOKS.map((b) => level(b.name, b.name, "book", b.testament, keysOf([b]), byKey, recent, f)),
+    books: BOOKS.map((b) => level(b.name, b.name, "book", b.testament, keysOf([b]), byKey, recent, f, covers)),
   };
 }
 

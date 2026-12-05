@@ -344,6 +344,10 @@ ms, household zone, from the last 36 h on so a phone can catch up); `minute`
 stays for old apps. Events carry `allDay` (an all-day `startMs` is midnight
 UTC of its date).
 
+Reading tracker (v0.850): no shape change. A section's or testament's bar
+starts a new time through only from a plan or manual run that takes in the
+whole level.
+
 HIIT cards and the workout picker (v0.849) add `myBest`: the person's own
 best result text (Rx, or Scaled if never done Rx), beside `last` and the
 household `best`.

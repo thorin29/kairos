@@ -11,12 +11,17 @@ export const dynamic = "force-dynamic";
 const OT = "#7C3AED";
 const NT = "#2563EB";
 
-/** Every book, a card per section: times read and this time through. */
-export default async function BibleBooksPage({ searchParams }: { searchParams: Promise<{ mine?: string }> }) {
-  const { mine } = await searchParams;
+/** Every book, a card per section: times read and this time through. One
+ *  testament at a time (v0.850), so it isn't one long scroll; it opens on the
+ *  one still being read (New when the Old is done and the New isn't). */
+export default async function BibleBooksPage({ searchParams }: { searchParams: Promise<{ mine?: string; t?: string }> }) {
+  const { mine, t } = await searchParams;
   const me = mine ? await currentUser() : null;
   if (mine && !me) redirect("/bible");
   const tracker = await loadTracker(me?.id ?? null, todayISO());
+  const testament: "OT" | "NT" =
+    t === "nt" ? "NT" : t === "ot" ? "OT" : tracker.ot.progress >= 100 && tracker.nt.progress < 100 ? "NT" : "OT";
+  const href = (k: "ot" | "nt") => `/bible/books?${mine ? `mine=${encodeURIComponent(mine)}&` : ""}t=${k}`;
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-8">
@@ -27,8 +32,26 @@ export default async function BibleBooksPage({ searchParams }: { searchParams: P
         <h1 className="font-display text-3xl font-semibold tracking-tight">All books</h1>
         <p className="mt-1 text-muted">{me ? "Your reading" : "Family reading"}</p>
       </header>
+      <div className="mb-5 flex gap-2">
+        {(
+          [
+            ["ot", "OT", "Old Testament", tracker.ot.progress, OT],
+            ["nt", "NT", "New Testament", tracker.nt.progress, NT],
+          ] as const
+        ).map(([k, key, label, pct, color]) => (
+          <Link
+            key={k}
+            href={href(k)}
+            aria-current={testament === key ? "page" : undefined}
+            className="flex-1 rounded-full border px-4 py-2 text-center text-sm font-semibold"
+            style={testament === key ? { background: color, borderColor: color, color: "#fff" } : { borderColor: "var(--color-hairline, #dce3ea)" }}
+          >
+            {label} · {pct}%
+          </Link>
+        ))}
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
-        {tracker.sections.map((s) => {
+        {tracker.sections.filter((s) => s.testament === testament).map((s) => {
           const color = s.testament === "OT" ? OT : NT;
           return (
             <Card key={s.key} className="space-y-3 p-5">
