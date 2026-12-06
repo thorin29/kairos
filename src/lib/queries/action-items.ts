@@ -40,11 +40,20 @@ async function rewardItem(): Promise<ActionItems["reward"]> {
   const data = await loadCoop();
   const card = coopCard(data);
   if (!card) return null;
+  // v0.853: named "Family goal" (the goal card under it names the reward);
+  // the second line says what's wanted, or when it's planned.
   if (card.state === "tie" && data.tie)
-    return { state: "tie", title: "Family reward: pick the winner", sub: data.tie.candidates.map((c) => c.title).join(" or ") };
-  if (card.state === "earned" && card.goal) return { state: "earned", title: `Plan ${card.goal.title}`, sub: "Earned" };
-  if (card.state === "planned" && card.goal)
-    return { state: "planned", title: `${card.goal.title}: did you do it?`, sub: card.goal.plannedLabel ?? "Planned" };
+    return { state: "tie", title: "Family goal", sub: "Pick the winner" };
+  if (card.state === "earned" && card.goal) return { state: "earned", title: "Family goal", sub: "Earned: plan it" };
+  if (card.state === "planned" && card.goal) {
+    const at = card.goal.plannedFor ? new Date(card.goal.plannedFor) : null;
+    const passed = at != null && at.getTime() + (card.goal.plannedAllDay ? 86_400_000 : 0) <= Date.now();
+    return {
+      state: "planned",
+      title: "Family goal",
+      sub: passed ? "Did you do it?" : (card.goal.plannedLabel ?? "Planned"),
+    };
+  }
   return null;
 }
 

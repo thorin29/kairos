@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.852.0";
+export const APP_VERSION = "0.853.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,12 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.853.0",
+    summary: [
+      "Action items: the family reward's row is now named Family goal, with what's wanted under it (Pick the winner, Earned: plan it), its planned day, then Did you do it? once that day is over.",
+    ],
+  },
   {
     version: "0.852.0",
     summary: [

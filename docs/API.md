@@ -349,6 +349,9 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+Dashboard (v0.853): `familyReward.title` is "Family goal"; `sub` says what's
+wanted (Pick the winner, Earned: plan it, the planned day, Did you do it?).
+
 Dashboard (v0.851) adds `familyReward` ({ state: tie | earned | planned,
 title, sub } | null) for parents: an Action items row that opens the goal.
 

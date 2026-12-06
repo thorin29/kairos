@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-12 — Family goal in Action items (v0.853, app 0.624)
+
+- Owner: the reward's Action items row is named "Family goal" (not the
+  reward's own title; the goal card under the tiles names it). Its `sub`
+  says what's wanted: tie "Pick the winner", earned "Earned: plan it",
+  planned its day ("Tue, Dec 8 · 4:00 PM") until that's over, then "Did you
+  do it?" (`rewardItem`, action-items.ts).
+- Owner: the app's Action items tile drops its count badge (it cut off the
+  name; the list and "+N more" show it) and shows rows on two lines like
+  the Tasks tile: two fit, else one and "+N more".
+
 ## 2026-12 — Reward trophy, rewards-done count, Everyone (v0.852, app 0.620)
 
 - Owner: a family reward's calendar event gets a gold trophy wherever its
