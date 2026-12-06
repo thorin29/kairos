@@ -1,5 +1,26 @@
 # Decisions
 
+## 2026-12 — Action items in the check-off style (v0.855, app 0.626)
+
+- Owner: the Action items page uses the check-off pieces (CheckCard,
+  CheckRow, ActionRow / CheckActionRow, TodayLine) like Bible, Chores and
+  Tasks. Mocked and approved:
+  - Questions: the round check is Yes; a red pill is No ("Didn't go" for a
+    sport, "Missed" for a class). A sport checked Yes stays, checked, with
+    the same effort slider as everywhere (EffortPicker / EffortChooser)
+    right under its row until a feel is picked or Skip; it's not on the
+    card beforehand. A class checked Yes opens its work fields under the row
+    (PromptCard / ClassAsk with `attendedPreset`).
+  - Family goal: before its day the check is disabled with "Change day";
+    after it the check is We did it and "Not yet" picks a new day. Tie: a
+    row per idea, tap to pick. Earned: Plan it.
+  - Money: Review. Shopping: trips with Open list and a full-width Go
+    shopping, always. School: on the website (app) / Open (web).
+  - "All caught up" when nothing's waiting.
+- Owner: a sport question from a subscribed feed uses the feed's given
+  name (ExternalCalendar.name), not the event's feed title
+  (`pendingSportPrompts`).
+
 ## 2026-12 — Action items page (v0.854, app 0.625)
 
 - Owner: Action items opens a page like every other tile (web

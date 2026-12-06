@@ -388,7 +388,7 @@ export async function pendingSportPrompts(
       rrule: true,
       participants: { select: { userId: true } },
       eventType: { select: { sportWorkout: true } },
-      externalCalendar: { select: { sportWorkout: true, userId: true, memberIds: true } },
+      externalCalendar: { select: { sportWorkout: true, userId: true, memberIds: true, name: true } },
     },
   });
   if (events.length === 0) return [];
@@ -476,7 +476,9 @@ export async function pendingSportPrompts(
     for (const userId of targets) {
       const key = `${userId}|${e.id}|${iso}`;
       if (!doneSet.has(key) && !skipSet.has(key)) {
-        prompts.push({ eventId: e.id, userId, title: e.title || "Sport", dateISO: iso });
+        // v0.855: a subscribed feed's event goes by the name given to the
+        // feed ("Hockey practice"), not the feed's own title.
+        prompts.push({ eventId: e.id, userId, title: e.externalCalendar?.name?.trim() || e.title || "Sport", dateISO: iso });
       }
     }
   }

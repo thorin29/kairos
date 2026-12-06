@@ -2,50 +2,38 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { AskDialog, askDate, askKey, type Ask, type ActionItemsData } from "@/components/action-items";
-import { whenLabel } from "@/components/class-prompts";
-import { CheckIcon } from "@/components/icons";
-import { RewardTrophy } from "@/components/reward-trophy";
+import { askDate, askKey, type Ask, type ActionItemsData } from "@/components/action-items";
+import { PromptCard, whenLabel } from "@/components/class-prompts";
+import { ActionRow, CheckCard, CheckRow, ROW_BUTTON, TodayLine } from "@/components/check-list";
+import { EffortPicker } from "@/components/effort-picker";
 import { PlanDialog } from "@/app/coop/page-client";
 import { grantCoopReward, selectCoopReward } from "@/lib/actions/coop";
+import { answerClassPrompt } from "@/lib/actions/school";
+import { confirmSportWorkout, declineSportWorkout } from "@/lib/actions/sport";
+import { saveMovementFeedback } from "@/lib/actions/workouts";
+import { sportSlot } from "@/lib/workouts/cardio";
+import type { Effort, HurtArea } from "@/lib/workouts/catalog";
 import type { CoopProposalView } from "@/lib/queries/coop";
 
-const fill =
-  "inline-flex h-9 items-center justify-center gap-1 rounded-full bg-accent px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50";
-const ghost =
-  "inline-flex h-9 items-center justify-center rounded-full border border-accent px-4 text-sm font-semibold text-accent hover:bg-accent/5 disabled:opacity-50";
+/** "Didn't go", "Missed", "Not yet": the small red pill beside a check. */
+const NO_PILL =
+  "inline-flex h-8 shrink-0 items-center rounded-full border border-red-200 px-3 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50";
+const LINK = "shrink-0 text-xs font-semibold text-accent hover:underline";
 
-function Section({ label, count, children }: { label: string; count?: number; children: React.ReactNode }) {
-  return (
-    <section className="mb-4">
-      <p className="mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wider text-muted">
-        {label}
-        {count != null && count > 0 && (
-          <span className="tabular ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">{count}</span>
-        )}
-      </p>
-      <div className="divide-y divide-hairline rounded-2xl border border-hairline bg-surface px-4">{children}</div>
-    </section>
-  );
-}
-
-function Row({ title, sub, lead, children }: { title: string; sub?: string; lead?: React.ReactNode; children?: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-3 py-3">
-      {lead}
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{title}</p>
-        {sub && <p className="truncate text-xs text-muted">{sub}</p>}
-      </div>
-      {children && <div className="flex shrink-0 gap-2">{children}</div>}
-    </div>
-  );
-}
-
-/** The Action items page (v0.854): a card per kind, in the mockup's order. */
+/**
+ * The Action items page (v0.854; v0.855 in the check-off style of Bible,
+ * Chores and Tasks): a card per group, rows with the big round check.
+ * Questions: the check is Yes (a sport then asks how hard, under its row; a
+ * class asks about work), the red pill is No. Family goal: the check is We
+ * did it once its day is over. Money and Shopping have buttons; Go shopping
+ * is always there.
+ */
 export function ActionItemsView({ items, today, goal }: { items: ActionItemsData; today: string; goal: CoopProposalView | null }) {
-  const [answered, setAnswered] = useState<Set<string>>(new Set());
-  const [current, setCurrent] = useState<Ask | null>(null);
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  // Sports checked Yes, waiting on "how hard?" (they stay, checked, until then).
+  const [feel, setFeel] = useState<Record<string, { effort: Effort | null; hurt: HurtArea | null }>>({});
+  // The class checked Yes, showing its work fields.
+  const [classOpen, setClassOpen] = useState<string | null>(null);
   const [planning, setPlanning] = useState(false);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +42,8 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
     ...items.sports.map((s) => ({ kind: "sport" as const, s })),
   ]
     .sort((a, b) => askDate(a).localeCompare(askDate(b)))
-    .filter((a) => !answered.has(askKey(a)));
+    .filter((a) => !gone.has(askKey(a)));
+  const hide = (k: string) => setGone((g) => new Set(g).add(k));
   const r = items.reward ?? null;
   const nothing = asks.length === 0 && !r && !items.money && !items.rollover && items.trips.length === 0;
   const act = (fn: () => Promise<{ error: string | null }>) =>
@@ -62,131 +51,204 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
       const res = await fn();
       setError(res.error);
     });
+  const goalTitle = r?.goal?.title ?? "Family goal";
 
   return (
-    <>
-      {nothing && (
-        <div className="mb-4 flex flex-col items-center gap-1 rounded-2xl border border-hairline bg-surface px-4 py-6 text-center">
-          <CheckIcon className="h-7 w-7 text-green-600" />
-          <p className="font-semibold">Nothing waiting on you</p>
-          <p className="text-xs text-muted">Questions, money, shopping and the family goal show up here.</p>
-        </div>
+    <div className="space-y-3">
+      <TodayLine today={today} allDone={false} />
+      {nothing && <p className="-mt-2 mb-2 px-1 text-base font-bold text-[#16a34a]">All caught up</p>}
+
+      {asks.length > 0 && (
+        <CheckCard label="Questions" color="#2563eb">
+          {asks.map((a) => {
+            const k = askKey(a);
+            if (a.kind === "sport") {
+              const s = a.s;
+              const f = feel[k];
+              if (f) {
+                return (
+                  <div key={k}>
+                    <CheckRow title={s.title} sub={whenLabel(s.dateISO, today)} done disabled onTap={() => undefined} />
+                    <div className="space-y-1 pb-2 pl-10">
+                      <EffortPicker
+                        question="How hard was it?"
+                        effort={f.effort}
+                        hurt={f.hurt}
+                        onChange={(effort, hurt) => {
+                          setFeel((m) => ({ ...m, [k]: { effort, hurt } }));
+                          void saveMovementFeedback({ userId: s.userId, dateISO: s.dateISO, slot: sportSlot(s.eventId), effort, hurt }).catch(
+                            () => undefined,
+                          );
+                          if (effort) hide(k);
+                        }}
+                      />
+                      <button type="button" onClick={() => hide(k)} className={LINK}>
+                        Skip
+                      </button>
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <CheckRow
+                  key={k}
+                  title={s.title}
+                  sub={`${whenLabel(s.dateISO, today)} · tap if you went`}
+                  done={false}
+                  disabled={pending}
+                  onTap={() =>
+                    start(async () => {
+                      await confirmSportWorkout(s.eventId, s.userId, s.dateISO);
+                      setFeel((m) => ({ ...m, [k]: { effort: null, hurt: null } }));
+                    })
+                  }
+                  trailing={
+                    <button
+                      type="button"
+                      disabled={pending}
+                      className={NO_PILL}
+                      onClick={() =>
+                        start(async () => {
+                          await declineSportWorkout(s.eventId, s.userId, s.dateISO);
+                          hide(k);
+                        })
+                      }
+                    >
+                      Didn&apos;t go
+                    </button>
+                  }
+                />
+              );
+            }
+            const c = a.c;
+            return (
+              <div key={k}>
+                <CheckRow
+                  title={`After ${c.className}`}
+                  sub={`${whenLabel(c.dateISO, today)} · tap if you attended`}
+                  done={classOpen === k}
+                  disabled={pending}
+                  onTap={() => setClassOpen(classOpen === k ? null : k)}
+                  trailing={
+                    classOpen === k ? null : (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        className={NO_PILL}
+                        onClick={() =>
+                          start(async () => {
+                            hide(k);
+                            await answerClassPrompt({ classId: c.classId, userId: c.userId, dateISO: c.dateISO, attended: false, work: null });
+                          })
+                        }
+                      >
+                        Missed
+                      </button>
+                    )
+                  }
+                />
+                {classOpen === k && (
+                  <div className="pb-2 pl-10">
+                    <PromptCard
+                      prompt={c}
+                      today={today}
+                      attendedPreset
+                      onDone={() => {
+                        setClassOpen(null);
+                        hide(k);
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </CheckCard>
       )}
 
       {r && (
-        <Section label="Family goal" count={1}>
-          <Row title={r.goal?.title ?? "Family goal"} sub={r.sub} lead={<RewardTrophy className="h-5 w-5" />}>
-            {r.state === "tie" &&
-              r.candidates.map((c) => (
-                <button key={c.id} type="button" disabled={pending} className={ghost} onClick={() => act(() => selectCoopReward(c.id))}>
-                  {c.title}
+        <CheckCard label={r.state === "tie" ? "Family goal · pick the winner" : "Family goal"} color="#d4a017">
+          {r.state === "tie" &&
+            r.candidates.map((c) => (
+              <CheckRow key={c.id} title={c.title} done={false} disabled={pending} onTap={() => act(() => selectCoopReward(c.id))} />
+            ))}
+          {r.state === "earned" && (
+            <ActionRow title={goalTitle} sub="Earned: plan it">
+              {goal && (
+                <button type="button" className={ROW_BUTTON} onClick={() => setPlanning(true)}>
+                  Plan it
                 </button>
-              ))}
-            {r.state === "earned" && goal && (
-              <button type="button" className={fill} onClick={() => setPlanning(true)}>
-                Plan it
-              </button>
-            )}
-            {r.state === "planned" && !r.passed && (
-              <Link href="/coop" className={ghost}>
-                Open
-              </Link>
-            )}
-            {r.state === "planned" && r.passed && r.proposalId && (
-              <>
-                <button type="button" disabled={pending} className={fill} onClick={() => act(() => grantCoopReward(r.proposalId!))}>
-                  We did it
-                </button>
-                {goal && (
-                  <button type="button" disabled={pending} className={ghost} onClick={() => setPlanning(true)}>
-                    Not yet
-                  </button>
-                )}
-              </>
-            )}
-          </Row>
-          {r.state === "tie" && <p className="pb-3 text-xs text-muted">A tie: pick the winner.</p>}
-          {r.state === "planned" && r.passed && <p className="pb-3 text-xs text-muted">Not yet picks a new day.</p>}
-          {error && <p className="pb-3 text-xs text-red-600">{error}</p>}
-        </Section>
+              )}
+            </ActionRow>
+          )}
+          {r.state === "planned" && (
+            <div>
+              <div>
+                <CheckRow
+                  title={`\u{1F3C6} ${goalTitle}`}
+                  sub={r.passed ? `${r.goal?.plannedLabel ?? ""} · did you do it?`.replace(/^ · /, "") : `${r.sub} · check it off after`}
+                  done={false}
+                  disabled={!r.passed || pending || !r.proposalId}
+                  onTap={() => r.proposalId && act(() => grantCoopReward(r.proposalId!))}
+                  trailing={
+                    goal ? (
+                      r.passed ? (
+                        <button type="button" disabled={pending} className={NO_PILL} onClick={() => setPlanning(true)}>
+                          Not yet
+                        </button>
+                      ) : (
+                        <button type="button" className={LINK} onClick={() => setPlanning(true)}>
+                          Change day
+                        </button>
+                      )
+                    ) : null
+                  }
+                />
+              </div>
+            </div>
+          )}
+          {error && <p className="pb-2 text-xs text-red-600">{error}</p>}
+        </CheckCard>
       )}
-
-      {asks.length > 0 && (
-        <Section label="Questions" count={asks.length}>
-          {asks.map((a) => (
-            <Row
-              key={askKey(a)}
-              title={a.kind === "class" ? `After ${a.c.className}` : a.s.title}
-              sub={`${whenLabel(askDate(a), today)} · ${a.kind === "class" ? "Did you attend?" : "Did you go?"}`}
-            >
-              <button type="button" className={fill} onClick={() => setCurrent(a)}>
-                Answer
-              </button>
-            </Row>
-          ))}
-        </Section>
-      )}
-
-      {/* Always here (v0.854): the quick way to go shopping. */}
-      <Section label="Shopping" count={items.trips.length}>
-        {items.trips.map((t) => (
-          <Row key={t.tripId} title={`Shopping ${t.storeName}`} sub={`${t.got} of ${t.total} in the cart`}>
-            <Link href={`/groceries/shop/${t.storeId}`} className={ghost}>
-              Open list
-            </Link>
-          </Row>
-        ))}
-        <Row title="Go shopping" sub="Pick a store and start a trip">
-          <Link href="/groceries" className={items.trips.length > 0 ? ghost : fill}>
-            Go
-          </Link>
-        </Row>
-      </Section>
 
       {items.money && (
-        <Section label="Money" count={1}>
-          <Row
+        <CheckCard label="Money" color="#16a34a">
+          <ActionRow
             title={items.money.count > 0 ? `${items.money.count} to approve` : "Bible rewards"}
             sub={items.money.count > 0 && items.money.bibleRewards > 0 ? "And Bible rewards to grant" : items.money.count > 0 ? "Transactions" : "To grant"}
           >
-            <Link href="/admin/money" className={ghost}>
+            <Link href="/admin/money" className={ROW_BUTTON}>
               Review
             </Link>
-          </Row>
-        </Section>
+          </ActionRow>
+        </CheckCard>
       )}
+
+      {/* Always here (v0.854): the quick way to go shopping. */}
+      <CheckCard label="Shopping" color="#f59e0b">
+        {items.trips.map((t) => (
+          <ActionRow key={t.tripId} title={t.storeName} sub={`${t.got} of ${t.total} in the cart`}>
+            <Link href={`/groceries/shop/${t.storeId}`} className="inline-flex h-9 shrink-0 items-center rounded-full border border-accent px-4 text-sm font-semibold text-accent">
+              Open list
+            </Link>
+          </ActionRow>
+        ))}
+        <Link href="/groceries" className="my-2 flex h-11 w-full items-center justify-center rounded-full bg-accent text-sm font-semibold text-on-accent">
+          Go shopping
+        </Link>
+      </CheckCard>
 
       {items.rollover && (
-        <Section label="School" count={1}>
-          <Row title="Start the new school term" sub={items.rollover.fromTermName ? `After ${items.rollover.fromTermName}` : undefined}>
-            <Link href="/admin/school" className={ghost}>
+        <CheckCard label="School" color="#7c3aed">
+          <ActionRow title="Start the new school term" sub={items.rollover.fromTermName ? `After ${items.rollover.fromTermName}` : undefined}>
+            <Link href="/admin/school" className={ROW_BUTTON}>
               Open
             </Link>
-          </Row>
-        </Section>
+          </ActionRow>
+        </CheckCard>
       )}
 
-      {current &&
-        (() => {
-          const others = asks.filter((a) => askKey(a) !== askKey(current));
-          const idx = asks.findIndex((a) => askKey(a) === askKey(current));
-          const next = idx >= 0 ? (asks[idx + 1] ?? null) : (others[0] ?? null);
-          return (
-            <AskDialog
-              ask={current}
-              n={idx >= 0 ? idx + 1 : 1}
-              of={Math.max(asks.length, 1)}
-              today={today}
-              onAnswered={(a) => {
-                setAnswered((s) => new Set(s).add(askKey(a)));
-                setCurrent(others[0] ?? null);
-              }}
-              onSkip={() => setCurrent(next)}
-              onClose={() => setCurrent(null)}
-            />
-          );
-        })()}
       {planning && goal && <PlanDialog goal={goal} onClose={() => setPlanning(false)} />}
-    </>
+    </div>
   );
 }

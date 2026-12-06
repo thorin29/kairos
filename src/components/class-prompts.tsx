@@ -71,13 +71,17 @@ export function PromptCard({
   prompt,
   today,
   onDone,
+  attendedPreset,
 }: {
   prompt: ClassPromptItem;
   today: string;
   onDone: () => void;
+  /** v0.855: already answered (the check on the Action items page): skip the
+   *  heading and "Did you attend?", just the work. */
+  attendedPreset?: boolean;
 }) {
   const [pending, start] = useTransition();
-  const [attended, setAttended] = useState<boolean | null>(null);
+  const [attended, setAttended] = useState<boolean | null>(attendedPreset ?? null);
   const [hasWork, setHasWork] = useState(false);
   const [title, setTitle] = useState("");
   const [type, setType] = useState("HOMEWORK");
@@ -111,6 +115,8 @@ export function PromptCard({
 
   return (
     <div className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2">
+      {attendedPreset == null && (
+        <>
       <p className="mb-2 text-xs font-medium">
         After {prompt.className}
         <span className="ml-1 font-normal text-muted">· {whenLabel(prompt.dateISO, today)}</span>
@@ -133,6 +139,8 @@ export function PromptCard({
           No
         </button>
       </div>
+        </>
+      )}
 
       <label className="mb-2 flex items-center gap-2 text-xs">
         <input

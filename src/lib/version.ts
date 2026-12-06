@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.854.0";
+export const APP_VERSION = "0.855.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.855.0",
+    summary: [
+      "Action items page in the same check-off style as Bible, Chores and Tasks: tap a question's check for Yes (a sport then asks how hard right under it; a class asks about work), or the red pill for No. The family goal checks off once its day is over; Not yet picks a new day.",
+      "Questions about a subscribed calendar's events use the name you gave the calendar, not the feed's title.",
+    ],
+  },
   {
     version: "0.854.0",
     summary: [
