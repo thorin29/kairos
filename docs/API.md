@@ -349,6 +349,12 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.856: `POST /api/v1/coop/rename` { proposalId, title } (parents/admins)
+renames a reward and its calendar event. Dashboard adds `shoppingStores`
+([{ storeId, storeName, count }], stores with no trip under way). Cardio
+activities add `distanceBests` [{ meters, sec, date }], `timeBests`
+[{ minutes, meters, date }], and `pace.points[].short`.
+
 Dashboard (v0.854): `familyReward` adds `proposalId`, `goal` (the /coop goal
 shape: id, title, plannedDate, plannedTime, onCalendar…), `passed` (planned
 day over) and `candidates` ([{ id, title }] on a tie).

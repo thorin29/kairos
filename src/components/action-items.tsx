@@ -21,6 +21,7 @@ export type ActionItemsData = {
   rollover: { fromTermName: string | null } | null;
   trips: Trip[];
   reward?: import("@/lib/queries/action-items").RewardItem | null;
+  stores?: { storeId: string; storeName: string; count: number }[];
   total: number;
 };
 

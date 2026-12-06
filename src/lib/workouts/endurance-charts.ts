@@ -128,7 +128,9 @@ export type CardioActivity = {
   pace: {
     /** "500 m", "mi" or "km". */
     per: string;
-    points: { date: string; sec: number; effort: string | null }[];
+    /** v0.856: `short` = under the best's floor (1,000 m / 1 mi / 1.6 km):
+     *  drawn hollow, never the best. */
+    points: { date: string; sec: number; effort: string | null; short?: boolean }[];
     best: { date: string; sec: number } | null;
     /** Seconds, negative is faster; null without both months. */
     change: number | null;
@@ -143,6 +145,12 @@ export type CardioActivity = {
   last: { date: string; text: string };
   /** Whole weeks since the best pace (or longest session). */
   sinceBestWeeks: number | null;
+  /** v0.856, rows only: the best time at each distance rowed as a set piece
+   *  (a whole number of 500 m), shortest first. */
+  distanceBests: { meters: number; sec: number; date: string }[];
+  /** v0.856, rows only: the most meters in each timed piece (a whole number
+   *  of minutes that isn't also a set distance), shortest first. */
+  timeBests: { minutes: number; meters: number; date: string }[];
   recent: { date: string; text: string }[];
 };
 
@@ -216,6 +224,38 @@ function sessionText(s: CardioSession, measure: string): string {
   return parts.join(" · ");
 }
 
+/**
+ * v0.856: bests by piece. The monitor ends a set-distance piece on its exact
+ * meters and a timed piece on its exact time, so a row of a whole number of
+ * 500 m counts as that distance (best = fastest), and one of a whole number of
+ * minutes that isn't also a set distance counts as that time (best = most
+ * meters). Just-rows that stop anywhere count for neither.
+ */
+export function rowBests(list: readonly CardioSession[]): {
+  distanceBests: { meters: number; sec: number; date: string }[];
+  timeBests: { minutes: number; meters: number; date: string }[];
+} {
+  const dist = new Map<number, { meters: number; sec: number; date: string }>();
+  const time = new Map<number, { minutes: number; meters: number; date: string }>();
+  for (const s of list) {
+    const m = Math.round(s.meters ?? 0);
+    const sec = Math.round(s.seconds ?? 0);
+    if (m <= 0 || sec <= 0) continue;
+    if (m >= 500 && m % 500 === 0) {
+      const cur = dist.get(m);
+      if (!cur || sec < cur.sec) dist.set(m, { meters: m, sec, date: s.date });
+    } else if (sec >= 60 && sec % 60 === 0) {
+      const min = sec / 60;
+      const cur = time.get(min);
+      if (!cur || m > cur.meters) time.set(min, { minutes: min, meters: m, date: s.date });
+    }
+  }
+  return {
+    distanceBests: [...dist.values()].sort((a, b) => a.meters - b.meters),
+    timeBests: [...time.values()].sort((a, b) => a.minutes - b.minutes),
+  };
+}
+
 export function buildCardioCharts(all: readonly CardioSession[], today: string): CardioCharts | null {
   const sessions = all.filter((s) => s.date <= today).sort((a, b) => (a.date < b.date ? -1 : 1));
   if (sessions.length === 0) return null;
@@ -245,7 +285,7 @@ export function buildCardioCharts(all: readonly CardioSession[], today: string):
       const prior = median(points.filter((p) => p.date <= plus(today, -30) && p.date > plus(today, -60)).map((p) => p.sec));
       pace = {
         per: measure === "m" ? "500 m" : measure,
-        points: points.slice(-24).map(({ date, sec, effort }) => ({ date, sec: Math.round(sec * 10) / 10, effort })),
+        points: points.slice(-24).map(({ date, sec, effort, real }) => ({ date, sec: Math.round(sec * 10) / 10, effort, short: !real })),
         best: best ? { date: best.date, sec: Math.round(best.sec * 10) / 10 } : null,
         change: recent != null && prior != null ? Math.round(recent - prior) : null,
       };
@@ -254,6 +294,7 @@ export function buildCardioCharts(all: readonly CardioSession[], today: string):
     const longest = measure === "min" ? list.reduce((a, b) => (b.minutes > a.minutes ? b : a)) : null;
     const lastS = list[list.length - 1];
     const lastPace = paceOf(lastS, measure);
+    const { distanceBests, timeBests } = measure === "m" ? rowBests(list) : { distanceBests: [], timeBests: [] };
     const bestDate = pace?.best?.date ?? longest?.date ?? null;
     activities.push({
       key,
@@ -279,6 +320,8 @@ export function buildCardioCharts(all: readonly CardioSession[], today: string):
             : `${lastS.minutes} min`,
       },
       sinceBestWeeks: bestDate ? Math.floor((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${bestDate}T12:00:00Z`)) / (7 * DAY)) : null,
+      distanceBests,
+      timeBests,
       recent: list
         .slice(-5)
         .reverse()

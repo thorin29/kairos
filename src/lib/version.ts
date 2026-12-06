@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.855.0";
+export const APP_VERSION = "0.856.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,14 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.856.0",
+    summary: [
+      "Cardio: the best split says it counts rows of 1,000 m or more, and shorter rows are hollow dots. Rows get Best by distance (set pieces like 500 m, 2,000 m) and Best by time (timed pieces like 10 min).",
+      "Action items: no explanatory text on the rows; a calendar button to change the family goal's day; every store's list size when no one is shopping it, with a List link.",
+      "Family goal: parents can fix a reward's name with the pencil, before or after it's picked (its calendar event follows).",
+    ],
+  },
   {
     version: "0.855.0",
     summary: [

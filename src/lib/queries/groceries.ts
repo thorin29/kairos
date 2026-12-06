@@ -315,3 +315,16 @@ export async function loadGroceryAdmin(): Promise<{
     })),
   };
 }
+
+/** v0.856: each active store with no trip under way and how many lines are on
+ *  its list, for Action items (watching the lists before a shop). */
+export async function loadStoreListCounts(): Promise<{ storeId: string; storeName: string; count: number }[]> {
+  const [stores, counts, trips] = await Promise.all([
+    prisma.store.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { sortOrder: "asc" } }),
+    prisma.shoppingItem.groupBy({ by: ["storeId"], where: { tripId: null }, _count: { _all: true } }),
+    prisma.shoppingTrip.findMany({ select: { storeId: true } }),
+  ]);
+  const shopping = new Set(trips.map((t) => t.storeId));
+  const n = new Map(counts.map((c) => [c.storeId, c._count._all] as const));
+  return stores.filter((s) => !shopping.has(s.id)).map((s) => ({ storeId: s.id, storeName: s.name, count: n.get(s.id) ?? 0 }));
+}

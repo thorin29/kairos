@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { pendingSportPrompts, type SportPrompt } from "@/lib/workouts/generate";
 import { loadRolloverState, pendingClassPrompts } from "@/lib/queries/school";
 import { pendingMoneyCount } from "@/lib/queries/money";
-import { loadDashboardTrips, type DashboardTrip } from "@/lib/queries/groceries";
+import { loadDashboardTrips, loadStoreListCounts, type DashboardTrip } from "@/lib/queries/groceries";
 import { pendingBibleRewards } from "@/lib/bible-rewards";
 
 /**
@@ -43,6 +43,9 @@ export type ActionItems = {
   /** The family reward waiting on a parent: "tie" | "earned" | "planned". */
   reward: RewardItem | null;
   total: number;
+  /** v0.856: each store with no trip under way and its list's size, for the
+   *  page's Shopping card (watching the lists before a shop). Not counted. */
+  stores?: { storeId: string; storeName: string; count: number }[];
 };
 
 const EMPTY: ActionItems = { classes: [], sports: [], money: null, rollover: null, trips: [], reward: null, total: 0 };
@@ -123,5 +126,6 @@ export async function loadActionItems(today: string): Promise<Map<string, Action
 
 /** One person's (their page, the app). */
 export async function loadActionItemsFor(userId: string, today: string): Promise<ActionItems> {
-  return (await loadActionItems(today)).get(userId) ?? EMPTY;
+  const [all, stores] = await Promise.all([loadActionItems(today), loadStoreListCounts()]);
+  return { ...(all.get(userId) ?? EMPTY), stores };
 }

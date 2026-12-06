@@ -462,7 +462,9 @@ function SavedStore({
 }) {
   return (
     <div
-      className="overflow-hidden rounded-2xl border border-hairline bg-surface"
+      // v0.856: Action items' store rows jump here (#store-<id>).
+      id={`store-${store.id}`}
+      className="scroll-mt-24 overflow-hidden rounded-2xl border border-hairline bg-surface"
       onDragOver={(e) => {
         e.preventDefault();
         onDragOverCard();

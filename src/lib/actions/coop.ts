@@ -9,6 +9,7 @@ import {
   selectCoopCore,
   grantCoopCore,
   removeCoopCore,
+  renameCoopCore,
   planCoopCore,
 } from "@/lib/coop-core";
 import { setSetting, SEASON_COOP_FLOOR, MONTH_GOAL_DAYS, COOP_VOTE_CLOSE_DAY } from "@/lib/settings";
@@ -71,6 +72,15 @@ export async function planCoopReward(input: {
 }): Promise<{ error: string | null }> {
   await requireAdmin();
   const r = await planCoopCore(input);
+  bump();
+  revalidatePath("/calendar");
+  return r;
+}
+
+/** v0.856: fix a reward's name (a parent), before or after it's picked. */
+export async function renameCoopProposal(proposalId: string, title: string): Promise<{ error: string | null }> {
+  await requireAdmin();
+  const r = await renameCoopCore(proposalId, title);
   bump();
   revalidatePath("/calendar");
   return r;

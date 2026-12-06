@@ -237,6 +237,18 @@ export async function grantCoopCore(proposalId: string): Promise<{ error: string
 }
 
 /** Admin removes a proposal. */
+/** v0.856: fix a reward's name, before or after it's picked; its calendar
+ *  event (Plan it) takes the new name too. */
+export async function renameCoopCore(proposalId: string, title: string): Promise<{ error: string | null }> {
+  const t = title.trim().slice(0, 80);
+  if (!t) return { error: "Give the reward a name." };
+  const p = await prisma.coopProposal.findUnique({ where: { id: proposalId }, select: { id: true, eventId: true } });
+  if (!p) return { error: "That reward is gone." };
+  await prisma.coopProposal.update({ where: { id: p.id }, data: { title: t } });
+  if (p.eventId) await prisma.event.updateMany({ where: { id: p.eventId }, data: { title: t } });
+  return { error: null };
+}
+
 export async function removeCoopCore(proposalId: string): Promise<{ error: string | null }> {
   await prisma.coopProposal.delete({ where: { id: proposalId } });
   return { error: null };

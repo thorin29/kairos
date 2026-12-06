@@ -1,5 +1,27 @@
 # Decisions
 
+## 2026-12 — Row bests, store lists, reward names (v0.856, app 0.627)
+
+- Owner: the best split/pace stays limited to 1,000 m+ rows (1 mi / 1.6 km
+  for runs) and now says so ("1,000 m+" under it, "Best (1,000 m+)" in the
+  legend); shorter pieces are drawn hollow (`points[].short`).
+- Owner: rows add Best by distance and Best by time (`rowBests`). No
+  workout type is stored, so it's read from the result: a whole number of
+  500 m is a set-distance piece (best = fastest); otherwise a whole number of
+  minutes is a timed piece (best = most meters); just-rows count for
+  neither.
+- Owner: the Action items page carries no explanatory text ("tap if you
+  went", "check it off after", "did you do it?", "pick the winner", "Earned:
+  plan it" are gone; the tile keeps the server's short sub). Change day is a
+  calendar icon.
+- Owner: Shopping on Action items lists every store with no trip under way
+  and its list size (`loadStoreListCounts`, dashboard `shoppingStores`),
+  with List (web: /groceries#store-<id>; app: Shopping) for adding before a
+  shop. Trips still show got/total.
+- Owner: parents rename a reward (pencil on the goal page's proposal and
+  to-do cards, web and app), before or after it's picked; its calendar
+  event's title follows (`renameCoopCore`, /api/v1/coop/rename).
+
 ## 2026-12 — Action items in the check-off style (v0.855, app 0.626)
 
 - Owner: the Action items page uses the check-off pieces (CheckCard,

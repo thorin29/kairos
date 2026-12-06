@@ -3,13 +3,14 @@
 import { useState, useTransition } from "react";
 import { fmtGrowth } from "@/lib/companions-growth";
 import { Avatar } from "@/components/avatar";
-import { TrophyIcon, CheckIcon, PlusIcon, TrashIcon, CalendarIcon, XIcon } from "@/components/icons";
+import { TrophyIcon, CheckIcon, PlusIcon, TrashIcon, CalendarIcon, PencilIcon, XIcon } from "@/components/icons";
 import { GoalCheckOff } from "@/components/family-goal-checkoff";
 import {
   proposeCoopReward,
   toggleCoopVote,
   selectCoopReward,
   removeCoopProposal,
+  renameCoopProposal,
   planCoopReward,
 } from "@/lib/actions/coop";
 import type { CoopData, CoopHistoryEntry, CoopProposalView } from "@/lib/queries/coop";
@@ -183,6 +184,66 @@ function TieCard({ tie, isAdmin }: { tie: NonNullable<CoopData["tie"]>; isAdmin:
 }
 
 /** An earned reward not done yet: plan it, then mark it done. */
+/** A reward's name, with a pencil for parents to fix it (v0.856), before or
+ *  after it's picked. Its calendar event is renamed too. */
+function RewardName({ id, title, canEdit, children }: { id: string; title: string; canEdit: boolean; children?: React.ReactNode }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(title);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  if (!editing) {
+    return (
+      <p className="font-medium">
+        {title}
+        {canEdit && (
+          <button
+            type="button"
+            aria-label="Edit name"
+            onClick={() => {
+              setDraft(title);
+              setEditing(true);
+            }}
+            className="ml-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full align-middle text-muted hover:bg-ink/5 hover:text-ink"
+          >
+            <PencilIcon className="h-3.5 w-3.5" />
+          </button>
+        )}
+        {children}
+      </p>
+    );
+  }
+  const save = () =>
+    start(async () => {
+      const r = await renameCoopProposal(id, draft);
+      setError(r.error);
+      if (!r.error) setEditing(false);
+    });
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-2">
+        <input
+          autoFocus
+          value={draft}
+          maxLength={80}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") save();
+            if (e.key === "Escape") setEditing(false);
+          }}
+          className="h-9 min-w-0 flex-1 rounded-lg border border-hairline bg-surface px-3 text-sm"
+        />
+        <button type="button" disabled={pending || !draft.trim()} onClick={save} className="h-9 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-50">
+          Save
+        </button>
+        <button type="button" onClick={() => setEditing(false)} className="h-9 px-2 text-sm text-muted hover:text-ink">
+          Cancel
+        </button>
+      </div>
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </div>
+  );
+}
+
 function TodoCard({ goal, isAdmin }: { goal: CoopProposalView; isAdmin: boolean }) {
   const [planning, setPlanning] = useState(false);
   return (
@@ -190,7 +251,7 @@ function TodoCard({ goal, isAdmin }: { goal: CoopProposalView; isAdmin: boolean 
       <div className="flex items-start gap-3">
         <TrophyIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#ca8a04]" />
         <div className="min-w-0 flex-1">
-          <p className="font-medium">{goal.title}</p>
+          <RewardName id={goal.id} title={goal.title} canEdit={isAdmin} />
           <p className="mt-0.5 text-xs text-muted">
             Earned &middot; {goal.seasonLabel}
             {goal.plannedLabel && (
@@ -357,11 +418,10 @@ function ProposalCard({
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="font-medium">
-            {proposal.title}
+          <RewardName id={proposal.id} title={proposal.title} canEdit={isAdmin}>
             {selected && <span className="ml-2 text-xs font-semibold text-accent">CHOSEN</span>}
             {granted && <span className="ml-2 text-xs font-semibold text-emerald-700">GRANTED</span>}
-          </p>
+          </RewardName>
           {proposal.detail && <p className="mt-0.5 text-sm text-muted">{proposal.detail}</p>}
           <p className="mt-0.5 text-xs text-muted">
             by {proposal.proposedByName} &middot; {proposal.votes}{" "}

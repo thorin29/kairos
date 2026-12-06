@@ -6,6 +6,7 @@ import { askDate, askKey, type Ask, type ActionItemsData } from "@/components/ac
 import { PromptCard, whenLabel } from "@/components/class-prompts";
 import { ActionRow, CheckCard, CheckRow, ROW_BUTTON, TodayLine } from "@/components/check-list";
 import { EffortPicker } from "@/components/effort-picker";
+import { CalendarIcon } from "@/components/icons";
 import { PlanDialog } from "@/app/coop/page-client";
 import { grantCoopReward, selectCoopReward } from "@/lib/actions/coop";
 import { answerClassPrompt } from "@/lib/actions/school";
@@ -93,7 +94,7 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
                 <CheckRow
                   key={k}
                   title={s.title}
-                  sub={`${whenLabel(s.dateISO, today)} · tap if you went`}
+                  sub={whenLabel(s.dateISO, today)}
                   done={false}
                   disabled={pending}
                   onTap={() =>
@@ -125,7 +126,7 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
               <div key={k}>
                 <CheckRow
                   title={`After ${c.className}`}
-                  sub={`${whenLabel(c.dateISO, today)} · tap if you attended`}
+                  sub={whenLabel(c.dateISO, today)}
                   done={classOpen === k}
                   disabled={pending}
                   onTap={() => setClassOpen(classOpen === k ? null : k)}
@@ -167,13 +168,13 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
       )}
 
       {r && (
-        <CheckCard label={r.state === "tie" ? "Family goal · pick the winner" : "Family goal"} color="#d4a017">
+        <CheckCard label="Family goal" color="#d4a017">
           {r.state === "tie" &&
             r.candidates.map((c) => (
               <CheckRow key={c.id} title={c.title} done={false} disabled={pending} onTap={() => act(() => selectCoopReward(c.id))} />
             ))}
           {r.state === "earned" && (
-            <ActionRow title={goalTitle} sub="Earned: plan it">
+            <ActionRow title={`\u{1F3C6} ${goalTitle}`} sub="Earned">
               {goal && (
                 <button type="button" className={ROW_BUTTON} onClick={() => setPlanning(true)}>
                   Plan it
@@ -186,7 +187,7 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
               <div>
                 <CheckRow
                   title={`\u{1F3C6} ${goalTitle}`}
-                  sub={r.passed ? `${r.goal?.plannedLabel ?? ""} · did you do it?`.replace(/^ · /, "") : `${r.sub} · check it off after`}
+                  sub={r.goal?.plannedLabel ?? r.sub}
                   done={false}
                   disabled={!r.passed || pending || !r.proposalId}
                   onTap={() => r.proposalId && act(() => grantCoopReward(r.proposalId!))}
@@ -197,8 +198,14 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
                           Not yet
                         </button>
                       ) : (
-                        <button type="button" className={LINK} onClick={() => setPlanning(true)}>
-                          Change day
+                        <button
+                          type="button"
+                          aria-label="Change day"
+                          title="Change day"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-accent hover:bg-accent/10"
+                          onClick={() => setPlanning(true)}
+                        >
+                          <CalendarIcon className="h-5 w-5" />
                         </button>
                       )
                     ) : null
@@ -230,6 +237,13 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
           <ActionRow key={t.tripId} title={t.storeName} sub={`${t.got} of ${t.total} in the cart`}>
             <Link href={`/groceries/shop/${t.storeId}`} className="inline-flex h-9 shrink-0 items-center rounded-full border border-accent px-4 text-sm font-semibold text-accent">
               Open list
+            </Link>
+          </ActionRow>
+        ))}
+        {(items.stores ?? []).map((st) => (
+          <ActionRow key={st.storeId} title={st.storeName} sub={st.count === 0 ? "Nothing on the list" : `${st.count} ${st.count === 1 ? "item" : "items"}`}>
+            <Link href={`/groceries#store-${st.storeId}`} className="inline-flex h-9 shrink-0 items-center rounded-full border border-accent px-4 text-sm font-semibold text-accent">
+              List
             </Link>
           </ActionRow>
         ))}

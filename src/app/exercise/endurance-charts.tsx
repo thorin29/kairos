@@ -180,6 +180,9 @@ function CardioLegend({ data }: { data: CardioCharts }) {
   );
 }
 
+/** The best's floor in words (v0.856): "1,000 m", "1 mi", "1.6 km". */
+const floorWord = (measure: string) => (measure === "m" ? "1,000 m" : measure === "km" ? "1.6 km" : "1 mi");
+
 /** Pace per session: faster is higher, shaded by how it felt, the best ringed. */
 function PaceChart({ a }: { a: CardioActivity }) {
   const { wrap, tip, markProps } = useChartTip();
@@ -202,7 +205,7 @@ function PaceChart({ a }: { a: CardioActivity }) {
   const felt: Record<string, string> = { EASY: "Easy", SOLID: "Solid", HARD: "Hard", TOO_HARD: "Too hard" };
   const tipOf = (x: (typeof p.points)[number]): [string, string] => [
     a.measure === "m" ? `${split(x.sec)} /500 m` : `${clock(x.sec)} /${p.per}`,
-    `${md(x.date)}${x.effort && felt[x.effort] ? ` · ${felt[x.effort]}` : ""}`,
+    `${md(x.date)}${x.effort && felt[x.effort] ? ` · ${felt[x.effort]}` : ""}${x.short ? ` · under ${floorWord(a.measure)}` : ""}`,
   ];
   return (
     <div ref={wrap} className="relative">
@@ -215,9 +218,14 @@ function PaceChart({ a }: { a: CardioActivity }) {
           </text>
         </g>
       ))}
-      {p.points.map((x, i) => (
-        <circle key={`${x.date}-${i}`} cx={X(i)} cy={Y(x.sec)} r={4.5} fill={EFFORT_SHADE[x.effort ?? ""] ?? "#c9ced6"} className="stroke-surface" strokeWidth={1.5} />
-      ))}
+      {/* Short pieces hollow (v0.856): they never count as the best. */}
+      {p.points.map((x, i) =>
+        x.short ? (
+          <circle key={`${x.date}-${i}`} cx={X(i)} cy={Y(x.sec)} r={3.8} fill="none" stroke={EFFORT_SHADE[x.effort ?? ""] ?? "#9aa1ab"} strokeWidth={1.8} />
+        ) : (
+          <circle key={`${x.date}-${i}`} cx={X(i)} cy={Y(x.sec)} r={4.5} fill={EFFORT_SHADE[x.effort ?? ""] ?? "#c9ced6"} className="stroke-surface" strokeWidth={1.5} />
+        ),
+      )}
       {bi >= 0 && (
         <g>
           <circle cx={X(bi)} cy={Y(p.points[bi].sec)} r={8.5} fill="none" className="stroke-ink" strokeWidth={1.5} />
@@ -274,8 +282,14 @@ export function CardioPage({ data, onClose }: { data: CardioCharts; onClose: () 
               ))}
               <span className="flex items-center gap-1">
                 <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-ink" />
-                Best
+                Best ({floorWord(a.measure)}+)
               </span>
+              {a.pace.points.some((x) => x.short) && (
+                <span className="flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-full border-[1.5px]" style={{ borderColor: EFFORT_SHADE.SOLID }} />
+                  Under {floorWord(a.measure)}
+                </span>
+              )}
             </div>
           </div>
         ) : (
@@ -296,7 +310,7 @@ export function CardioPage({ data, onClose }: { data: CardioCharts; onClose: () 
             <Tile
               k={a.measure === "m" ? "Best split" : "Best pace"}
               v={a.pace.best ? (a.measure === "m" ? split(a.pace.best.sec) : clock(a.pace.best.sec)) : "—"}
-              sub={a.pace.best ? md(a.pace.best.date) : a.measure === "m" ? "rows of 1,000 m+" : "a mile or more"}
+              sub={a.pace.best ? `${floorWord(a.measure)}+ \u00b7 ${md(a.pace.best.date)}` : `${floorWord(a.measure)}+`}
             />
           ) : (
             <Tile k="Longest" v={a.longest ? `${a.longest.minutes} min` : "—"} sub={a.longest ? md(a.longest.date) : ""} />
@@ -325,6 +339,36 @@ export function CardioPage({ data, onClose }: { data: CardioCharts; onClose: () 
             <div className="mt-2">
               <WeekBars values={a.weeks.map((w) => w.value)} starts={a.weeks.map((w) => w.start)} color={a.color} height={90} label={volTitle} tip={(v) => (a.measure === "min" ? `${num(v)} min` : `${num(v)} ${unitWord}`)} />
             </div>
+          </div>
+        )}
+        {a.distanceBests?.length > 0 && (
+          <div className="rounded-xl border border-hairline bg-surface p-3">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-muted">Best by distance</p>
+            <ul className="mt-1 divide-y divide-hairline text-sm">
+              {a.distanceBests.map((b) => (
+                <li key={b.meters} className="flex items-baseline justify-between gap-3 py-2">
+                  <span className="tabular shrink-0 font-semibold">{num(b.meters)} m</span>
+                  <span className="tabular text-right text-muted">
+                    <span className="font-semibold text-ink">{clock(b.sec)}</span> · {split(b.sec / (b.meters / 500))} /500 m · {md(b.date)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {a.timeBests?.length > 0 && (
+          <div className="rounded-xl border border-hairline bg-surface p-3">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-muted">Best by time</p>
+            <ul className="mt-1 divide-y divide-hairline text-sm">
+              {a.timeBests.map((b) => (
+                <li key={b.minutes} className="flex items-baseline justify-between gap-3 py-2">
+                  <span className="tabular shrink-0 font-semibold">{b.minutes} min</span>
+                  <span className="tabular text-right text-muted">
+                    <span className="font-semibold text-ink">{num(b.meters)} m</span> · {split((b.minutes * 60) / (b.meters / 500))} /500 m · {md(b.date)}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
         <div className="rounded-xl border border-hairline bg-surface p-3">

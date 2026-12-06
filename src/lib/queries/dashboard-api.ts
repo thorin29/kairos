@@ -135,6 +135,8 @@ export type ApiDashboard = {
    *  the count the tile shows. */
   classPrompts?: { classId: string; className: string; dateISO: string; whenLabel: string }[];
   shoppingTrips?: { storeId: string; storeName: string; got: number; total: number }[];
+  /** v0.856: stores with no trip under way and how many lines are on each list. */
+  shoppingStores?: { storeId: string; storeName: string; count: number }[];
   rollover?: { fromTermName: string | null } | null;
   actionCount?: number;
   /** The family reward waiting on a parent (v0.851): open the goal page. */
@@ -510,6 +512,7 @@ export async function loadApiDashboard(
     sportPrompts,
     classPrompts: actions.classes.map((c) => ({ classId: c.classId, className: c.className, dateISO: c.dateISO, whenLabel: whenOf(c.dateISO, today) })),
     shoppingTrips: actions.trips.map((t) => ({ storeId: t.storeId, storeName: t.storeName, got: t.got, total: t.total })),
+    shoppingStores: actions.stores ?? [],
     rollover: actions.rollover,
     actionCount: actions.total,
     familyReward: actions.reward,
