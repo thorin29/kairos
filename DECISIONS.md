@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — State hues back on Home tiles (v0.857.1, app 0.628.1)
+
+- Owner, after seeing 0.857: the border always stays the area's color
+  (40%); only the face takes a hue when done (green), overdue (red) or
+  paused (grey). Action items gets no hue, just its royal blue border.
+
 ## 2026-12 — Home tiles: light category border; Action items royal blue (v0.857, app 0.628)
 
 - Owner (mocked: four Action items colors; no hue vs. a 5% hue vs. light

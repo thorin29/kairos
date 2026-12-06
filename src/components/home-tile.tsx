@@ -11,9 +11,10 @@ export type TileState = "normal" | "done" | "overdue" | "action" | "paused";
  * overdue; light amber with a count when something waits on the person
  * (Action items, v0.838); light grey with a pause badge when paused
  * (Workouts, v0.841). A tile opens with `onClick` (client callers) or
- * `href`. v0.857 (owner's pick, matching the app): white with a light border
- * in the area's color whatever the state; done is the green check, overdue
- * the red count, paused the grey pause, action the blue count.
+ * `href`. v0.857: a normal tile is white with a light border in the area's
+ * color. v0.857.1 (owner): the border always stays the area's color; only
+ * the face takes a hue: light green when done, light red when overdue,
+ * light grey when paused. Action items has no hue (royal blue border).
  */
 export function HomeTile({
   icon,
@@ -37,8 +38,15 @@ export function HomeTile({
   headerHref?: string;
   children?: ReactNode;
 }) {
-  const tone = "bg-surface";
-  // 40% of the area's color (hex + alpha "66").
+  const tone =
+    state === "done"
+      ? "bg-[#16a34a]/[0.06]"
+      : state === "overdue"
+        ? "bg-[#dc2626]/[0.04]"
+        : state === "paused"
+          ? "bg-slate-100"
+          : "bg-surface";
+  // The border: always 40% of the area's color (hex + alpha "66").
   const edge = { borderColor: `${color}66` };
   const body = (
     <>
