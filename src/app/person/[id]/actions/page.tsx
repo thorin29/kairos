@@ -26,7 +26,7 @@ export default async function PersonActionsPage({ params }: { params: Promise<{ 
 
   return (
     <main className="mx-auto max-w-xl px-4 py-6 sm:px-6">
-      <AreaHeader backHref={`/person/${id}`} icon={<AlertIcon className="h-5 w-5" />} color="#d97706" title="Action items" />
+      <AreaHeader backHref={`/person/${id}`} icon={<AlertIcon className="h-5 w-5" />} color="#1d4ed8" title="Action items" />
       <ActionItemsView items={items} today={today} goal={goal} />
     </main>
   );

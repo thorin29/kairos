@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — Home tiles: light category border; Action items royal blue (v0.857, app 0.628)
+
+- Owner (mocked: four Action items colors; no hue vs. a 5% hue vs. light
+  and full borders): tiles are white with a 1px border at 40% of the
+  area's color in every state; no tinted fills. Done = green check, overdue
+  = red count, paused = grey pause, action = blue count.
+- Owner: Action items is royal blue (#1d4ed8), used by no other Home tile;
+  it was amber, which crowded Chores, Up for grabs and the goal card.
+
 ## 2026-12 — Row bests, store lists, reward names (v0.856, app 0.627)
 
 - Owner: the best split/pace stays limited to 1,000 m+ rows (1 mi / 1.6 km

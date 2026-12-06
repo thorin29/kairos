@@ -90,7 +90,7 @@ export function ActionItemsTile({ items, today, personId }: { items: ActionItems
     <div id="actions" className="flex scroll-mt-24">
       <HomeTile
         icon={<AlertIcon className="h-[18px] w-[18px]" />}
-        color="#d97706"
+        color="#1d4ed8"
         label="Action items"
         state={rows.length > 0 ? "action" : undefined}
         href={`/person/${personId}/actions`}
