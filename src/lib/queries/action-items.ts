@@ -19,6 +19,20 @@ import { pendingBibleRewards } from "@/lib/bible-rewards";
  *   reward   the family reward (parents, v0.851): pick a tie, plan it, or
  *            say "We did it" — on the goal page; Home shows only its status
  */
+/** v0.854: enough for the Action items page to act on it in place. */
+export type RewardItem = {
+  state: "tie" | "earned" | "planned";
+  title: string;
+  sub: string;
+  /** The reward to plan, re-plan or check off (null on a tie). */
+  proposalId: string | null;
+  /** The reward with its plan split for the Plan it sheet (coopGoalDto). */
+  goal: ReturnType<typeof import("@/lib/queries/coop").coopGoalDto> | null;
+  /** Planned and its day is over: "We did it" / "Not yet". */
+  passed: boolean;
+  /** A tie's ideas to pick from. */
+  candidates: { id: string; title: string }[];
+};
 export type ClassItem = { classId: string; userId: string; className: string; dateISO: string };
 export type ActionItems = {
   classes: ClassItem[];
@@ -27,7 +41,7 @@ export type ActionItems = {
   rollover: { fromTermName: string | null } | null;
   trips: DashboardTrip[];
   /** The family reward waiting on a parent: "tie" | "earned" | "planned". */
-  reward: { state: "tie" | "earned" | "planned"; title: string; sub: string } | null;
+  reward: RewardItem | null;
   total: number;
 };
 
@@ -42,16 +56,29 @@ async function rewardItem(): Promise<ActionItems["reward"]> {
   if (!card) return null;
   // v0.853: named "Family goal" (the goal card under it names the reward);
   // the second line says what's wanted, or when it's planned.
+  const { coopGoalDto } = await import("@/lib/queries/coop");
+  const base = { proposalId: null, goal: null, passed: false, candidates: [] as { id: string; title: string }[] };
   if (card.state === "tie" && data.tie)
-    return { state: "tie", title: "Family goal", sub: "Pick the winner" };
-  if (card.state === "earned" && card.goal) return { state: "earned", title: "Family goal", sub: "Earned: plan it" };
+    return {
+      ...base,
+      state: "tie",
+      title: "Family goal",
+      sub: "Pick the winner",
+      candidates: data.tie.candidates.map((c) => ({ id: c.id, title: c.title })),
+    };
+  if (card.state === "earned" && card.goal)
+    return { ...base, state: "earned", title: "Family goal", sub: "Earned: plan it", proposalId: card.goal.id, goal: coopGoalDto(card.goal) };
   if (card.state === "planned" && card.goal) {
     const at = card.goal.plannedFor ? new Date(card.goal.plannedFor) : null;
     const passed = at != null && at.getTime() + (card.goal.plannedAllDay ? 86_400_000 : 0) <= Date.now();
     return {
+      ...base,
       state: "planned",
       title: "Family goal",
       sub: passed ? "Did you do it?" : (card.goal.plannedLabel ?? "Planned"),
+      proposalId: card.goal.id,
+      goal: coopGoalDto(card.goal),
+      passed,
     };
   }
   return null;

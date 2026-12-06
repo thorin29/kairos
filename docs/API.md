@@ -349,6 +349,10 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+Dashboard (v0.854): `familyReward` adds `proposalId`, `goal` (the /coop goal
+shape: id, title, plannedDate, plannedTime, onCalendar…), `passed` (planned
+day over) and `candidates` ([{ id, title }] on a tie).
+
 Dashboard (v0.853): `familyReward.title` is "Family goal"; `sub` says what's
 wanted (Pick the winner, Earned: plan it, the planned day, Did you do it?).
 

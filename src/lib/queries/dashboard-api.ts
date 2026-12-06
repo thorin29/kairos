@@ -138,7 +138,7 @@ export type ApiDashboard = {
   rollover?: { fromTermName: string | null } | null;
   actionCount?: number;
   /** The family reward waiting on a parent (v0.851): open the goal page. */
-  familyReward?: { state: string; title: string; sub: string } | null;
+  familyReward?: import("@/lib/queries/action-items").RewardItem | null;
   /** Tasks due after today (v0.839), for the Tasks tile: a repeating task
    *  once, at its next date. `upcomingTaskCount` counts them all. */
   upcomingTasks?: UpcomingTask[];

@@ -1,11 +1,9 @@
 import type { NextRequest } from "next/server";
 import { apiOk } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
-import { loadCoop } from "@/lib/queries/coop";
+import { coopGoalDto as goalDto, loadCoop } from "@/lib/queries/coop";
 import { coopHomeNudge } from "@/lib/coop-nudge";
 import { coopCard } from "@/lib/coop-card";
-import { localParts, householdTz } from "@/lib/dates";
-import type { CoopProposalView } from "@/lib/queries/coop";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -87,36 +85,4 @@ export async function GET(req: NextRequest) {
       runnerUp: h.runnerUp,
     })),
   });
-}
-
-/** A reward as the app needs it, with the plan split into the household's
- *  local day and time so the Plan it sheet can start from it. */
-function goalDto(v: CoopProposalView) {
-  let plannedDate: string | null = null;
-  let plannedTime: string | null = null;
-  if (v.plannedFor) {
-    const at = new Date(v.plannedFor);
-    if (v.plannedAllDay) {
-      plannedDate = v.plannedFor.slice(0, 10);
-    } else {
-      const lp = localParts(at, householdTz());
-      plannedDate = lp.iso;
-      plannedTime = `${String(Math.floor(lp.minutes / 60)).padStart(2, "0")}:${String(lp.minutes % 60).padStart(2, "0")}`;
-    }
-  }
-  return {
-    id: v.id,
-    title: v.title,
-    detail: v.detail,
-    seasonLabel: v.seasonLabel,
-    status: v.status,
-    votes: v.votes,
-    gateMet: v.gateMet,
-    childrenMeeting: v.childrenMeeting,
-    plannedLabel: v.plannedLabel,
-    plannedDate,
-    plannedTime,
-    onCalendar: !!v.eventId,
-    doneLabel: v.doneLabel,
-  };
 }

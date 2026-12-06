@@ -1,5 +1,26 @@
 # Decisions
 
+## 2026-12 — Action items page (v0.854, app 0.625)
+
+- Owner: Action items opens a page like every other tile (web
+  /person/[id]/actions, app Route.HomeActions). Mocked and approved: a card
+  per kind with a count. Family goal: tie → the ideas as buttons (select);
+  earned → Plan it (the goal page's Plan it sheet); planned → Open; once the
+  day is over → We did it (grant) and Not yet. Questions: Answer opens the
+  one-at-a-time pop-up (the mock's inline Yes/No became Answer, so a class's
+  work and a sport's "how hard?" keep their flow). Money: Review. School:
+  Open (web) / on the website (app).
+- Owner: "Not yet" picks a new day (the Plan it sheet; `planCoopCore`
+  moves the calendar event), not "keep asking".
+- Owner: Shopping is always on the page with Go shopping (web: /groceries;
+  app: Shopping with the store picker up), so the tile is always shown, last
+  in the grid on web as in the app ("Nothing waiting" when empty).
+- `RewardItem` (action-items.ts) adds `proposalId`, `goal` (`coopGoalDto`,
+  moved to queries/coop.ts from the coop route), `passed` and `candidates`.
+- Web: the tile is a preview (no separate taps; nested links aren't valid);
+  the page's PlanDialog is the /coop one (exported). coop actions also
+  revalidate /person.
+
 ## 2026-12 — Family goal in Action items (v0.853, app 0.624)
 
 - Owner: the reward's Action items row is named "Family goal" (not the

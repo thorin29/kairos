@@ -21,6 +21,8 @@ function bump() {
   // from the home banner leaves the banner itself stale — the one place the
   // person who just pressed the button is looking.
   revalidatePath("/");
+  // v0.854: a person's page and its Action items page show the reward too.
+  revalidatePath("/person", "layout");
 }
 
 export async function proposeCoopReward(input: {

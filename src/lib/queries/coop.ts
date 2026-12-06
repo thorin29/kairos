@@ -483,3 +483,35 @@ export async function countRewardsDone(now: Date = new Date()): Promise<number> 
   }).length;
   return granted + over;
 }
+
+/** A reward as the app needs it, with the plan split into the household's
+ *  local day and time so the Plan it sheet can start from it. */
+export function coopGoalDto(v: CoopProposalView) {
+  let plannedDate: string | null = null;
+  let plannedTime: string | null = null;
+  if (v.plannedFor) {
+    const at = new Date(v.plannedFor);
+    if (v.plannedAllDay) {
+      plannedDate = v.plannedFor.slice(0, 10);
+    } else {
+      const lp = localParts(at, householdTz());
+      plannedDate = lp.iso;
+      plannedTime = `${String(Math.floor(lp.minutes / 60)).padStart(2, "0")}:${String(lp.minutes % 60).padStart(2, "0")}`;
+    }
+  }
+  return {
+    id: v.id,
+    title: v.title,
+    detail: v.detail,
+    seasonLabel: v.seasonLabel,
+    status: v.status,
+    votes: v.votes,
+    gateMet: v.gateMet,
+    childrenMeeting: v.childrenMeeting,
+    plannedLabel: v.plannedLabel,
+    plannedDate,
+    plannedTime,
+    onCalendar: !!v.eventId,
+    doneLabel: v.doneLabel,
+  };
+}

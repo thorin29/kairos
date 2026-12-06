@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { HomeTile } from "@/components/home-tile";
 import { AlertIcon, CheckIcon, XIcon } from "@/components/icons";
@@ -11,8 +10,8 @@ import { saveMovementFeedback } from "@/lib/actions/workouts";
 import { sportSlot } from "@/lib/workouts/cardio";
 import type { Effort, HurtArea } from "@/lib/workouts/catalog";
 
-type ClassItem = { classId: string; userId: string; className: string; dateISO: string };
-type SportItem = { eventId: string; userId: string; title: string; dateISO: string };
+export type ClassItem = { classId: string; userId: string; className: string; dateISO: string };
+export type SportItem = { eventId: string; userId: string; title: string; dateISO: string };
 type Trip = { tripId: string; storeId: string; storeName: string; total: number; got: number };
 
 export type ActionItemsData = {
@@ -21,129 +20,89 @@ export type ActionItemsData = {
   money: { count: number; bibleRewards: number } | null;
   rollover: { fromTermName: string | null } | null;
   trips: Trip[];
-  reward?: { state: string; title: string; sub: string } | null;
+  reward?: import("@/lib/queries/action-items").RewardItem | null;
   total: number;
 };
 
 /** A question to answer in the pop-up, oldest first. */
-type Ask = { kind: "class"; c: ClassItem } | { kind: "sport"; s: SportItem };
-const askKey = (a: Ask) => (a.kind === "class" ? `c|${a.c.classId}|${a.c.dateISO}` : `s|${a.s.eventId}|${a.s.dateISO}`);
-const askDate = (a: Ask) => (a.kind === "class" ? a.c.dateISO : a.s.dateISO);
+export type Ask = { kind: "class"; c: ClassItem } | { kind: "sport"; s: SportItem };
+export const askKey = (a: Ask) => (a.kind === "class" ? `c|${a.c.classId}|${a.c.dateISO}` : `s|${a.s.eventId}|${a.s.dateISO}`);
+export const askDate = (a: Ask) => (a.kind === "class" ? a.c.dateISO : a.s.dateISO);
 
 /**
- * Action items (v0.838): everything waiting on this person, as a tile like
- * the others. Questions (after a class, after a sport) open a pop-up one at a
- * time; money, a new term and a shopping run open their pages.
+ * Action items (v0.838) as a tile like the others. v0.854: a preview that
+ * opens the Action items page (/person/[id]/actions), where everything is
+ * answered or opened; always shown, since the page also holds Go shopping.
  */
-export function ActionItemsTile({ items, today }: { items: ActionItemsData; today: string }) {
-  const [answered, setAnswered] = useState<Set<string>>(new Set());
-  // The question open in the pop-up, kept here: answering reloads the page,
-  // and a sport's "how hard?" follows after the question has left the list.
-  const [current, setCurrent] = useState<Ask | null>(null);
+export function ActionItemsTile({ items, today, personId }: { items: ActionItemsData; today: string; personId: string }) {
   const asks: Ask[] = [
     ...items.classes.map((c) => ({ kind: "class" as const, c })),
     ...items.sports.map((s) => ({ kind: "sport" as const, s })),
-  ]
-    .sort((a, b) => askDate(a).localeCompare(askDate(b)))
-    .filter((a) => !answered.has(askKey(a)));
-  const total = asks.length + (items.money ? 1 : 0) + (items.rollover ? 1 : 0) + items.trips.length + (items.reward ? 1 : 0);
-  if (total === 0 && !current) return null;
-
-  const line = "flex w-full items-center justify-between gap-2 rounded-md py-0.5 text-left text-sm hover:text-accent";
-  const when = (iso: string) => <span className="shrink-0 text-xs text-muted">{whenLabel(iso, today)}</span>;
-  const shown = 4;
+  ].sort((a, b) => askDate(a).localeCompare(askDate(b)));
+  const line = "flex w-full items-center justify-between gap-2 py-0.5 text-sm";
   const rows: React.ReactNode[] = [];
   for (const t of items.trips) {
     rows.push(
-      <Link key={`t${t.tripId}`} href={`/groceries/shop/${t.storeId}`} className={line}>
+      <span key={`t${t.tripId}`} className={line}>
         <span className="truncate">Shopping {t.storeName}</span>
-        <span className="tabular shrink-0 text-xs text-muted">
-          {t.got}/{t.total}
-        </span>
-      </Link>,
+        <span className="tabular shrink-0 text-xs text-muted">{t.got}/{t.total}</span>
+      </span>,
     );
   }
-  asks.forEach((a) =>
+  for (const a of asks) {
     rows.push(
-      <button key={askKey(a)} type="button" className={line} onClick={() => setCurrent(a)}>
+      <span key={askKey(a)} className={line}>
         <span className="truncate">{a.kind === "class" ? `After ${a.c.className}` : a.s.title}</span>
-        {when(askDate(a))}
-      </button>,
-    ),
-  );
-  // The family reward (v0.851): pick, plan or "We did it", on the goal page.
+        <span className="shrink-0 text-xs text-muted">{whenLabel(askDate(a), today)}</span>
+      </span>,
+    );
+  }
   if (items.reward) {
     rows.push(
-      <Link key="reward" href="/coop" className={line}>
+      <span key="reward" className={line}>
         <span className="truncate">{items.reward.title}</span>
         <span className="shrink-0 text-xs text-muted">{items.reward.sub}</span>
-      </Link>,
+      </span>,
     );
   }
   if (items.money) {
     const m = items.money;
-    const parts = [
-      m.count > 0 ? `${m.count} to approve` : null,
-      m.bibleRewards > 0 ? `Bible ${m.bibleRewards === 1 ? "reward" : "rewards"}` : null,
-    ].filter(Boolean);
+    const parts = [m.count > 0 ? `${m.count} to approve` : null, m.bibleRewards > 0 ? `Bible ${m.bibleRewards === 1 ? "reward" : "rewards"}` : null].filter(Boolean);
     rows.push(
-      <Link key="money" href="/admin/money" className={line}>
+      <span key="money" className={line}>
         <span className="truncate">Money</span>
-        <span className="shrink-0 text-xs text-muted">{parts.join(" · ")}</span>
-      </Link>,
+        <span className="shrink-0 text-xs text-muted">{parts.join(" \u00b7 ")}</span>
+      </span>,
     );
   }
   if (items.rollover) {
     rows.push(
-      <Link key="rollover" href="/admin/school" className={line}>
+      <span key="rollover" className={line}>
         <span className="truncate">Start the new school term</span>
         <span className="shrink-0 text-xs text-muted">School</span>
-      </Link>,
+      </span>,
     );
   }
-
-  const done = (a: Ask) => setAnswered((s) => new Set(s).add(askKey(a)));
-
+  const shown = 4;
   return (
-    <>
-      {total > 0 && (
-      // id: the home card's pill links here.
-      <div id="actions" className="flex scroll-mt-24">
-      <HomeTile icon={<AlertIcon className="h-[18px] w-[18px]" />} color="#d97706" label="Action items" state="action" badge={String(total)}>
-        {rows.slice(0, shown)}
-        {rows.length > shown && (
-          <button type="button" className="text-left text-xs text-muted hover:text-accent" onClick={() => asks[0] && setCurrent(asks[0])}>
-            +{rows.length - shown} more
-          </button>
-        )}
+    // id: the home card's pill links here.
+    <div id="actions" className="flex scroll-mt-24">
+      <HomeTile
+        icon={<AlertIcon className="h-[18px] w-[18px]" />}
+        color="#d97706"
+        label="Action items"
+        state={rows.length > 0 ? "action" : undefined}
+        href={`/person/${personId}/actions`}
+      >
+        {rows.length === 0 ? <span className="text-sm text-muted">Nothing waiting</span> : rows.slice(0, shown)}
+        {rows.length > shown && <span className="text-xs text-muted">+{rows.length - shown} more</span>}
       </HomeTile>
-      </div>
-      )}
-      {current && (() => {
-        const others = asks.filter((a) => askKey(a) !== askKey(current));
-        const idx = asks.findIndex((a) => askKey(a) === askKey(current));
-        const next = idx >= 0 ? (asks[idx + 1] ?? null) : (others[0] ?? null);
-        return (
-          <AskDialog
-            ask={current}
-            n={idx >= 0 ? idx + 1 : 1}
-            of={Math.max(asks.length, 1)}
-            today={today}
-            onAnswered={(a) => {
-              done(a);
-              setCurrent(others.find((o) => !answered.has(askKey(o))) ?? null);
-            }}
-            onSkip={() => setCurrent(next)}
-            onClose={() => setCurrent(null)}
-          />
-        );
-      })()}
-    </>
+    </div>
   );
 }
 
 /** One question at a time, as a pop-up. */
-function AskDialog({
+export function AskDialog({
   ask,
   n,
   of,
@@ -192,7 +151,7 @@ function AskDialog({
 }
 
 /** "Did you go?" Yes logs the workout, then asks how hard it was. */
-function SportAsk({ s, today, onAnswered }: { s: SportItem; today: string; onAnswered: () => void }) {
+export function SportAsk({ s, today, onAnswered }: { s: SportItem; today: string; onAnswered: () => void }) {
   const [pending, start] = useTransition();
   const [feel, setFeel] = useState<{ effort: Effort | null; hurt: HurtArea | null } | null>(null);
   if (feel) {

@@ -222,7 +222,7 @@ function TodoCard({ goal, isAdmin }: { goal: CoopProposalView; isAdmin: boolean 
 
 /** Plan it: a day, an optional time, and whether it goes on the family
  *  calendar. Opens as an overlay. */
-function PlanDialog({ goal, onClose }: { goal: CoopProposalView; onClose: () => void }) {
+export function PlanDialog({ goal, onClose }: { goal: CoopProposalView; onClose: () => void }) {
   const initial = planParts(goal);
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(initial.time);

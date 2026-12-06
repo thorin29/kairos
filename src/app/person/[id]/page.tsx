@@ -218,7 +218,7 @@ export default async function PersonPage({
     home = { openTasks, alwaysOpen, roster, schedule };
   }
   // What's waiting on this person (v0.838), on any device: the Action items
-  // tile, first in the grid.
+  // tile, last in the grid (v0.854).
   const actionItems = await loadActionItemsFor(id, today);
 
   const byDate = (a: (typeof rows)[number], b: (typeof rows)[number]) => a.dueDateISO.localeCompare(b.dueDateISO);
@@ -243,11 +243,6 @@ export default async function PersonPage({
   // The areas as tiles (v0.799), in the app's order: Bible, Reading, Chores,
   // School, Workouts, then Tasks and the rest.
   const tiles: React.ReactNode[] = [];
-  if (actionItems.total > 0) {
-    tiles.push(
-      <ActionItemsTile key="actions" items={actionItems} today={today} />,
-    );
-  }
   if (catRows("BIBLE").length > 0 || personalToday) {
     // A summary tile (v0.829); Today's reading is where they're ticked.
     const famToday = catToday("BIBLE")[0];
@@ -376,6 +371,8 @@ export default async function PersonPage({
       />,
     );
   }
+  // Last, and always there (v0.854, as the app): its page also holds Go shopping.
+  tiles.push(<ActionItemsTile key="actions" items={actionItems} today={today} personId={id} />);
 
   const levelChips = progress ? (
     <>
