@@ -22,6 +22,7 @@ export type ActionItemsData = {
   trips: Trip[];
   reward?: import("@/lib/queries/action-items").RewardItem | null;
   stores?: { storeId: string; storeName: string; count: number }[];
+  shoppingPinned?: boolean;
   total: number;
 };
 
@@ -84,7 +85,21 @@ export function ActionItemsTile({ items, today, personId }: { items: ActionItems
       </span>,
     );
   }
+  // The lists' line (v0.858): every store with something on its list, the
+  // fullest first ("Costco (8) · H-E-B (3)"). Last, under what needs the
+  // person; a parent's tile always keeps it in view. Shown, not counted.
+  const lists = (items.stores ?? []).filter((st) => st.count > 0).sort((a, b) => b.count - a.count);
+  const listsRow =
+    lists.length > 0 ? (
+      <span key="lists" className={line}>
+        <span className="shrink-0">Shopping lists</span>
+        <span className="truncate text-xs text-muted">{lists.map((st) => `${st.storeName} (${st.count})`).join(" \u00b7 ")}</span>
+      </span>
+    ) : null;
   const shown = 4;
+  const room = listsRow ? shown - 1 : shown;
+  const visible = listsRow && (items.shoppingPinned || rows.length <= room) ? [...rows.slice(0, room), listsRow] : [...rows, ...(listsRow ? [listsRow] : [])].slice(0, shown);
+  const all = rows.length + (listsRow ? 1 : 0);
   return (
     // id: the home card's pill links here.
     <div id="actions" className="flex scroll-mt-24">
@@ -95,8 +110,8 @@ export function ActionItemsTile({ items, today, personId }: { items: ActionItems
         state={rows.length > 0 ? "action" : undefined}
         href={`/person/${personId}/actions`}
       >
-        {rows.length === 0 ? <span className="text-sm text-muted">Nothing waiting</span> : rows.slice(0, shown)}
-        {rows.length > shown && <span className="text-xs text-muted">+{rows.length - shown} more</span>}
+        {all === 0 ? <span className="text-sm text-muted">Nothing waiting</span> : visible}
+        {all > visible.length && <span className="text-xs text-muted">+{all - visible.length} more</span>}
       </HomeTile>
     </div>
   );

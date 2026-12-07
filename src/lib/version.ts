@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.857.1";
+export const APP_VERSION = "0.858.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,6 +210,12 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.858.0",
+    summary: [
+      "Action items tile: a Shopping lists row with every store that has something on its list, fullest first: Costco (8) · H-E-B (3). It sits under what needs you, and a parent's tile always keeps it in view.",
+    ],
+  },
   {
     version: "0.857.1",
     summary: ["Home tiles keep the light border in their own color, and the face gets a hue again when done (light green), overdue (light red) or paused (light grey)."],

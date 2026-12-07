@@ -46,6 +46,9 @@ export type ActionItems = {
   /** v0.856: each store with no trip under way and its list's size, for the
    *  page's Shopping card (watching the lists before a shop). Not counted. */
   stores?: { storeId: string; storeName: string; count: number }[];
+  /** v0.858: a parent (admin or PARENT account): the tile always keeps its
+   *  "Shopping lists" row in view, however much else is waiting. */
+  shoppingPinned?: boolean;
 };
 
 const EMPTY: ActionItems = { classes: [], sports: [], money: null, rollover: null, trips: [], reward: null, total: 0 };
@@ -126,6 +129,11 @@ export async function loadActionItems(today: string): Promise<Map<string, Action
 
 /** One person's (their page, the app). */
 export async function loadActionItemsFor(userId: string, today: string): Promise<ActionItems> {
-  const [all, stores] = await Promise.all([loadActionItems(today), loadStoreListCounts()]);
-  return { ...(all.get(userId) ?? EMPTY), stores };
+  const [all, stores, user] = await Promise.all([
+    loadActionItems(today),
+    loadStoreListCounts(),
+    prisma.user.findUnique({ where: { id: userId }, select: { role: true, kind: true } }),
+  ]);
+  const shoppingPinned = user?.role === "ADMIN" || (user?.kind as string | undefined) === "PARENT";
+  return { ...(all.get(userId) ?? EMPTY), stores, shoppingPinned };
 }

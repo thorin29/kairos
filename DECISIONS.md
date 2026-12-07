@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-12 — Shopping lists on the Action items tile (v0.858, app 0.629)
+
+- Owner: one row, "Shopping lists" over "Store (N) · Store (N)" (stores
+  with items, fullest first; parentheses so a number in a store's name
+  doesn't read as a count). It's last, under what needs the person, so a
+  busy day pushes it into "+N more", except for parents (admin or PARENT
+  kind, `shoppingPinned`), whose tile always keeps it in view (one action
+  row + the lists row + "+N more" in the app). Shown, not counted: it
+  doesn't set the tile's state or "All caught up". A store with a trip
+  under way is left out (the trip row covers it).
+
 ## 2026-12 — State hues back on Home tiles (v0.857.1, app 0.628.1)
 
 - Owner, after seeing 0.857: the border always stays the area's color
