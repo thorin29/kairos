@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.858.1";
+export const APP_VERSION = "0.859.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -205,11 +205,19 @@ export const MIGRATIONS = [
   "190_drop_ha_ingest",
   "191_coop_lifecycle",
   "192_task_reminders",
+  "193_retag_reward_events",
+  "194_push_about",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.859.0",
+    summary: [
+      "Notifications: \"Finished drives\" (everyone, or picked people): the person's name and picture, \"Completed a 5.2 mile drive · Top speed 48 mph\". Arrive/leave notifications carry the person's picture too (app 0.631).",
+    ],
+  },
   {
     version: "0.858.1",
     summary: ["Action items tile on the web: two lines per item like the Tasks tile (the name, then when or what's wanted), two items then \"+N more\", as in the app."],

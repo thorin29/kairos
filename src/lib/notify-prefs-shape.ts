@@ -34,6 +34,9 @@ export type NotifyPrefsData = {
   /** Morning: shared chores where it's most your turn. */
   choreTurn: boolean;
   places: PlaceRule[];
+  /** v0.859: "<name> completed a 5.2 mile drive": from everyone, or from the
+   *  people listed (never the person themselves). */
+  drives: { all: boolean; people: string[] };
   /** Parents: alerts about the children. */
   safety: {
     /** Child id → mph; one alert per drive when first over. */
@@ -59,6 +62,7 @@ export function emptyPrefs(): NotifyPrefsData {
     familyWorkout: false,
     choreTurn: false,
     places: [],
+    drives: { all: false, people: [] },
     safety: { speed: {}, noUpdateHours: null, lowBattery: null },
     reminderDefaults: {},
     quiet: null,
@@ -99,6 +103,10 @@ export function sanitizePrefs(raw: unknown): NotifyPrefsData {
     const id = typeof o.id === "string" && ID.test(o.id) ? o.id : `r${places.length}${Date.now().toString(36)}`;
     places.push({ id, about, place, arrive, leave });
   }
+  const dr = obj(r.drives);
+  const drivePeople = (Array.isArray(dr.people) ? dr.people : [])
+    .filter((x): x is string => typeof x === "string" && ID.test(x))
+    .slice(0, 30);
   const q = obj(r.quiet);
   const quiet =
     typeof q.from === "string" && typeof q.to === "string" && HHMM.test(q.from) && HHMM.test(q.to) && q.from !== q.to
@@ -113,6 +121,7 @@ export function sanitizePrefs(raw: unknown): NotifyPrefsData {
     familyWorkout: bool(r.familyWorkout),
     choreTurn: bool(r.choreTurn),
     places,
+    drives: { all: bool(dr.all), people: [...new Set(drivePeople)] },
     safety: {
       speed,
       noUpdateHours: intIn(safety.noUpdateHours, 1, 72),

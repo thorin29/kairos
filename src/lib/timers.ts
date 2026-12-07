@@ -21,6 +21,13 @@ export function startTimers(): void {
       console.warn(`[timers] safety check failed: ${(e as Error).message}`);
     }
     try {
+      // Drives on phones that went quiet after parking (v0.859).
+      const { checkDriveEnds } = await import("@/lib/places/drives");
+      await checkDriveEnds();
+    } catch (e) {
+      console.warn(`[timers] drive check failed: ${(e as Error).message}`);
+    }
+    try {
       const { morningChoreTurns } = await import("@/lib/notify-news");
       await morningChoreTurns();
     } catch (e) {

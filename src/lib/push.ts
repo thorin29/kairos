@@ -1,4 +1,5 @@
 import "server-only";
+import { personPayload, type EnrolledPerson } from "@/lib/api/device-auth";
 import { createSign } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { loadPrefs, quietUntil } from "@/lib/notify-prefs";
@@ -255,7 +256,7 @@ async function pingDevices(
 /** Queue a notification for people and ping their phones. */
 export async function notify(
   userIds: string[],
-  msg: { kind: string; title: string; body: string; link?: string | null },
+  msg: { kind: string; title: string; body: string; link?: string | null; about?: string | null },
   opts: { quiet?: boolean } = {},
 ): Promise<void> {
   const ids = [...new Set(userIds)];
@@ -276,6 +277,7 @@ export async function notify(
       title: msg.title,
       body: msg.body,
       link: msg.link ?? null,
+      aboutUserId: msg.about ?? null,
       deliverAfter: held.get(userId) ?? null,
     })),
   });
@@ -297,7 +299,17 @@ let lastPurge = 0;
 /** A person's undelivered notifications, marked delivered as they're handed over. */
 export async function takeInbox(
   userId: string,
-): Promise<{ id: string; kind: string; title: string; body: string; link: string | null; createdAt: string }[]> {
+): Promise<
+  {
+    id: string;
+    kind: string;
+    title: string;
+    body: string;
+    link: string | null;
+    createdAt: string;
+    about: ReturnType<typeof personPayload> | null;
+  }[]
+> {
   const now = Date.now();
   if (now - lastPurge > 60 * 60_000) {
     lastPurge = now;
@@ -307,13 +319,26 @@ export async function takeInbox(
     where: { userId, deliveredAt: null, OR: [{ deliverAfter: null }, { deliverAfter: { lte: new Date(now) } }] },
     orderBy: { createdAt: "asc" },
     take: 50,
-    select: { id: true, kind: true, title: true, body: true, link: true, createdAt: true },
-  })) as { id: string; kind: string; title: string; body: string; link: string | null; createdAt: Date }[];
+    select: { id: true, kind: true, title: true, body: true, link: true, createdAt: true, aboutUserId: true },
+  })) as { id: string; kind: string; title: string; body: string; link: string | null; createdAt: Date; aboutUserId: string | null }[];
   if (rows.length > 0) {
     await prisma.pushMessage.updateMany({
       where: { id: { in: rows.map((r) => r.id) } },
       data: { deliveredAt: new Date(now) },
     });
   }
-  return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
+  // Whom each is about (v0.859), for the picture on it.
+  const aboutIds = [...new Set(rows.map((r) => r.aboutUserId).filter((x): x is string => !!x))];
+  const people = aboutIds.length
+    ? ((await prisma.user.findMany({
+        where: { id: { in: aboutIds } },
+        select: { id: true, name: true, displayName: true, color: true, avatarPath: true, avatarPosition: true, role: true, kind: true },
+      })) as EnrolledPerson[])
+    : [];
+  const byId = new Map(people.map((p) => [p.id, personPayload(p)] as const));
+  return rows.map(({ aboutUserId, ...r }) => ({
+    ...r,
+    createdAt: r.createdAt.toISOString(),
+    about: aboutUserId ? (byId.get(aboutUserId) ?? null) : null,
+  }));
 }

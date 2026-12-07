@@ -36,3 +36,11 @@ describe("notification choices", () => {
     expect(p.reminderDefaults).toEqual({ APPOINTMENT: 30, CLASS: -1 });
   });
 });
+
+describe("drives (v0.859)", () => {
+  it("keeps everyone / picked people and drops junk", () => {
+    const p = sanitizePrefs({ drives: { all: true, people: ["u1", "u1", "bad id!", 5] } });
+    expect(p.drives).toEqual({ all: true, people: ["u1"] });
+    expect(sanitizePrefs({}).drives).toEqual({ all: false, people: [] });
+  });
+});

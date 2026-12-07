@@ -2501,6 +2501,8 @@ model PushMessage {
   title       String
   body        String
   link        String?
+  // Whom it's about (v0.859): the app shows their picture on it.
+  aboutUserId String?
   createdAt   DateTime  @default(now())
   // Held until this time (the person's quiet hours, v0.772); null = now.
   deliverAfter DateTime?

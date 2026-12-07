@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { checkDrives } from "@/lib/places/drives";
 import { prisma } from "@/lib/prisma";
 import { apiOk, apiError } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
@@ -69,6 +70,12 @@ export async function POST(req: NextRequest) {
     await checkSafety(userId, newest);
   } catch (e) {
     console.warn(`[places] safety check failed: ${(e as Error).message}`);
+  }
+  // Finished drives (v0.859).
+  try {
+    await checkDrives(userId);
+  } catch (e) {
+    console.warn(`[places] drive check failed: ${(e as Error).message}`);
   }
   return apiOk({ stored: points.length, zone: newest.zone });
 }

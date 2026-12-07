@@ -1,5 +1,24 @@
 # Decisions
 
+## 2026-12 — Finished-drive notifications with the person's picture (v0.859, app 0.631)
+
+- Owner: people choose, on their phone, to hear when everyone or picked
+  people finish a drive (`prefs.drives { all, people }`, Notifications →
+  Family map). It reads: title = the person's name; body "Completed a 5.2
+  mile drive · Top speed 48 mph"; their picture as the large icon. Arrive /
+  leave notifications get the picture too.
+- A drive (`checkDrives`, places/drives.ts): from the first point at 10+ mph
+  (accuracy ≤ 100 m) until 5 minutes pass without one; checked on upload
+  and by the 5-minute timer (`checkDriveEnds`) so a phone that goes quiet
+  after parking still ends it. Told only if ≥ 0.5 mi and a trusted top
+  speed ≥ 20 mph (not a short hop or a bike), within an hour of ending,
+  and quiet hours hold it like other Family map news. Distance is the
+  straight-line sum of points (History snaps to roads, so it can differ a
+  little); top speed is `topTrustedSpeed`, the same check as speed alerts.
+- `PushMessage.aboutUserId` (migration 194); the inbox returns `about`
+  (personPayload) and the app draws it round (`NotifyFace`: photo with its
+  crop, companion, or emoji/initials on their color).
+
 ## 2026-12 — Web Action items tile matches Tasks (v0.858.1)
 
 - Owner: the web tile's rows are two lines like the Tasks tile (dot, bold

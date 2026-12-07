@@ -116,6 +116,7 @@ export async function checkPlaces(
       title: `${who} ${step.inside ? "arrived at" : "left"} ${place.name}`,
       body: time,
       link: "/places",
+      about: userId,
     }, { quiet: true });
     await prisma.placesAlertState.update({
       where: { userId_placeKey: { userId, placeKey: place.key } },

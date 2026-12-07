@@ -349,6 +349,9 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.859: notify prefs add `drives` { all: boolean, people: string[] }; push
+inbox messages add `about` (person payload, or null) for the picture.
+
 v0.856: `POST /api/v1/coop/rename` { proposalId, title } (parents/admins)
 renames a reward and its calendar event. Dashboard adds `shoppingStores`
 ([{ storeId, storeName, count }], stores with no trip under way). Cardio
