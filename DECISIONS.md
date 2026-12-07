@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Web Action items tile matches Tasks (v0.858.1)
+
+- Owner: the web tile's rows are two lines like the Tasks tile (dot, bold
+  name, small sub), two to a tile then "+N more", the same as the app (it
+  was one line each, four to a tile). Parents: one item + Shopping lists.
+
 ## 2026-12 — Shopping lists on the Action items tile (v0.858, app 0.629)
 
 - Owner: one row, "Shopping lists" over "Store (N) · Store (N)" (stores

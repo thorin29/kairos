@@ -41,65 +41,40 @@ export function ActionItemsTile({ items, today, personId }: { items: ActionItems
     ...items.classes.map((c) => ({ kind: "class" as const, c })),
     ...items.sports.map((s) => ({ kind: "sport" as const, s })),
   ].sort((a, b) => askDate(a).localeCompare(askDate(b)));
-  const line = "flex w-full items-center justify-between gap-2 py-0.5 text-sm";
-  const rows: React.ReactNode[] = [];
-  for (const t of items.trips) {
-    rows.push(
-      <span key={`t${t.tripId}`} className={line}>
-        <span className="truncate">Shopping {t.storeName}</span>
-        <span className="tabular shrink-0 text-xs text-muted">{t.got}/{t.total}</span>
-      </span>,
-    );
-  }
-  for (const a of asks) {
-    rows.push(
-      <span key={askKey(a)} className={line}>
-        <span className="truncate">{a.kind === "class" ? `After ${a.c.className}` : a.s.title}</span>
-        <span className="shrink-0 text-xs text-muted">{whenLabel(askDate(a), today)}</span>
-      </span>,
-    );
-  }
-  if (items.reward) {
-    rows.push(
-      <span key="reward" className={line}>
-        <span className="truncate">{items.reward.title}</span>
-        <span className="shrink-0 text-xs text-muted">{items.reward.sub}</span>
-      </span>,
-    );
-  }
+  // v0.858.1: two lines each, like the Tasks tile (a tiny dot, the name, then
+  // when or what's wanted under it), two to a tile, then "+N more".
+  type Line = { key: string; title: string; sub: string };
+  const rows: Line[] = [];
+  for (const t of items.trips) rows.push({ key: `t${t.tripId}`, title: `Shopping ${t.storeName}`, sub: `${t.got} of ${t.total} in the cart` });
+  for (const a of asks)
+    rows.push({ key: askKey(a), title: a.kind === "class" ? `After ${a.c.className}` : a.s.title, sub: whenLabel(askDate(a), today) });
+  if (items.reward) rows.push({ key: "reward", title: items.reward.title, sub: items.reward.sub });
   if (items.money) {
     const m = items.money;
     const parts = [m.count > 0 ? `${m.count} to approve` : null, m.bibleRewards > 0 ? `Bible ${m.bibleRewards === 1 ? "reward" : "rewards"}` : null].filter(Boolean);
-    rows.push(
-      <span key="money" className={line}>
-        <span className="truncate">Money</span>
-        <span className="shrink-0 text-xs text-muted">{parts.join(" \u00b7 ")}</span>
-      </span>,
-    );
+    rows.push({ key: "money", title: "Money", sub: parts.join(" \u00b7 ") });
   }
-  if (items.rollover) {
-    rows.push(
-      <span key="rollover" className={line}>
-        <span className="truncate">Start the new school term</span>
-        <span className="shrink-0 text-xs text-muted">School</span>
-      </span>,
-    );
-  }
+  if (items.rollover) rows.push({ key: "rollover", title: "Start the new school term", sub: "School" });
   // The lists' line (v0.858): every store with something on its list, the
   // fullest first ("Costco (8) · H-E-B (3)"). Last, under what needs the
   // person; a parent's tile always keeps it in view. Shown, not counted.
   const lists = (items.stores ?? []).filter((st) => st.count > 0).sort((a, b) => b.count - a.count);
-  const listsRow =
-    lists.length > 0 ? (
-      <span key="lists" className={line}>
-        <span className="shrink-0">Shopping lists</span>
-        <span className="truncate text-xs text-muted">{lists.map((st) => `${st.storeName} (${st.count})`).join(" \u00b7 ")}</span>
-      </span>
-    ) : null;
-  const shown = 4;
-  const room = listsRow ? shown - 1 : shown;
-  const visible = listsRow && (items.shoppingPinned || rows.length <= room) ? [...rows.slice(0, room), listsRow] : [...rows, ...(listsRow ? [listsRow] : [])].slice(0, shown);
+  const listsRow: Line | null =
+    lists.length > 0 ? { key: "lists", title: "Shopping lists", sub: lists.map((st) => `${st.storeName} (${st.count})`).join(" \u00b7 ") } : null;
+  const shown = 2;
+  const visible: Line[] = !listsRow
+    ? rows.slice(0, shown)
+    : items.shoppingPinned || rows.length < shown
+      ? [...rows.slice(0, shown - 1), listsRow]
+      : rows.slice(0, shown);
   const all = rows.length + (listsRow ? 1 : 0);
+  const line = (l: Line) => (
+    <span key={l.key} className="grid min-w-0 grid-cols-[0.25rem_minmax(0,1fr)] items-baseline gap-x-2">
+      <span aria-hidden className="h-1 w-1 -translate-y-[0.2em] rounded-full bg-muted/50" />
+      <span className="truncate text-[15px] font-semibold lg:text-base">{l.title}</span>
+      {l.sub && <span className="col-start-2 truncate text-[11px] leading-tight text-muted lg:text-xs">{l.sub}</span>}
+    </span>
+  );
   return (
     // id: the home card's pill links here.
     <div id="actions" className="flex scroll-mt-24">
@@ -110,8 +85,8 @@ export function ActionItemsTile({ items, today, personId }: { items: ActionItems
         state={rows.length > 0 ? "action" : undefined}
         href={`/person/${personId}/actions`}
       >
-        {all === 0 ? <span className="text-sm text-muted">Nothing waiting</span> : visible}
-        {all > visible.length && <span className="text-xs text-muted">+{all - visible.length} more</span>}
+        {all === 0 ? <span className="text-sm text-muted">Nothing waiting</span> : visible.map(line)}
+        {all > visible.length && <span className="text-xs font-semibold text-muted">+{all - visible.length} more</span>}
       </HomeTile>
     </div>
   );
