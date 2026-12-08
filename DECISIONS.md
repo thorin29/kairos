@@ -1,5 +1,29 @@
 # Decisions
 
+## 2026-12 — Riding together (v0.861)
+
+- Owner: people in the same vehicle showed at different spots and speeds.
+  Now two tracks are "together" when, over the last 10 minutes, at least 3
+  moving samples (≥ ~10 mph) of one fall within 200 m of where the other
+  phone was at that moment (interpolated between its reports, gaps up to
+  2 min), for 80% of samples. Tried both ways round so a phone that reports
+  rarely still matches a busy one (`rodeTogether` in
+  `src/lib/places/together.ts`, pure, tested).
+- Family map: everyone in the car takes the freshest phone's spot, speed and
+  time, so they draw as one marker with stacked faces; cards and the bubble
+  say "With Sam". Stateless: recomputed each refresh, apart once one stops
+  or their newest spots are over 500 m apart. Web only (the app's map is
+  the web embed).
+- History: finished drives list who rode along ("with Sam").
+- Finished-drive notifications: whoever's drive ends first tells it for the
+  whole car ("Alex and Sam"), to everyone listening to any rider but the
+  riders; the others are marked `driveTold` so their same drive isn't told
+  again (still told if it ran on more than 10 minutes longer).
+- Owner: a child's speed alert is held while riding with a parent (admin or
+  PARENT kind) over the last 5 minutes (70% of samples).
+- Settled: battery saving for co-riders (the second phone reporting less)
+  is not part of this; it would be an app change, not asked for yet.
+
 ## 2026-12 — Big-jump note once (v0.860.1, app 0.631.1)
 
 - Owner: the "N% over your recent top" note is fine but shouldn't repeat on

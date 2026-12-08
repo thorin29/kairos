@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { householdTz } from "@/lib/dates";
 import { everyonesPrefs } from "@/lib/notify-prefs";
+import { companionsDuring } from "@/lib/places/together-db";
 import { notify } from "@/lib/push";
 import { MPS_TO_MPH } from "@/lib/places/day";
 import { trustedSpeed, type SpeedPoint } from "@/lib/places/speed-check";
@@ -111,7 +112,11 @@ export async function checkSafety(
       if (v != null && (!best || v > best.mps)) best = { mps: v, at: recent[i].at };
     }
     const mph = best ? Math.round(best.mps * MPS_TO_MPH) : 0;
-    for (const p of list) {
+    // Riding with a parent (v0.861): a parent is driving, so no speed alert.
+    const over = best != null && list.some((p) => p.speed[userId] && mph > p.speed[userId]);
+    const withParent =
+      over && (await companionsDuring(userId, new Date(point.at.getTime() - 5 * 60_000), point.at, list.map((p) => p.id), 0.7)).length > 0;
+    for (const p of withParent ? [] : list) {
       const limit = p.speed[userId];
       if (!best || !limit || mph <= limit || (await isActive(userId, p.id, "speed"))) continue;
       await setState(userId, p.id, "speed", true);

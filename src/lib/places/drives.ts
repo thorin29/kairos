@@ -4,6 +4,8 @@ import { everyonesPrefs } from "@/lib/notify-prefs";
 import { notify } from "@/lib/push";
 import { metres } from "@/lib/places/geo";
 import { MPS_TO_MPH } from "@/lib/places/day";
+import { companionsDuring, trackedOthers } from "@/lib/places/together-db";
+import { namesPhrase } from "@/lib/places/together";
 import { topTrustedSpeed, withoutSpikes, type SpeedPoint } from "@/lib/places/speed-check";
 
 /**
@@ -61,9 +63,15 @@ export function milesPhrase(mi: number): string {
   return `${an} ${s} mile`;
 }
 
+/** A drive someone else already told is still this one if it ended within this. */
+const TOLD_SLACK_MS = 10 * 60_000;
+
 async function announce(userId: string, start: Date, end: Date): Promise<void> {
   if (Date.now() - end.getTime() > STALE_MS) return;
-  const tell = await listeners(userId);
+  const told = await state(userId, "driveTold");
+  if (told?.active && told.at.getTime() >= start.getTime() && end.getTime() - told.at.getTime() <= TOLD_SLACK_MS) return;
+  const riders = [userId, ...(await companionsDuring(userId, start, end, await trackedOthers(userId)))];
+  const tell = [...new Set((await Promise.all(riders.map(listeners))).flat())].filter((id) => !riders.includes(id));
   if (tell.length === 0) return;
   const raw = (await prisma.locationPoint.findMany({
     where: { userId, at: { gte: new Date(start.getTime() - 60_000), lte: new Date(end.getTime() + 5_000) } },
@@ -76,15 +84,21 @@ async function announce(userId: string, start: Date, end: Date): Promise<void> {
   for (let i = 1; i < good.length; i++) dist += metres(good[i - 1], good[i]);
   const top = topTrustedSpeed(pts);
   if (dist < MIN_DRIVE_M || top == null || top < MIN_TOP_MPS) return;
-  const u = (await prisma.user.findUnique({ where: { id: userId }, select: { name: true, displayName: true } })) as {
+  const us = (await prisma.user.findMany({ where: { id: { in: riders } }, select: { id: true, name: true, displayName: true } })) as {
+    id: string;
     name: string;
     displayName: string | null;
-  } | null;
+  }[];
+  const names = riders.flatMap((id) => {
+    const u = us.find((x) => x.id === id);
+    return u ? [u.displayName || u.name] : [];
+  });
+  for (const id of riders.slice(1)) await save(id, "driveTold", true, end);
   await notify(
     tell,
     {
       kind: "places",
-      title: u ? u.displayName || u.name : "Someone",
+      title: names.length ? namesPhrase(names) : "Someone",
       body: `Completed ${milesPhrase(dist / 1609.344)} drive · Top speed ${Math.round(top * MPS_TO_MPH)} mph`,
       link: "/places",
       about: userId,

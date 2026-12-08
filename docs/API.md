@@ -349,6 +349,10 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.861: Family map live people add `with` (names of the others in the same
+car, or absent); they then share the freshest phone's lat/lng/at/mph.
+History drive legs add `with` (names of who rode along, or absent).
+
 v0.859: notify prefs add `drives` { all: boolean, people: string[] }; push
 inbox messages add `about` (person payload, or null) for the picture.
 

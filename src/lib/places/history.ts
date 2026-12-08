@@ -15,6 +15,7 @@ import { withWorkouts, type TrackedWorkout } from "@/lib/places/workout-legs";
 import { trackFix, type TrackFix } from "@/lib/places/track-fix";
 import { metres } from "@/lib/places/geo";
 import { tripDaysFor } from "@/lib/workouts/backpacking-trips";
+import { rodeTogether, type TogetherPt } from "@/lib/places/together";
 
 /**
  * One person's day for the History page and today's tracks on the map:
@@ -48,6 +49,41 @@ async function knownPlaces(userId: string): Promise<KnownPlace[]> {
     ...saved.flatMap((s) => (s.lat != null && s.lng != null ? [{ lat: s.lat, lng: s.lng, radiusM: 150 }] : [])),
     ...named,
   ];
+}
+
+/**
+ * Who rode along on each finished drive (v0.861): "with Sam". Everyone
+ * else's day is read once, and only when there was a drive.
+ */
+async function markRiders(userId: string, items: DayItem[], points: DayPoint[], start: Date, end: Date): Promise<void> {
+  const drives = items.filter((it) => it.kind !== "stop" && it.motion === "drive" && !it.live);
+  if (drives.length === 0) return;
+  const others = (await prisma.placesPerson.findMany({
+    where: { userId: { not: userId }, user: { isActive: true } },
+    select: { user: { select: { id: true, name: true, displayName: true } } },
+  })) as { user: { id: string; name: string; displayName: string | null } }[];
+  const tracks = await Promise.all(
+    others.map(
+      (o) =>
+        prisma.locationPoint.findMany({
+          where: { userId: o.user.id, at: { gte: start, lt: end } },
+          orderBy: { at: "asc" },
+          take: MAX_POINTS,
+          select: { at: true, lat: true, lng: true, speed: true, accuracyM: true },
+        }) as Promise<TogetherPt[]>,
+    ),
+  );
+  for (const it of drives) {
+    if (it.kind === "stop") continue;
+    const a = Date.parse(it.start) - 60_000;
+    const b = Date.parse(it.end) + 60_000;
+    const mine = points.filter((p) => p.at.getTime() >= a && p.at.getTime() <= b);
+    const names = others.flatMap((o, i) => {
+      const theirs = tracks[i].filter((p) => p.at.getTime() >= a && p.at.getTime() <= b);
+      return theirs.length > 0 && rodeTogether(mine, theirs) ? [o.user.displayName || o.user.name] : [];
+    });
+    if (names.length) it.with = names;
+  }
 }
 
 /** `snap: false` (v0.795, the visit snapshot) skips Google road-snapping. */
@@ -228,6 +264,8 @@ export async function loadDay(
     it.trackId = w.id;
     it.fix = f && (f.start || f.end) ? { start: f.start ? { fromISO: f.start.fromISO, addMin: f.start.addMin, addM: f.start.addM } : null, end: f.end } : null;
   }
+
+  if (opts.names) await markRiders(userId, shown, points, start, end);
 
   let stopNo = 0;
   for (const it of shown) if (it.kind === "stop") it.n = ++stopNo;

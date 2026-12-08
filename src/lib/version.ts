@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.860.1";
+export const APP_VERSION = "0.861.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -212,6 +212,14 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.861.0",
+    summary: [
+      "Riding together: people in the same car show as one marker on Family map, at the same spot and speed, with \"With Sam\" on their cards. They split again once one stops or they part ways.",
+      "History drives say who rode along, and a finished drive is told once for everyone in the car (\"Alex and Sam\").",
+      "A child's speed alert is held while they're riding with a parent.",
+    ],
+  },
   {
     version: "0.860.1",
     summary: ["The \"% over your recent top\" note shows once, on the first set over it, and goes away when that set is ticked."],

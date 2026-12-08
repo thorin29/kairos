@@ -47,6 +47,8 @@ export type DayLegItem = {
    *  end it earlier when Home Assistant saw Start or Stop pressed late. */
   trackId?: string;
   fix?: DayTrackFix | null;
+  /** A drive: who rode along (v0.861). */
+  with?: string[];
 };
 
 export type DayTrackFix = {

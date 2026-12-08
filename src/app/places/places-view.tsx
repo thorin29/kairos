@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { Avatar } from "@/components/avatar";
 import { CarIcon, MapIcon, MotionIcon, PeopleIcon, WalkIcon, XIcon } from "@/components/icons";
 import { metres } from "@/lib/places/geo";
+import { namesPhrase } from "@/lib/places/together";
 import { liveNow, mapLoaded, placesHref, searchHref, tracksNow, useEmbed, useMapEdge } from "./embed-context";
 import type { LiveData, LivePerson } from "@/lib/places/live-types";
 import type { DayData } from "@/lib/places/history-types";
@@ -723,7 +724,7 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
     }
     where.style.cssText = "display:block; color: inherit; text-decoration: underline; text-underline-offset: 2px;";
     where.textContent = p.moving
-      ? `${p.motion === "drive" ? "Driving" : p.motion === "walk" ? "Walking" : "Moving"}${p.mph != null && p.motion !== "walk" ? ` · ${p.mph} mph` : ""}`
+      ? `${p.motion === "drive" ? "Driving" : p.motion === "walk" ? "Walking" : "Moving"}${p.mph != null && p.motion !== "walk" ? ` · ${p.mph} mph` : ""}${p.with?.length ? ` · with ${namesPhrase(p.with)}` : ""}`
       : placeLine(p);
     const when = document.createElement("div");
     when.style.cssText = "color: #5b6b7d; font-size: 12px; margin-top: 2px;";
@@ -1037,8 +1038,12 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
                       )}
                     </span>
                     {p.moving ? (
-                      <span className="block text-sm font-semibold">
-                        <Movement p={p} />
+                      <span className="flex min-w-0 items-center gap-1.5 text-sm">
+                        <span className="shrink-0 font-semibold">
+                          <Movement p={p} />
+                        </span>
+                        {/* Same car (v0.861). */}
+                        {p.with?.length ? <span className="truncate text-muted">· With {namesPhrase(p.with)}</span> : null}
                       </span>
                     ) : (
                       <span className="flex min-w-0 items-center gap-1.5 text-sm">

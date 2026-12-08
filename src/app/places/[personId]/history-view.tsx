@@ -1,5 +1,6 @@
 "use client";
 
+import { namesPhrase } from "@/lib/places/together";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -610,6 +611,7 @@ export function HistoryView({
                   {it.motion === "workout" ? " · " : ""}
                   {minutes(it.start, it.end)} · {miles(it.distanceM)}
                   {it.topMph != null && it.motion !== "walk" ? ` · top ${it.topMph} mph` : ""}
+                  {it.with?.length ? ` · with ${namesPhrase(it.with)}` : ""}
                 </span>
                 {/* When it started and ended (v0.815.1), like a stop's times. */}
                 <span className="block font-mono text-xs text-muted">

@@ -5,11 +5,12 @@ import { AWAY_COLOR } from "@/lib/places/zone-colors";
 import { prisma } from "@/lib/prisma";
 import { getSetting } from "@/lib/settings";
 import { PLACES_MAP_ID, PLACES_MAP_KEY } from "@/lib/places/config";
-import { motionOf, presenceOf, STALE_MS, type TimedPt } from "@/lib/places/geo";
+import { metres, motionOf, presenceOf, STALE_MS, type TimedPt } from "@/lib/places/geo";
 import { resolvePlace, type PlaceLabel } from "@/lib/places/resolve";
 import { trustedSpeed } from "@/lib/places/speed-check";
 import { MPS_TO_MPH } from "@/lib/places/day";
 import { APP_SOURCE_MS, fenceZones, zoneCenters } from "@/lib/places/zones";
+import { groupsOf, posAt, rodeTogether, type TogetherPt } from "@/lib/places/together";
 
 type Row = TimedPt & {
   battery: number | null;
@@ -40,6 +41,10 @@ const RECENT_MS = 24 * 60 * 60_000;
 const RECENT_POINTS = 300;
 const MEMO_MS = 10 * 60_000;
 const QUIET_MOVING_MS = 10 * 60_000;
+/** Riding together (v0.861): judged on the last 10 minutes of each track,
+ *  and apart again once their newest spots are this far apart. */
+const TOGETHER_MS = 10 * 60_000;
+const APART_M = 500;
 const memo = new Map<string, { label: PlaceLabel; at: number }>();
 
 /** Forget memoised names (after the family names or corrects a place). */
@@ -148,7 +153,9 @@ export async function loadLive(): Promise<LiveData> {
   const [centers, onTrip] = await Promise.all([zoneCenters(), onTripToday(users.map((u) => u.id))]);
   // Everyone at once (v0.826.1): a refresh takes as long as the slowest
   // person, not all of them added up. Order is kept.
-  const one = async (u: (typeof users)[number]): Promise<{ person: LivePerson } | { waiting: WaitingPerson }> => {
+  const one = async (
+    u: (typeof users)[number],
+  ): Promise<{ person: LivePerson; track: TogetherPt[] } | { waiting: WaitingPerson }> => {
     const base = {
       id: u.id,
       name: u.displayName || u.name,
@@ -251,18 +258,60 @@ export async function loadLive(): Promise<LiveData> {
         ...(onTrip.has(u.id) ? { backpacking: true } : {}),
         look,
       },
+      // Oldest first, for riding-together (v0.861).
+      track: pres.moving ? rows.filter((r) => now - r.at.getTime() <= TOGETHER_MS).reverse() : [],
     };
   };
   const { activeSos } = await import("@/lib/places/sos");
   const [results, sos] = await Promise.all([Promise.all(users.map(one)), activeSos()]);
   const people: LivePerson[] = [];
   const waiting: WaitingPerson[] = [];
+  const tracks = new Map<string, TogetherPt[]>();
   for (const r of results) {
-    if ("person" in r) people.push(r.person);
-    else waiting.push(r.waiting);
+    if ("person" in r) {
+      people.push(r.person);
+      tracks.set(r.person.id, r.track);
+    } else waiting.push(r.waiting);
   }
+  rideTogether(people, tracks);
   // Open SOSes (v0.825): the red card at the top of the map.
   return { people, waiting, asOf: new Date(now).toISOString(), sos };
+}
+
+/**
+ * Riding together (v0.861): people moving in the same car are drawn as one,
+ * at the freshest phone's spot and speed, each card saying who they're with.
+ * Worked out fresh on every refresh, so once one stops or they part ways,
+ * they're apart again.
+ */
+function rideTogether(people: LivePerson[], tracks: Map<string, TogetherPt[]>): void {
+  const by = new Map(people.map((p) => [p.id, p]));
+  const moving = people.filter((p) => p.moving && !p.stale && (tracks.get(p.id)?.length ?? 0) > 0).map((p) => p.id);
+  const close = (a: string, b: string): boolean => {
+    const ta = tracks.get(a)!;
+    const tb = tracks.get(b)!;
+    if (!rodeTogether(ta, tb)) return false;
+    // Still together now: the newer phone's spot against where the other was then.
+    const [newer, other] = ta.at(-1)!.at >= tb.at(-1)!.at ? [ta, tb] : [tb, ta];
+    const last = newer.at(-1)!;
+    const there = posAt(other, last.at.getTime()) ?? other.at(-1)!;
+    return metres(last, there) <= APART_M;
+  };
+  for (const group of groupsOf(moving, close)) {
+    const members = group.map((id) => by.get(id)!);
+    const lead = members.reduce((a, b) => (b.at > a.at ? b : a));
+    for (const m of members) {
+      Object.assign(m, {
+        lat: lead.lat,
+        lng: lead.lng,
+        accuracyM: lead.accuracyM,
+        at: lead.at,
+        mph: lead.mph,
+        motion: lead.motion,
+        with: members.filter((o) => o.id !== m.id).map((o) => o.name),
+      });
+    }
+  }
 }
 
 /** What the browser map needs from settings. Null = Places isn't set up. */

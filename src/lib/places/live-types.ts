@@ -32,6 +32,9 @@ export type LivePerson = {
   /** The card's colour (v0.779): the zone's while settled in one, else coral;
    *  and the zone's icon (an SVG path, 24×24) when it has one. */
   look?: { color: string; icon: string | null; zone: string | null };
+  /** Riding in the same car (v0.861): the others' names. Everyone in the car
+   *  then shares the freshest phone's spot, speed and time. */
+  with?: string[];
 };
 
 /** People without any location yet still appear in the list (not the map). */
