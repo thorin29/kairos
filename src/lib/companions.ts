@@ -366,22 +366,23 @@ export function luckFromStreak(streak: number): number {
   return Math.max(0, Math.min(1, streak / 30));
 }
 
-/** Hatch odds by luck (0..1, from the streak). Rares stay genuinely special even
- *  at max luck — a long streak roughly quadruples the shot at rare and legendary
- *  but they're still the minority, so pulling one is a moment. */
+/** Hatch odds by luck (0..1, recent completion). v0.860 (owner: too many
+ *  commons in a row, and the commons would run out first): commons start
+ *  lower and every tier is scaled by how much of it is still unhatched (see
+ *  pickHatch), so hatches stay a mix. Legendaries are still the rarest. */
 export function rarityWeights(luck: number): Record<Rarity, number> {
   const l = Math.max(0, Math.min(1, luck));
   return {
-    common: 74 - 36 * l, // 74 -> 38
-    uncommon: 18 + 8 * l, // 18 -> 26
-    rare: 6 + 18 * l, // 6 -> 24
-    legendary: 2 + 10 * l, // 2 -> 12
+    common: 45 - 15 * l, // 45 -> 30
+    uncommon: 28,
+    rare: 18 + 10 * l, // 18 -> 28
+    legendary: 9 + 5 * l, // 9 -> 14
   };
 }
 
 /** After this many commons hatched in a row, the next hatch skips common
  *  entirely (if anything rarer is still unowned), so a dry spell always breaks. */
-export const PITY_AFTER = 4;
+export const PITY_AFTER = 3;
 
 export function pickHatch(
   owned: string[],
@@ -401,11 +402,16 @@ export function pickHatch(
   if (commonsInRow >= PITY_AFTER && available.some((r) => r !== "common")) {
     available = available.filter((r) => r !== "common");
   }
-  const total = available.reduce((n, r) => n + weights[r], 0);
+  // Each tier's odds shrink with the share of it already hatched (v0.860),
+  // so no tier is used up long before the others.
+  const all = Object.values(COMPANIONS);
+  const left = (r: Rarity) => pool.filter((s) => s.rarity === r).length / Math.max(1, all.filter((s) => s.rarity === r).length);
+  const w = (r: Rarity) => weights[r] * left(r);
+  const total = available.reduce((n, r) => n + w(r), 0);
   let roll = rand() * total;
   let chosen: Rarity = available[available.length - 1];
   for (const r of available) {
-    roll -= weights[r];
+    roll -= w(r);
     if (roll <= 0) {
       chosen = r;
       break;

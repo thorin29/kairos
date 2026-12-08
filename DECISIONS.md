@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12 — Hatch mix (v0.860)
+
+- Owner: too many commons in a row, and the commons would run out leaving
+  only rarer ones. `rarityWeights` now runs common 45→30, uncommon 28, rare
+  18→28, legendary 9→14 by luck (was 74→38 / 18→26 / 6→24 / 2→12), and
+  `pickHatch` scales each tier by the share of it still unhatched, so the
+  mix holds as the collection fills. Pity after 3 commons (was 4).
+  Simulated over 20 hatches at luck 0.3: commons 12 → 8, rares 2.5 → 4.6,
+  legendaries 1.1 → 2.5 (test/hatch-mix.test.ts).
+
 ## 2026-12 — Program "Last time" = same week; DayLog hook crash (v0.859.1)
 
 - Owner: in a program, "Last time" (each set's line and the header date)

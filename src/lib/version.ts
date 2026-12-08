@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.859.1";
+export const APP_VERSION = "0.860.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -212,6 +212,12 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.860.0",
+    summary: [
+      "Companion hatches are more of a mix: commons are less likely, each rarity's chance shrinks as you collect more of it (so commons don't run out first), and a rarer one is guaranteed after 3 commons in a row (was 4). Legendaries stay the rarest.",
+    ],
+  },
   {
     version: "0.859.1",
     summary: [
