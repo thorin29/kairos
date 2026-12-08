@@ -1,5 +1,21 @@
 # Decisions
 
+## 2026-12 — Program "Last time" = same week; DayLog hook crash (v0.859.1)
+
+- Owner: in a program, "Last time" (each set's line and the header date)
+  is the newest earlier day in the same program week of the same run
+  (`sameProgramWeekDate`: `programWeek` from the run's start; hand-made
+  waves too), so 5/3/1 week 2 compares with the last week 2. Programs of
+  one week, a test, or no matching week yet fall back to the newest day.
+  Targets and "how it felt last time" still use the newest day. The app gets
+  it from /api/v1/workouts/sets with no app change. The day list's per-movement
+  "Last time …" line still shows the newest day.
+- Bug: DayLog returned early for an open movement / core day above the
+  v0.836 Back-listener `useEffect`, so opening any movement changed the hook
+  count and crashed the page. The returns now sit after every hook. A
+  rules-of-hooks lint of all of src found no other real cases (the
+  `use*` server actions it flags are false positives).
+
 ## 2026-12 — Finished-drive notifications with the person's picture (v0.859, app 0.631)
 
 - Owner: people choose, on their phone, to hear when everyone or picked

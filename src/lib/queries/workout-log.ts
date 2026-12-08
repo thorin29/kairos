@@ -2137,18 +2137,30 @@ export async function loadMovementLog(
     orderBy: { session: { date: "desc" } },
     select: { session: { select: { date: true } } },
   })) as { session: { date: Date } } | null;
+  // "Last time" in a program (v0.859.1): the last time this same week of the
+  // program was done (5/3/1 week 2 shows the last week 2, not last week's 5s),
+  // so it shows progress through the program. The newest day still drives
+  // the targets below; with no matching week yet it falls back to the newest.
+  const sameWeek = test ? null : await sameProgramWeekDate(userId, dateISO, slotId, movement, day);
+  const shown = sameWeek ?? prior?.session.date ?? null;
+  let latestSets: MovementSetRow[] = [];
   let last: MovementLog["last"] = null;
   const lastTest = test && movement === slotId ? (await lastTestsFor(userId, [movement], day)).get(movement) : undefined;
   if (test && movement === slotId) {
     // The test is measured against the last test, not the last regular set.
     if (lastTest) last = { date: lastTest.date, sets: lastTest.sets.map(setRow) };
-  } else if (prior) {
-    const rows = (await prisma.sessionSet.findMany({
-      where: { poolExerciseId: movement, session: { userId, isRest: false, date: prior.session.date } },
-      orderBy: [{ setNumber: "asc" }, { createdAt: "asc" }],
-      select: { weight: true, reps: true, seconds: true },
-    })) as { weight: number | null; reps: number | null; seconds: number | null }[];
-    last = { date: fromDateColumn(prior.session.date), sets: rows.map(setRow) };
+  } else if (prior && shown) {
+    const setsOn = async (date: Date) =>
+      ((await prisma.sessionSet.findMany({
+        where: { poolExerciseId: movement, session: { userId, isRest: false, date } },
+        orderBy: [{ setNumber: "asc" }, { createdAt: "asc" }],
+        select: { weight: true, reps: true, seconds: true },
+      })) as { weight: number | null; reps: number | null; seconds: number | null }[]).map(setRow);
+    latestSets = await setsOn(prior.session.date);
+    last = {
+      date: fromDateColumn(shown),
+      sets: shown.getTime() === prior.session.date.getTime() ? latestSets : await setsOn(shown),
+    };
   }
   const [earlier, fb] = (await Promise.all([
     prisma.sessionSet.findMany({
@@ -2172,13 +2184,22 @@ export async function loadMovementLog(
     earlier.map((s) => ({ weight: s.weight, reps: s.reps, date: fromDateColumn(s.session.date) })),
   );
   // How last time felt (v0.665): only Easy steps a companion lift's weight up (v0.694).
-  const lastFb = last
+  const fbDate = test ? (last ? toDateColumn(last.date) : null) : (prior?.session.date ?? null);
+  const lastFb = fbDate
     ? ((await prisma.workoutFeedback.findFirst({
-        where: { userId, date: toDateColumn(last.date), slot: { in: [slotId, movement] } },
+        where: { userId, date: fbDate, slot: { in: [slotId, movement] } },
         select: { effort: true },
       })) as { effort: string | null } | null)
     : null;
-  let target = await movementTarget(userId, dateISO, slotId, movement, last?.sets ?? [], records, lastFb?.effort ?? null);
+  let target = await movementTarget(
+    userId,
+    dateISO,
+    slotId,
+    movement,
+    test ? (last?.sets ?? []) : latestSets,
+    records,
+    lastFb?.effort ?? null,
+  );
   // Short on time without room for them, or sick: no extra sets after the
   // main sets (v0.658). The warm-up sets always stay.
   const adj = await dayAdjust(userId, dateISO);
@@ -2270,6 +2291,35 @@ export const isCarry = (p: { pattern?: string | null; name?: string } | null | u
 
 /** A planned movement's targets for a day, from its set scheme and the
  *  person's program (v0.611). Null when the movement has no scheme. */
+/**
+ * The newest earlier day this movement was done in the same week of the same
+ * program run as `dateISO` (v0.859.1), or null: not in a program of more than
+ * one week, or no such day yet this run.
+ */
+async function sameProgramWeekDate(userId: string, dateISO: string, slotId: string, movement: string, day: Date): Promise<Date | null> {
+  const planned = await plannedSlotFor(userId, dateISO, slotId);
+  const scheme = parseScheme(planned?.scheme);
+  if (!planned || !scheme) return null;
+  const actives = planned.programRole ? await loadActivePrograms(userId) : [];
+  const active = actives.find((a) => a.id === planned.programId) ?? actives[0] ?? null;
+  const fromProgram = active && planned.programRole ? active : null;
+  const handWave = !fromProgram && scheme.kind === "WAVE" && scheme.start ? scheme.start : null;
+  const program: Program | null = fromProgram?.program ?? (handWave ? HAND_WAVE : null);
+  const start = fromProgram?.blockStartedOn ?? handWave;
+  if (!program || !start || program.weeks <= 1) return null;
+  const week = programWeek(program, start, dateISO);
+  const rows = (await prisma.sessionSet.findMany({
+    where: { poolExerciseId: movement, session: { userId, isRest: false, date: { lt: day, gte: toDateColumn(start) } } },
+    orderBy: { session: { date: "desc" } },
+    take: 400,
+    select: { session: { select: { date: true } } },
+  })) as { session: { date: Date } }[];
+  for (const r of rows) {
+    if (programWeek(program, start, fromDateColumn(r.session.date)) === week) return r.session.date;
+  }
+  return null;
+}
+
 export async function movementTarget(
   userId: string,
   dateISO: string,

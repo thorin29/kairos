@@ -451,6 +451,57 @@ export function DayLog({
   // Logging late only while the day is still open for it (v0.751).
   const lateDay = late && (week?.overdue ?? []).includes(date);
 
+
+  // The program and its main lift on a program day, else the kinds of work.
+  const title = viewProg?.name ?? state?.programTitle ?? state?.program?.name ?? dayHeadline(planSections);
+
+  // The day's workouts (v0.744): the planned one and each sport event, in
+  // time order. Two or more and the list shows until only one is still open.
+  const sports = data?.sports ?? [];
+  const hasPlan = !isRestDay && progress.total > 0;
+  const planTime = data?.workoutTime?.time ?? null;
+  const blocks: DayBlock[] = orderBlocks([
+    ...(progBlocks.length > 0 && !isRestDay
+      ? progBlocks.map((b) => ({
+          kind: "plan" as const,
+          key: `prog:${b.programId}`,
+          time: planTime,
+          program: { id: b.programId, name: b.name, parts: b.parts, doneCount: b.doneCount, total: b.total, done: b.done, skipped: b.skipped },
+        }))
+      : hasPlan
+        ? [{ kind: "plan" as const, key: "plan", time: planTime }]
+        : []),
+    ...sports.map((sp) => ({ kind: "sport" as const, key: sp.eventId, time: sp.start, sport: sp })),
+    // Walks, runs, rucks and hikes tracked in the app (v0.813), done.
+    ...(state?.tracked ?? []).map((t, i) => ({
+      kind: "tracked" as const,
+      key: `track:${t.sessionId ?? i}`,
+      time: t.startAt ? (() => { const d = new Date(t.startAt); return d.getHours() * 60 + d.getMinutes(); })() : null,
+      item: t,
+    })),
+  ]);
+  // The day always opens on its workouts (v0.751), even with only one.
+  const view: string =
+    blocks.length === 0 ? "plan" : pick && blocks.some((b) => b.key === pick && b.kind !== "tracked") ? pick : "list";
+  const openSport = view !== "plan" && view !== "list" && !view.startsWith("prog:") ? sports.find((sp) => sp.eventId === view) ?? null : null;
+  const reload = () => setTick((n) => n + 1);
+  // A workout opened from Today's workouts (v0.836, as the app): the page's
+  // Back goes back to the day's list, one screen, and this page is only that
+  // workout (no week strip, no other day).
+  const openedFromList = blocks.length > 0 && view !== "list";
+  useEffect(() => {
+    if (!openedFromList) return;
+    const back = (e: Event) => {
+      e.preventDefault();
+      setPick("list");
+    };
+    window.addEventListener(STEP_BACK_EVENT, back);
+    return () => window.removeEventListener(STEP_BACK_EVENT, back);
+  }, [openedFromList]);
+
+  // A movement or a core day opened takes the page. These returns sit after
+  // every hook (v0.859.1): above the Back listener they changed the hook
+  // count and opening any movement crashed the page.
   if (open) {
     return (
       <MovementLogger
@@ -503,53 +554,6 @@ export function DayLog({
       );
     }
   }
-
-  // The program and its main lift on a program day, else the kinds of work.
-  const title = viewProg?.name ?? state?.programTitle ?? state?.program?.name ?? dayHeadline(planSections);
-
-  // The day's workouts (v0.744): the planned one and each sport event, in
-  // time order. Two or more and the list shows until only one is still open.
-  const sports = data?.sports ?? [];
-  const hasPlan = !isRestDay && progress.total > 0;
-  const planTime = data?.workoutTime?.time ?? null;
-  const blocks: DayBlock[] = orderBlocks([
-    ...(progBlocks.length > 0 && !isRestDay
-      ? progBlocks.map((b) => ({
-          kind: "plan" as const,
-          key: `prog:${b.programId}`,
-          time: planTime,
-          program: { id: b.programId, name: b.name, parts: b.parts, doneCount: b.doneCount, total: b.total, done: b.done, skipped: b.skipped },
-        }))
-      : hasPlan
-        ? [{ kind: "plan" as const, key: "plan", time: planTime }]
-        : []),
-    ...sports.map((sp) => ({ kind: "sport" as const, key: sp.eventId, time: sp.start, sport: sp })),
-    // Walks, runs, rucks and hikes tracked in the app (v0.813), done.
-    ...(state?.tracked ?? []).map((t, i) => ({
-      kind: "tracked" as const,
-      key: `track:${t.sessionId ?? i}`,
-      time: t.startAt ? (() => { const d = new Date(t.startAt); return d.getHours() * 60 + d.getMinutes(); })() : null,
-      item: t,
-    })),
-  ]);
-  // The day always opens on its workouts (v0.751), even with only one.
-  const view: string =
-    blocks.length === 0 ? "plan" : pick && blocks.some((b) => b.key === pick && b.kind !== "tracked") ? pick : "list";
-  const openSport = view !== "plan" && view !== "list" && !view.startsWith("prog:") ? sports.find((sp) => sp.eventId === view) ?? null : null;
-  const reload = () => setTick((n) => n + 1);
-  // A workout opened from Today's workouts (v0.836, as the app): the page's
-  // Back goes back to the day's list, one screen, and this page is only that
-  // workout (no week strip, no other day).
-  const openedFromList = blocks.length > 0 && view !== "list";
-  useEffect(() => {
-    if (!openedFromList) return;
-    const back = (e: Event) => {
-      e.preventDefault();
-      setPick("list");
-    };
-    window.addEventListener(STEP_BACK_EVENT, back);
-    return () => window.removeEventListener(STEP_BACK_EVENT, back);
-  }, [openedFromList]);
 
   return (
     <div className="space-y-5">

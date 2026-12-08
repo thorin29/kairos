@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.859.0";
+export const APP_VERSION = "0.859.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -212,6 +212,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.859.1",
+    summary: [
+      "Fix: opening a movement (back squats, lunges…) on a person's Workouts page crashed the page.",
+      "In a program, a set's \"Last time\" is the last time you did that same week of the program (5/3/1 week 2 shows the last week 2), not simply last week. Targets still come from the newest session.",
+    ],
+  },
   {
     version: "0.859.0",
     summary: [
