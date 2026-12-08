@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Big-jump note once (v0.860.1, app 0.631.1)
+
+- Owner: the "N% over your recent top" note is fine but shouldn't repeat on
+  every set. It shows only on the first set over the threshold, and goes
+  away once that set is ticked (web and app).
+
 ## 2026-12 — Hatch mix (v0.860)
 
 - Owner: too many commons in a row, and the commons would run out leaving

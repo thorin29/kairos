@@ -2331,8 +2331,13 @@ function MovementLogger({
                       )}
                     </div>
                     {(() => {
-                      if (metric !== "WEIGHT" || (!r.saved && !typed(r))) return null;
-                      const pct = bigJump(valueOf(r).weight, log?.recentTop ?? null);
+                      // Once, on the first set over it, and gone when that
+                      // set is ticked (v0.860.1: not on every set).
+                      const jumpOf = (x: Row) =>
+                        metric !== "WEIGHT" || (!x.saved && !typed(x)) ? null : bigJump(valueOf(x).weight, log?.recentTop ?? null);
+                      const first = rows.find((x) => jumpOf(x) != null);
+                      if (!first || first.key !== r.key || r.saved) return null;
+                      const pct = jumpOf(r);
                       return pct != null ? (
                         <p className="mt-1 pl-10 text-xs font-semibold text-amber-700">
                           {pct}% over your recent top. Make sure it&rsquo;s the weight you meant.
