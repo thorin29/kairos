@@ -2022,7 +2022,7 @@ export type MovementLog = {
   /** When the day's sets were logged with a swap: what was done instead. */
   loggedAs: { poolExerciseId: string; name: string } | null;
   /** The most recent earlier day with sets for the movement being done. */
-  last: { date: string; sets: MovementSetRow[] } | null;
+  last: { date: string; sets: MovementSetRow[]; effort?: string | null } | null;
   skipped: boolean;
   /** Best weight at each rep count before this day, for the movement being
    *  done (records.ts repRecords); the logger shows a few and marks new bests. */
@@ -2161,6 +2161,14 @@ export async function loadMovementLog(
       date: fromDateColumn(shown),
       sets: shown.getTime() === prior.session.date.getTime() ? latestSets : await setsOn(shown),
     };
+  }
+  // How that day felt (v0.862): "Last: Dec 1 · Solid".
+  if (last) {
+    const felt = (await prisma.workoutFeedback.findFirst({
+      where: { userId, date: toDateColumn(last.date), slot: { in: [slotId, movement] } },
+      select: { effort: true },
+    })) as { effort: string | null } | null;
+    last.effort = felt?.effort ?? null;
   }
   const [earlier, fb] = (await Promise.all([
     prisma.sessionSet.findMany({

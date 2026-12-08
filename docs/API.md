@@ -349,6 +349,9 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.862: `GET workouts/sets` `last` adds `effort` (EASY, SOLID, HARD,
+TOO_HARD, or null): how that day felt.
+
 v0.861: Family map live people add `with` (names of the others in the same
 car, or absent); they then share the freshest phone's lat/lng/at/mph.
 History drive legs add `with` (names of who rode along, or absent).

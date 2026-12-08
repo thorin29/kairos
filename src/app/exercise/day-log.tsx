@@ -70,7 +70,7 @@ import {
   type StripState,
 } from "@/lib/workouts/blocks";
 import { fmtNumber, fmtSeconds } from "@/lib/workouts/sets";
-import { type Effort, type HurtArea, type Metric, type UnitSystem } from "@/lib/workouts/catalog";
+import { EFFORT_LABEL, type Effort, type HurtArea, type Metric, type UnitSystem } from "@/lib/workouts/catalog";
 import { isNewBest, recordChips } from "@/lib/workouts/records";
 import { bigJump, type Suggestion } from "@/lib/workouts/suggest";
 import { addDays, dayOfWeek } from "@/lib/dates";
@@ -2171,7 +2171,7 @@ function MovementLogger({
               : status === "error"
                 ? "Not saved. Try again."
                 : log?.last
-                  ? `Last time ${log.last.date.slice(5).replace("-", "/")}`
+                  ? `Last time ${log.last.date.slice(5).replace("-", "/")}${log.last.effort && EFFORT_LABEL[log.last.effort as Effort] ? ` · ${EFFORT_LABEL[log.last.effort as Effort]}` : ""}`
                   : ""}
         </span>
       </div>

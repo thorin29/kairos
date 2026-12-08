@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — How last time felt (v0.862, app 0.632)
+
+- Owner: show the effort answered on the day "Last time" points at, after
+  the date ("Last: Dec 1 · Solid"). `loadMovementLog` adds `last.effort`
+  from that date's WorkoutFeedback (planned slot or the movement itself);
+  in a program that's the same program week's day, matching the date shown.
+
 ## 2026-12 — Riding together (v0.861)
 
 - Owner: people in the same vehicle showed at different spots and speeds.
