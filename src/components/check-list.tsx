@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { CheckIcon, HandIcon } from "@/components/icons";
+import { CheckIcon, ChevronRightIcon, HandIcon } from "@/components/icons";
 
 /**
  * The check-off pages' pieces (v0.840), taken from Today's reading so Bible,
@@ -122,6 +123,19 @@ export function ActionRow({ title, sub, children }: { title: string; sub?: React
       </span>
       {children}
     </div>
+  );
+}
+
+/** A row that opens a page (v0.863): the whole row taps through, chevron on the right. */
+export function LinkRow({ title, sub, href }: { title: string; sub?: ReactNode; href: string }) {
+  return (
+    <Link href={href} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-ink/5">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-semibold">{title}</span>
+        {sub && <span className="tabular block text-xs text-muted">{sub}</span>}
+      </span>
+      <ChevronRightIcon className="h-5 w-5 shrink-0 text-muted" />
+    </Link>
   );
 }
 

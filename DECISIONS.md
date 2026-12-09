@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Store rows tap through (v0.863, app 0.633)
+
+- Owner picked the chevron over "List" / "Open list" / "View" / Add: the
+  whole store row is a link (`LinkRow` in src/components/check-list.tsx),
+  trip rows to /groceries/shop/<store>, the others to /groceries#store-<id>.
+
 ## 2026-12 — How last time felt (v0.862, app 0.632)
 
 - Owner: show the effort answered on the day "Last time" points at, after

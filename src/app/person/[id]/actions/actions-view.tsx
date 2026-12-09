@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { askDate, askKey, type Ask, type ActionItemsData } from "@/components/action-items";
 import { PromptCard, whenLabel } from "@/components/class-prompts";
-import { ActionRow, CheckCard, CheckRow, ROW_BUTTON, TodayLine } from "@/components/check-list";
+import { ActionRow, CheckCard, CheckRow, LinkRow, ROW_BUTTON, TodayLine } from "@/components/check-list";
 import { EffortPicker } from "@/components/effort-picker";
 import { CalendarIcon } from "@/components/icons";
 import { PlanDialog } from "@/app/coop/page-client";
@@ -233,19 +233,17 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
 
       {/* Always here (v0.854): the quick way to go shopping. */}
       <CheckCard label="Shopping" color="#f59e0b">
+        {/* Rows tap through to the store's list (v0.863). */}
         {items.trips.map((t) => (
-          <ActionRow key={t.tripId} title={t.storeName} sub={`${t.got} of ${t.total} in the cart`}>
-            <Link href={`/groceries/shop/${t.storeId}`} className="inline-flex h-9 shrink-0 items-center rounded-full border border-accent px-4 text-sm font-semibold text-accent">
-              Open list
-            </Link>
-          </ActionRow>
+          <LinkRow key={t.tripId} title={t.storeName} sub={`${t.got} of ${t.total} in the cart`} href={`/groceries/shop/${t.storeId}`} />
         ))}
         {(items.stores ?? []).map((st) => (
-          <ActionRow key={st.storeId} title={st.storeName} sub={st.count === 0 ? "Nothing on the list" : `${st.count} ${st.count === 1 ? "item" : "items"}`}>
-            <Link href={`/groceries#store-${st.storeId}`} className="inline-flex h-9 shrink-0 items-center rounded-full border border-accent px-4 text-sm font-semibold text-accent">
-              List
-            </Link>
-          </ActionRow>
+          <LinkRow
+            key={st.storeId}
+            title={st.storeName}
+            sub={st.count === 0 ? "Nothing on the list" : `${st.count} ${st.count === 1 ? "item" : "items"}`}
+            href={`/groceries#store-${st.storeId}`}
+          />
         ))}
         <Link href="/groceries" className="my-2 flex h-11 w-full items-center justify-center rounded-full bg-accent text-sm font-semibold text-on-accent">
           Go shopping
