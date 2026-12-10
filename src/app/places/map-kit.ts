@@ -6,7 +6,33 @@ import type { DayItem } from "@/lib/places/history-types";
 /** Shared by the live map and History: load Google Maps once, draw tracks. */
 
 let optionsSet = false;
+/**
+ * A map page reached by an in-app link keeps the page it came from's stricter
+ * Content-Security-Policy (set per document by proxy.ts), which blocks
+ * Google's map tiles and address search: a grey map with nothing on it
+ * (v0.865). If the browser blocks a Google request, load the page again once,
+ * so it gets the map policy.
+ */
+let guarded = false;
+function reloadWhenBlocked() {
+  if (guarded || typeof document === "undefined") return;
+  guarded = true;
+  document.addEventListener("securitypolicyviolation", (e) => {
+    if (!/google|gstatic/.test(e.blockedURI)) return;
+    const flag = `kairos-map-reload:${location.pathname}`;
+    try {
+      if (sessionStorage.getItem(flag)) return;
+      sessionStorage.setItem(flag, "1");
+      setTimeout(() => sessionStorage.removeItem(flag), 30_000);
+    } catch {
+      return;
+    }
+    location.reload();
+  });
+}
+
 export function loadMaps(key: string) {
+  reloadWhenBlocked();
   if (!optionsSet) {
     setOptions({ key, v: "weekly" });
     optionsSet = true;

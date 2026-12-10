@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.864.2";
+export const APP_VERSION = "0.865.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -212,6 +212,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.865.0",
+    summary: [
+      "Zones: the map and address search work again when Family map is opened from the Admin page.",
+      "Zones have 16 colors to pick from, and the label says Color.",
+    ],
+  },
   {
     version: "0.864.2",
     summary: ["What each logged set saves is now checked by tests, so a field you type in can't be dropped on save again."],

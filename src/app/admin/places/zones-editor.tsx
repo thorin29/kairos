@@ -277,7 +277,7 @@ export function ZonesEditor({
               </span>
             </label>
             <div className="space-y-1">
-              <span className="text-sm font-medium">Colour</span>
+              <span className="text-sm font-medium">Color</span>
               <div className="flex flex-wrap gap-1.5">
                 {ZONE_PALETTE.map((c) => (
                   <button

@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12 — Map pages and the page policy (v0.865)
+
+- The Content-Security-Policy is per document, set by proxy.ts; only map
+  paths allow Google's tiles, fonts and search. A client-side link into a
+  map page (Admin → Family map) kept the Admin page's strict policy: the
+  map script ran (the circle drew) but tiles, logo, controls and the
+  Geocoder were blocked. Fixes: the Admin tile for a map path is a plain
+  `<a>` (as the sidebar's `hard` link already was), and `loadMaps` reloads
+  the page once when the browser reports a blocked Google request, for any
+  link missed. Settled: the strict policy stays on non-map pages.
+- Owner: zones get more colors. `ZONE_PALETTE` is 16; `defaultZoneColor`
+  keeps picking from the original 8 so unpicked zones keep their color.
+- Owner (again): US spelling everywhere except "grey". "Colour" → "Color".
+
 ## 2026-12 — Weighted holds save their weight (v0.864.1)
 
 - `logMovementSets` (mark.ts) built DURATION rows from seconds only, so the

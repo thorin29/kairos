@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isMapPath } from "@/lib/csp";
 import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/session";
 import { BackLink } from "@/components/back-link";
@@ -162,16 +163,27 @@ export default async function AdminPage() {
         {TILES.map((tile) =>
           tile.ready ? (
             <li key={tile.href}>
-              <Link
-                href={tile.href}
-                className="flex h-full flex-col gap-3 rounded-2xl border border-hairline bg-surface p-5 transition-all hover:border-accent hover:shadow-sm"
-              >
-                <span className="text-accent">{tile.icon}</span>
-                <span className="font-display text-lg font-semibold">
-                  {tile.label}
-                </span>
-                <span className="text-sm text-muted">{tile.blurb}</span>
-              </Link>
+              {/* A map page loads fresh (v0.865), for its map-friendly policy. */}
+              {(() => {
+                const inner = (
+                  <>
+                    <span className="text-accent">{tile.icon}</span>
+                    <span className="font-display text-lg font-semibold">{tile.label}</span>
+                    <span className="text-sm text-muted">{tile.blurb}</span>
+                  </>
+                );
+                const cls =
+                  "flex h-full flex-col gap-3 rounded-2xl border border-hairline bg-surface p-5 transition-all hover:border-accent hover:shadow-sm";
+                return isMapPath(tile.href) ? (
+                  <a href={tile.href} className={cls}>
+                    {inner}
+                  </a>
+                ) : (
+                  <Link href={tile.href} className={cls}>
+                    {inner}
+                  </Link>
+                );
+              })()}
             </li>
           ) : (
             <li key={tile.href}>
