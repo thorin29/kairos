@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestStrength, firstWeekCheck, trainingMaxFromStrength, weightForRepsInTank } from "@/lib/workouts/strength";
+import { bestStrength, trainingMaxFromStrength, weightForRepsInTank } from "@/lib/workouts/strength";
 import { carryFinishers } from "@/lib/workouts/other-days";
 import { startSetsText } from "@/lib/workouts/start-text";
 
@@ -28,11 +28,6 @@ describe("starting strength (v0.866)", () => {
     // 216 e1RM, 8 reps + 2 in the tank = the 10-rep weight: 216 / (1 + 10/30) = 162 → 160.
     expect(weightForRepsInTank(215.8, 8, "lb")).toBe(160);
     expect(weightForRepsInTank(60, 10, "lb", 2, [5, 10, 20])).toBe(20);
-  });
-  it("week 1's + set checks the training max", () => {
-    expect(firstWeekCheck({ tm: 200, weight: 170, reps: 12, asked: 5, step: 5 })?.tm).toBe(215);
-    expect(firstWeekCheck({ tm: 200, weight: 170, reps: 4, asked: 5, step: 5 })?.tm).toBe(180);
-    expect(firstWeekCheck({ tm: 200, weight: 170, reps: 7, asked: 5, step: 5 })).toBeNull();
   });
 });
 

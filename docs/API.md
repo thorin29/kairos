@@ -356,8 +356,7 @@ kind: "tm"|"start"|"own", value, unit, sets (TargetSet), from, then, same?
 }] }] }`. `POST workouts/programs/start` adds `startWeights` {poolExerciseId:
 weight}; training maxes and starting weights not sent are worked out from
 real sets. `GET workouts/programs` current extras add `finishers`
-{weekday: kind}. Movement suggestions add `tm-check` (answer `tm:<n>` sets
-that lift's training max, or `keep`).
+{weekday: kind}. (v0.866.1: the `tm-check` suggestion was removed.)
 
 v0.864: `GET workouts/sets` adds `holdWeight` (weighted holds: newest
 weight > 0 before today, or null).

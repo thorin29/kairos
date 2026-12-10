@@ -94,27 +94,3 @@ export function strengthSource(s: Strength): string {
   const w = Number.isInteger(s.weight) ? String(s.weight) : s.weight.toFixed(1);
   return `${w} × ${s.reps} on ${md}`;
 }
-
-/**
- * The week-1 check on a training max (v0.866): the first + set says whether
- * the max fits. Beat its reps by 5 or more: raise to 90% of what that set
- * shows (if that's higher). Short of its reps: drop 10%. Otherwise null.
- */
-export function firstWeekCheck(
-  input: { tm: number; weight: number; reps: number; asked: number; step: number },
-): { tm: number; why: string } | null {
-  const { tm, weight, reps, asked, step } = input;
-  if (tm <= 0 || weight <= 0 || asked <= 0) return null;
-  const round = (w: number) => Math.round(w / step) * step;
-  const w = Number.isInteger(weight) ? String(weight) : weight.toFixed(1);
-  if (reps >= asked + 5) {
-    const up = round(epley(weight, reps) * 0.9);
-    if (up > tm) return { tm: up, why: `Week 1's ${w} × ${reps} beat its ${asked}+ by ${reps - asked}: your training max looks low.` };
-    return null;
-  }
-  if (reps < asked) {
-    const down = Math.max(step, round(tm * 0.9));
-    if (down < tm) return { tm: down, why: `Week 1's ${w} × ${reps} fell short of its ${asked}+: your training max looks high.` };
-  }
-  return null;
-}

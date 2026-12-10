@@ -1847,8 +1847,6 @@ function MovementLogger({
   const [effort, setEffort] = useState<Effort | null>(null);
   const [hurt, setHurt] = useState<HurtArea | null>(null);
   const [sugg, setSugg] = useState<Suggestion | null>(null);
-  // A new training max (v0.866): reload so the sets follow it.
-  const [reload, setReload] = useState(0);
   const nextKey = useRef(100);
   const latest = useRef<Row[]>([]);
   latest.current = rows;
@@ -1870,8 +1868,7 @@ function MovementLogger({
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, dateISO, slotId, reload]);
+  }, [userId, dateISO, slotId]);
 
   const hintW = (r: Row) => r.hintW;
   // A timed hold with a weight in hand (v0.677.1): a weight beside each time.
@@ -2082,8 +2079,7 @@ function MovementLogger({
     const s = sugg;
     if (!s) return;
     setSugg(null);
-    const sent = answerWorkoutSuggestion({ userId, dateISO, key: s.key, slot: slotId, answer }).catch(() => {});
-    if (answer.startsWith("tm:")) void sent.then(() => setReload((n) => n + 1));
+    void answerWorkoutSuggestion({ userId, dateISO, key: s.key, slot: slotId, answer }).catch(() => {});
     if (answer === "use" && s.weight != null) {
       const open = rows.filter((r) => !r.saved && r.w === "" && r.hintW != null);
       const max = Math.max(...open.map((r) => r.hintW as number));

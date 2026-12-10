@@ -28,7 +28,6 @@ import {
 } from "@/lib/workouts/other-days";
 import { libraryRoutinesOf } from "@/lib/workouts/warmup-library";
 import { previewProgramStart, startNumbers } from "@/lib/workouts/program-start";
-import { firstWeekCheck } from "@/lib/workouts/strength";
 import {
   GARAGE_FEET,
   PROGRAMS,
@@ -1597,55 +1596,6 @@ export async function setSeventhWeek(userId: string, programId: string | null, k
   await prisma.personProgram.update({ where: { id: p.id }, data: { seventhWeek: kind } });
   await generateWorkoutTasks();
   return true;
-}
-
-/**
- * The week-1 check (v0.866): on a new program's week-2 day for a
- * training-max lift, week 1's + set says whether the max fits — beaten by 5+
- * reps: raise; short: drop 10%. Asked once, on that day; answering "tm:<n>"
- * sets the max (answerSuggestion).
- */
-export async function firstWeekSuggestion(
-  userId: string,
-  dateISO: string,
-  slotId: string,
-): Promise<{ key: string; title: string; why: string; actions: { answer: string; label: string }[]; weight?: number } | null> {
-  const actives = await loadActivePrograms(userId);
-  const p = actives.find((a) => a.trainingMaxes[slotId] != null && a.program.wave?.length) ?? null;
-  if (!p || p.cycle !== 1 || p.startedOn < p.blockStartedOn || programWeek(p.program, p.blockStartedOn, dateISO) !== 2) return null;
-  const answered = await prisma.workoutSuggestionAnswer.findFirst({
-    where: { userId, key: "tm-check", slot: slotId, date: { gte: toDateColumn(p.blockStartedOn) } },
-    select: { key: true },
-  });
-  if (answered) return null;
-  const weekOne = (await prisma.sessionSet.findMany({
-    where: {
-      poolExerciseId: slotId,
-      session: { userId, isRest: false, date: { gte: toDateColumn(p.blockStartedOn), lt: toDateColumn(addDays(p.blockStartedOn, 7)) } },
-    },
-    select: { weight: true, reps: true, setNumber: true },
-  })) as { weight: number | null; reps: number | null; setNumber: number }[];
-  // The + set: the heaviest, the last of them if several.
-  const top = weekOne.reduce<(typeof weekOne)[number] | null>(
-    (b, x) => (!b || (x.weight ?? 0) > (b.weight ?? 0) || ((x.weight ?? 0) === (b.weight ?? 0) && x.setNumber > b.setNumber) ? x : b),
-    null,
-  );
-  const asked = p.program.wave?.[0]?.find((x) => x.plus || x.top)?.reps ?? 0;
-  if (!top?.weight || top.reps == null || !asked) return null;
-  const steps = await raiseSteps(userId, p.program);
-  const tm = p.trainingMaxes[slotId];
-  const check = firstWeekCheck({ tm, weight: top.weight, reps: top.reps, asked, step: steps[slotId] ?? 5 });
-  if (!check) return null;
-  const n = (w: number) => (Number.isInteger(w) ? String(w) : w.toFixed(1));
-  return {
-    key: "tm-check",
-    title: check.tm > tm ? `Raise the training max to ${n(check.tm)}?` : `Lower the training max to ${n(check.tm)}?`,
-    why: check.why,
-    actions: [
-      { answer: `tm:${check.tm}`, label: `Use ${n(check.tm)}` },
-      { answer: "keep", label: `Keep ${n(tm)}` },
-    ],
-  };
 }
 
 /** Set (or clear, with 0) one lift's training max. */

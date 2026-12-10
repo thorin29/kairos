@@ -27,7 +27,10 @@
   195). The server works out anything the client didn't send, so older apps
   and the block builder get the same numbers. `movementTarget` uses a
   starting weight until the lift is first logged in that program.
-- Week-1 check (`firstWeekCheck` / `firstWeekSuggestion`): on a new
+- REMOVED in v0.866.1 (owner): not part of 5/3/1 — Wendler moves the
+  training max only between cycles and wants it to start light; the
+  end-of-cycle check already raises, holds or drops. Settled, don't re-add.
+  Was: week-1 check (`firstWeekCheck` / `firstWeekSuggestion`): on a new
   program's week-2 day for a training-max lift, week 1's + set beaten by 5+
   reps offers 90% of what it shows; short of its reps offers −10%. A
   suggestion card ("tm:<n>" sets the max, the page reloads); asked once per

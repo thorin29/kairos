@@ -42,7 +42,6 @@ import {
 } from "@/lib/workouts/programs";
 import {
   dayHasProgramWork,
-  firstWeekSuggestion,
   loadActivePrograms,
   loadGarageFeet,
   plannedSlotFor,
@@ -2292,8 +2291,7 @@ export async function loadMovementLog(
     records,
     feedback: fb ? { effort: fb.effort, hurt: fb.hurt } : null,
     target,
-    // The week-1 training-max check (v0.866) when nothing else is asked.
-    suggestion: suggestion ?? (movement === slotId && !test ? await firstWeekSuggestion(userId, dateISO, slotId) : null),
+    suggestion,
     recentTop,
     name: poolRow?.name ?? "",
     // Dumbbells and kettlebells: the ⓘ says the weight is one bell's (v0.648).

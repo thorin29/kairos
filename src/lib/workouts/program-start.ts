@@ -40,7 +40,7 @@ function thenLine(scheme: Scheme | null, main: boolean, step: number, unit: stri
   if (!scheme) return weighted ? "Your own sets; the app suggests a step up when last time's reps were all done." : "Your own sets.";
   switch (scheme.kind) {
     case "WAVE":
-      return `Each cycle: +${s} when the + set makes its reps, held when it's short, 10% off when it's well short. Week 1's + set also checks the training max.`;
+      return `Each cycle: +${s} when the + set makes its reps, held when it's short, 10% off when it's well short.`;
     case "RANGE":
       if (!weighted) return `A rep more each session up to ${scheme.max}.`;
       return main
