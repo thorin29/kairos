@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Weighted holds save their weight (v0.864.1)
+
+- `logMovementSets` (mark.ts) built DURATION rows from seconds only, so the
+  weight beside a hold (v0.677.1 said "saved on the set like any other")
+  was dropped on every save, from the app and the web. It now keeps a
+  weight > 0 with the seconds. Earlier holds' weights weren't stored and
+  can't be recovered; `holdWeight` fills in once one is saved.
+
 ## 2026-12 — Weighted holds' weight (v0.864, app 0.634)
 
 - Owner: a weighted hold's last time needs its weight, filled in like the

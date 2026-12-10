@@ -855,7 +855,9 @@ export async function logMovementSets(
     } else if (input.metric === "REPS" && reps != null) {
       rows.push({ reps: Math.round(reps) });
     } else if (input.metric === "DURATION" && seconds != null) {
-      rows.push({ seconds: Math.round(seconds) });
+      // A weighted hold's weight (v0.864.1): it was dropped here, so farmer
+      // and kettlebell holds lost their weight on every save.
+      rows.push(weight != null ? { weight, seconds: Math.round(seconds) } : { seconds: Math.round(seconds) });
     }
   }
 
