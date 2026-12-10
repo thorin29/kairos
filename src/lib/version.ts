@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.865.0";
+export const APP_VERSION = "0.866.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -207,11 +207,22 @@ export const MIGRATIONS = [
   "192_task_reminders",
   "193_retag_reward_events",
   "194_push_about",
+  "195_program_start_weights",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.866.0",
+    summary: [
+      "Starting a new program shows a Weights step: every lift's week-1 sets and weights, where each number comes from, and how it moves on. Any number can be changed.",
+      "Training maxes carry over between 5/3/1-style programs; otherwise they're 90% of your best estimate from the last 8 weeks (not the heaviest weight ever).",
+      "Rep-scheme lifts start at the weight for their lowest reps with 2 reps left in the tank; lifts you keep doing the same way carry on from last time; new movements find their weight in week 1.",
+      "Week 2 of a new 5/3/1-style program checks each training max against week 1's + set and offers to raise or lower it.",
+      "Finishers on lift days carry over to the new program's days.",
+    ],
+  },
   {
     version: "0.865.0",
     summary: [

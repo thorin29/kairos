@@ -27,6 +27,8 @@ import {
   splitOther,
 } from "@/lib/workouts/other-days";
 import { libraryRoutinesOf } from "@/lib/workouts/warmup-library";
+import { previewProgramStart, startNumbers } from "@/lib/workouts/program-start";
+import { firstWeekCheck } from "@/lib/workouts/strength";
 import {
   GARAGE_FEET,
   PROGRAMS,
@@ -63,6 +65,7 @@ type ProgramRow = {
   cycle?: number;
   lastRaises?: unknown;
   seventhWeek?: string | null;
+  startWeights?: unknown;
 };
 
 export type ActiveProgram = {
@@ -76,6 +79,8 @@ export type ActiveProgram = {
    *  when it began. */
   cycle: number;
   lastRaises: Record<string, number>;
+  /** v0.866: where rep-scheme lifts start, for their first session. */
+  startWeights: Record<string, number>;
 };
 
 /** The person's running programs (v0.749: two can run at once), the first
@@ -95,6 +100,7 @@ export async function loadActivePrograms(userId: string): Promise<ActiveProgram[
       cycle: true,
       lastRaises: true,
       seventhWeek: true,
+      startWeights: true,
     },
   })) as ProgramRow[];
   return rows.map(toActive).filter((p): p is ActiveProgram => !!p);
@@ -116,6 +122,7 @@ export async function loadActiveProgram(userId: string): Promise<ActiveProgram |
       cycle: true,
       lastRaises: true,
       seventhWeek: true,
+      startWeights: true,
     },
   })) as ProgramRow | null;
   return row ? toActive(row) : null;
@@ -147,6 +154,7 @@ function toActive(row: ProgramRow): ActiveProgram | null {
     trainingMaxes: tm,
     cycle: typeof row.cycle === "number" && row.cycle > 0 ? row.cycle : 1,
     lastRaises: numbersOf(row.lastRaises),
+    startWeights: numbersOf(row.startWeights),
   };
 }
 
@@ -169,6 +177,7 @@ async function loadProgramOn(userId: string, dateISO: string): Promise<ActivePro
       cycle: true,
       lastRaises: true,
       seventhWeek: true,
+      startWeights: true,
     },
   })) as (ProgramRow & { status: string; endedOn: Date | null })[];
   const row = rows.find((r) =>
@@ -582,6 +591,9 @@ export type CurrentExtras = {
   conditioningDays: number[];
   /** The Core day's weekday (v0.732), for the builder; null with none. */
   coreDay?: number | null;
+  /** Finishers after the lifts now (v0.866), by weekday: a new program's
+   *  setup starts from them (carryFinishers). */
+  finishers?: Record<number, string>;
 };
 
 const CARDIO_CATS = new Set(["CARDIO", "ROWING", "RUNNING", "RUCKING"]);
@@ -606,6 +618,10 @@ export async function currentExtras(userId: string): Promise<CurrentExtras> {
     cardioDays: days((w) => !!w.category && CARDIO_CATS.has(w.category)),
     conditioningDays: days(isConditioning),
     coreDay: rows.find((w) => w.core != null && w.muscleGroup === "CORE")?.dayOfWeek ?? null,
+    finishers: finishersOf(
+      rows,
+      days((w) => w.category === "WEIGHTS" && w.core == null),
+    ),
   };
 }
 
@@ -855,6 +871,9 @@ export type StartProgramInput = {
   tops: Record<string, number>;
   /** Training maxes as set on the setup (v0.620); win over `tops`. */
   maxes?: Record<string, number>;
+  /** Starting weights as set on the setup's Weights step (v0.866), by pool
+   *  id. Unset or missing ones are worked out (previewProgramStart). */
+  startWeights?: Record<string, number>;
   /** A companion lift's sets in place of the program's, "<day>:<slot>" → scheme. */
   schemes?: Record<string, string>;
   /** Companion lifts added on a program day (by index). */
@@ -964,6 +983,19 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
   const running =
     actives.find((a) => a.program.key === program.key && (!input.programId || a.id === input.programId)) ?? null;
   const next = !!running;
+  // A new program's starting numbers (v0.866): training maxes carried or from
+  // real sets, and each rep-scheme lift's first weight; what the setup set wins.
+  const startNums = next
+    ? null
+    : await previewProgramStart(userId, {
+        key: input.key,
+        days: input.days,
+        picks: input.picks,
+        added,
+        schemes: input.schemes,
+        maxes: input.maxes,
+        startWeights: input.startWeights,
+      }).then((d) => (d ? startNumbers(d) : null));
   const replacing = !next && !input.add ? ((input.programId ? actives.find((a) => a.id === input.programId) : first) ?? null) : null;
   const ownId = running?.id ?? replacing?.id ?? null;
   // Alongside another: only this program's own days change.
@@ -1151,6 +1183,7 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
       const unit = units[r.muscleGroup] ?? "lb";
       if (r.main) mainIds.add(id);
       if (r.main && typeof tm === "number" && tm > 0) maxes[id] = tm;
+      else if (r.main && startNums?.maxes[id]) maxes[id] = startNums.maxes[id];
       else if (r.main && typeof top === "number" && top > 0 && maxes[id] == null) maxes[id] = trainingMaxFrom(top, unit);
     }
     for (const a of added.filter((x) => x.day === i)) {
@@ -1286,6 +1319,7 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
       blockStartedOn: toDateColumn(start),
       days: input.days.join(","),
       trainingMaxes: maxes,
+      startWeights: startNums?.startWeights ?? {},
       // Starting over from one program to another keeps the plan from before
       // the first, so "go back" means the person's own plan.
       previousPlan: (prevActive?.previousPlan as object | null) ?? (prev as unknown as object),
@@ -1563,6 +1597,55 @@ export async function setSeventhWeek(userId: string, programId: string | null, k
   await prisma.personProgram.update({ where: { id: p.id }, data: { seventhWeek: kind } });
   await generateWorkoutTasks();
   return true;
+}
+
+/**
+ * The week-1 check (v0.866): on a new program's week-2 day for a
+ * training-max lift, week 1's + set says whether the max fits — beaten by 5+
+ * reps: raise; short: drop 10%. Asked once, on that day; answering "tm:<n>"
+ * sets the max (answerSuggestion).
+ */
+export async function firstWeekSuggestion(
+  userId: string,
+  dateISO: string,
+  slotId: string,
+): Promise<{ key: string; title: string; why: string; actions: { answer: string; label: string }[]; weight?: number } | null> {
+  const actives = await loadActivePrograms(userId);
+  const p = actives.find((a) => a.trainingMaxes[slotId] != null && a.program.wave?.length) ?? null;
+  if (!p || p.cycle !== 1 || p.startedOn < p.blockStartedOn || programWeek(p.program, p.blockStartedOn, dateISO) !== 2) return null;
+  const answered = await prisma.workoutSuggestionAnswer.findFirst({
+    where: { userId, key: "tm-check", slot: slotId, date: { gte: toDateColumn(p.blockStartedOn) } },
+    select: { key: true },
+  });
+  if (answered) return null;
+  const weekOne = (await prisma.sessionSet.findMany({
+    where: {
+      poolExerciseId: slotId,
+      session: { userId, isRest: false, date: { gte: toDateColumn(p.blockStartedOn), lt: toDateColumn(addDays(p.blockStartedOn, 7)) } },
+    },
+    select: { weight: true, reps: true, setNumber: true },
+  })) as { weight: number | null; reps: number | null; setNumber: number }[];
+  // The + set: the heaviest, the last of them if several.
+  const top = weekOne.reduce<(typeof weekOne)[number] | null>(
+    (b, x) => (!b || (x.weight ?? 0) > (b.weight ?? 0) || ((x.weight ?? 0) === (b.weight ?? 0) && x.setNumber > b.setNumber) ? x : b),
+    null,
+  );
+  const asked = p.program.wave?.[0]?.find((x) => x.plus || x.top)?.reps ?? 0;
+  if (!top?.weight || top.reps == null || !asked) return null;
+  const steps = await raiseSteps(userId, p.program);
+  const tm = p.trainingMaxes[slotId];
+  const check = firstWeekCheck({ tm, weight: top.weight, reps: top.reps, asked, step: steps[slotId] ?? 5 });
+  if (!check) return null;
+  const n = (w: number) => (Number.isInteger(w) ? String(w) : w.toFixed(1));
+  return {
+    key: "tm-check",
+    title: check.tm > tm ? `Raise the training max to ${n(check.tm)}?` : `Lower the training max to ${n(check.tm)}?`,
+    why: check.why,
+    actions: [
+      { answer: `tm:${check.tm}`, label: `Use ${n(check.tm)}` },
+      { answer: "keep", label: `Keep ${n(tm)}` },
+    ],
+  };
 }
 
 /** Set (or clear, with 0) one lift's training max. */

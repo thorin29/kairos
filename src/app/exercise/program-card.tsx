@@ -1,6 +1,8 @@
 "use client";
 
-import { splitOther } from "@/lib/workouts/other-days";
+import { StartWeightsStep } from "./start-weights";
+import { startNumbers, type StartDay } from "@/lib/workouts/start-text";
+import { carryFinishers, splitOther } from "@/lib/workouts/other-days";
 import { PRIMARY_BTN, SECONDARY_BTN } from "./buttons";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { Plateau } from "@/lib/workouts/plateau-run";
@@ -1111,6 +1113,7 @@ type Added = { n: number; day: number; poolExerciseId: string; scheme: string };
 type SetupInput = Omit<StartProgramInput, "key">;
 
 const STEPS = ["Days", "Other days", "Lifts", "Warm-up", "Cardio", "Finishers", "Maxes", "Review"] as const;
+// A new program (v0.866): "Weights" in place of "Maxes", every lift's week 1.
 /** The plan-wide steps, left to the first program when another runs beside it (v0.749). */
 const PLAN_WIDE: readonly string[] = ["Other days", "Warm-up", "Cardio", "Finishers"];
 const COMPANION_SCHEMES = SCHEME_CHOICES.filter((c) => c.key !== "wave");
@@ -1180,11 +1183,15 @@ function ProgramSetupSteps({
   onStart: (input: SetupInput) => void;
 }) {
   const [step, setStep] = useState(0);
-  const steps: readonly string[] = presetDays
-    ? STEPS.filter((x) => x !== "Days" && x !== "Other days" && x !== "Cardio" && x !== "Finishers")
-    : alongside
-      ? STEPS.filter((x) => !PLAN_WIDE.includes(x))
-      : STEPS;
+  // A new program, not the running one again (v0.866): the Weights step.
+  const newStart = (!nextMaxes || fromVersion) && !!userId;
+  const steps: readonly string[] = (
+    presetDays
+      ? STEPS.filter((x) => x !== "Days" && x !== "Other days" && x !== "Cardio" && x !== "Finishers")
+      : alongside
+        ? STEPS.filter((x) => !PLAN_WIDE.includes(x))
+        : STEPS
+  ).map((x) => (x === "Maxes" && newStart ? "Weights" : x));
   const cur = steps[step];
   const [days, setDays] = useState<number[]>(presetDays ?? initial?.days ?? program.defaultDays);
   const [picks, setPicks] = useState<Record<string, string | null>>(() => {
@@ -1211,7 +1218,14 @@ function ProgramSetupSteps({
     presetDays ? {} : editMode ? startOther(otherDays, true) : partDays ? startOther(partDays, true) : startOther(otherDays, false),
   );
   // Finishers after the lifts (v0.754), by weekday; the running program's own when changing it.
-  const [finishers, setFinishers] = useState<Record<number, string>>(() => ({ ...(initial?.finishers ?? {}) }));
+  // A new program starts from the plan's finishers (v0.866), moved to its days.
+  const [finishers, setFinishers] = useState<Record<number, string>>(() =>
+    initial?.finishers ? { ...initial.finishers } : alongside ? {} : carryFinishers(current.finishers, presetDays ?? program.defaultDays),
+  );
+  // The Weights step (v0.866): numbers changed there, and what it showed.
+  const [maxOver, setMaxOver] = useState<Record<string, number>>(() => (fromVersion && nextMaxes ? { ...nextMaxes } : {}));
+  const [startOver, setStartOver] = useState<Record<string, number>>({});
+  const [preview, setPreview] = useState<StartDay[] | null>(null);
   const [maxText, setMaxText] = useState<Record<string, string>>({});
   const [tmHelp, setTmHelp] = useState(false);
 
@@ -1264,16 +1278,22 @@ function ProgramSetupSteps({
 
   const startNow = () => {
     const maxes: Record<string, number> = {};
-    for (const [id] of mains) {
-      const tm = tmOf(id);
-      if (tm) maxes[id] = tm;
-    }
+    // A new program (v0.866): what the Weights step showed; with no preview the
+    // server works them out the same way.
+    const shown = newStart && preview ? startNumbers(preview) : null;
+    if (newStart) Object.assign(maxes, shown?.maxes ?? maxOver);
+    else
+      for (const [id] of mains) {
+        const tm = tmOf(id);
+        if (tm) maxes[id] = tm;
+      }
     const finalPicks = Object.fromEntries(Object.entries(picks).map(([k, v]) => [k, removed.has(k) ? null : v]));
     onStart({
       days,
       picks: finalPicks,
       tops: {},
       maxes,
+      ...(newStart ? { startWeights: { ...(shown?.startWeights ?? {}), ...startOver } } : {}),
       schemes,
       added: added
         .filter((a) => a.poolExerciseId)
@@ -1455,6 +1475,37 @@ function ProgramSetupSteps({
         )}
         {cur === "Review" && <ReviewWeek days={review} />}
 
+        {cur === "Weights" && userId && (
+          <StartWeightsStep
+            userId={userId}
+            input={{
+              key: program.key,
+              days,
+              picks: Object.fromEntries(Object.entries(picks).map(([k, v]) => [k, removed.has(k) ? null : v])),
+              schemes,
+              added: added.filter((a) => a.poolExerciseId).map((a) => ({ day: a.day, poolExerciseId: a.poolExerciseId, scheme: a.scheme || null })),
+            }}
+            maxOver={maxOver}
+            startOver={startOver}
+            onMax={(id, v) =>
+              setMaxOver((m) => {
+                const n = { ...m };
+                if (v == null) delete n[id];
+                else n[id] = v;
+                return n;
+              })
+            }
+            onStart={(id, v) =>
+              setStartOver((m) => {
+                const n = { ...m };
+                if (v == null) delete n[id];
+                else n[id] = v;
+                return n;
+              })
+            }
+            onPreview={setPreview}
+          />
+        )}
         {cur === "Maxes" && (
           <div className="space-y-3">
             {mains.length === 0 ? (

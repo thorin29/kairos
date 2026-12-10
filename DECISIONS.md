@@ -1,5 +1,43 @@
 # Decisions
 
+## 2026-12 — Switching programs: starting weights from real sets (v0.866, app 0.635)
+
+- Owner (Dec 9) replaced the Nov 3 rule "training max = 90% of the highest
+  weight ever logged" (it ignored reps and how long ago). Now one strength
+  number per lift: the best Epley estimate (weight × (1 + reps/30), what
+  5/3/1 uses) from sets of 1–10 reps in the last 8 weeks, else the newest
+  day's best, marked older (`strength.ts`, tested). Used only to work out
+  weights; charts still show actual numbers only (settled earlier).
+- Owner: on every switch, every lift's week-1 sets are worked out
+  (`previewProgramStart` in `program-start.ts`, the same `targetsFor` the
+  logger uses) and shown on a Weights step that replaces Maxes for a new
+  program (web `StartWeightsStep`, app `StartWeights.kt`; the next cycle and
+  edits keep the Maxes step). Each lift says where its number comes from and
+  how it moves on (`thenLine`, matching targetsFor and the cycle check):
+  - training-max lift (WAVE main): carried from a running training-max
+    program for that lift, else 90% of the estimate;
+  - rep-scheme lift (RANGE/SAME, weighted): the weight for its lowest reps
+    with 2 reps left in the tank (owner picked 2; reps-in-reserve as in
+    Helms et al.), rounded down to a loadable weight or bell on hand —
+    unless last time (within 8 weeks) was the same kind of sets, which carry
+    on as they are (`same`, nothing stored);
+  - no history: "find your weight in week 1";
+  - timed holds, bodyweight reps and Odd squad's kinds follow their own sets.
+- Start stores training maxes and `PersonProgram.startWeights` (migration
+  195). The server works out anything the client didn't send, so older apps
+  and the block builder get the same numbers. `movementTarget` uses a
+  starting weight until the lift is first logged in that program.
+- Week-1 check (`firstWeekCheck` / `firstWeekSuggestion`): on a new
+  program's week-2 day for a training-max lift, week 1's + set beaten by 5+
+  reps offers 90% of what it shows; short of its reps offers −10%. A
+  suggestion card ("tm:<n>" sets the max, the page reloads); asked once per
+  lift per program start. Wendler's advice for a wrong training max.
+- Finishers carry over (`carryFinishers`): kept on kept lift days, the rest
+  moved in weekday order to the new program's days; `CurrentExtras.finishers`.
+- Everything else already carried over and still does: warm-up, cardio,
+  conditioning, Core/Isometric/Arms days and their tests, stretching,
+  streaks.
+
 ## 2026-12 — Map pages and the page policy (v0.865)
 
 - The Content-Security-Policy is per document, set by proxy.ts; only map

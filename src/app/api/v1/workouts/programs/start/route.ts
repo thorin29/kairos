@@ -21,6 +21,8 @@ export const dynamic = "force-dynamic";
  * strength:<GROUP>, custom); a day whose kind is unchanged keeps what it holds.
  * v0.749: add true runs it beside the running program (its own days only);
  * programId names the running program this changes or replaces.
+ * v0.866: startWeights {poolExerciseId: weight} from the Weights step; any
+ * not sent (and training maxes not sent) are worked out from real sets.
  */
 export async function POST(req: NextRequest) {
   const authed = await requireDevice(req);
@@ -67,6 +69,7 @@ export async function POST(req: NextRequest) {
     picks,
     tops,
     maxes: nums(b?.maxes),
+    startWeights: nums(b?.startWeights),
     schemes,
     added,
     warmup: b?.warmup === true,

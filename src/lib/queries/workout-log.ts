@@ -42,6 +42,7 @@ import {
 } from "@/lib/workouts/programs";
 import {
   dayHasProgramWork,
+  firstWeekSuggestion,
   loadActivePrograms,
   loadGarageFeet,
   plannedSlotFor,
@@ -2291,7 +2292,8 @@ export async function loadMovementLog(
     records,
     feedback: fb ? { effort: fb.effort, hurt: fb.hurt } : null,
     target,
-    suggestion,
+    // The week-1 training-max check (v0.866) when nothing else is asked.
+    suggestion: suggestion ?? (movement === slotId && !test ? await firstWeekSuggestion(userId, dateISO, slotId) : null),
     recentTop,
     name: poolRow?.name ?? "",
     // Dumbbells and kettlebells: the ⓘ says the weight is one bell's (v0.648).
@@ -2372,9 +2374,24 @@ export async function movementTarget(
   const scheme = parseScheme(planned?.scheme);
   if (!planned || !scheme) return null;
   // The program that owns the slot (v0.749: two can run at once).
-  const actives = planned.programRole ? await loadActivePrograms(userId) : [];
-  const active = actives.find((a) => a.id === planned.programId) ?? actives[0] ?? null;
+  const actives = planned.programRole || planned.programId ? await loadActivePrograms(userId) : [];
+  const active = actives.find((a) => a.id === planned.programId) ?? (planned.programRole ? actives[0] : null) ?? null;
   const fromProgram = active && planned.programRole ? active : null;
+  // A new program's first session of this lift (v0.866): the starting weight
+  // set at setup, until the lift has been done in the program.
+  const owner = actives.find((a) => a.id === planned.programId) ?? null;
+  const startAt = owner && movement === slotId ? owner.startWeights[movement] : undefined;
+  const startWeight =
+    startAt && startAt > 0
+      ? (await prisma.sessionSet.count({
+          where: {
+            poolExerciseId: movement,
+            session: { userId, isRest: false, date: { gte: toDateColumn(owner!.startedOn), lt: toDateColumn(dateISO) } },
+          },
+        })) === 0
+        ? startAt
+        : null
+      : null;
   // A wave chosen in a plan built by hand runs its own 4 weeks from the day
   // it was chosen, with a training max from the person's best for 3+ reps.
   const handWave = !fromProgram && scheme.kind === "WAVE" && scheme.start ? scheme.start : null;
@@ -2432,6 +2449,7 @@ export async function movementTarget(
     garageFeet,
     firstTotal,
     ladderStep,
+    startWeight,
   });
   if (sets.length === 0) return null;
   const intent = weekIntent(program, week);

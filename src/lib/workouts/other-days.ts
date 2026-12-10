@@ -176,3 +176,24 @@ export function joinOther(kind: string, ids: readonly string[], test?: boolean |
   if (ids.length === 0) return kind;
   return `${kind}@${ids.join(",")}${test == null ? "" : test ? "|test" : "|notest"}`;
 }
+
+/**
+ * A new program's finishers (v0.866), from the plan's: a lift day it keeps
+ * keeps its finisher; finishers on lift days it leaves move, in weekday
+ * order, to its days that have none.
+ */
+export function carryFinishers(current: Record<number, string> | undefined, programDays: readonly number[]): Record<number, string> {
+  const out: Record<number, string> = {};
+  if (!current) return out;
+  const days = [...new Set(programDays)].sort((a, b) => a - b);
+  const left: string[] = [];
+  for (const [k, v] of Object.entries(current).sort(([a], [b]) => Number(a) - Number(b))) {
+    const d = Number(k);
+    if (days.includes(d)) out[d] = v;
+    else left.push(v);
+  }
+  for (const d of days) {
+    if (out[d] == null && left.length) out[d] = left.shift() as string;
+  }
+  return out;
+}

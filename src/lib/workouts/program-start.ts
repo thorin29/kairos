@@ -1,0 +1,218 @@
+import "server-only";
+import { prisma } from "@/lib/prisma";
+import { fromDateColumn, todayISO } from "@/lib/dates";
+import type { MuscleGroup } from "@/lib/workouts/catalog";
+import { loadWeightUnits } from "@/lib/queries/workouts";
+import { LIBRARY, nameKey } from "@/lib/workouts/library";
+import { bellSizesFor } from "@/lib/workouts/library-run";
+import { cleanPlanScheme, parseScheme, programByKey, schemeKey, stepFor, targetsFor, type Scheme, type TargetSet } from "@/lib/workouts/programs";
+import type { StartDay, StartLift, StartPreviewInput } from "@/lib/workouts/start-text";
+export type { StartDay, StartLift, StartPreviewInput } from "@/lib/workouts/start-text";
+export { startNumbers } from "@/lib/workouts/start-text";
+import {
+  bestStrength,
+  START_RIR,
+  strengthSource,
+  trainingMaxFromStrength,
+  weightForRepsInTank,
+  type Strength,
+} from "@/lib/workouts/strength";
+
+/**
+ * Starting weights for a new program (v0.866): every lift's week-1 sets and
+ * how it moves on from there, worked out from real sets, before Start. The
+ * setup shows them and lets each number be changed; Start keeps them
+ * (training maxes and `PersonProgram.startWeights`).
+ *
+ *   tm     a training-max lift (5/3/1, Wave loading): carried from the running
+ *          program when it has one for that lift, else 90% of the estimate
+ *   start  a rep-scheme lift: the weight for its lowest reps, 2 in the tank
+ *   own    follows its own sets (timed holds, bodyweight reps, Odd squad's
+ *          ladders, carries and clubs): from last time
+ */
+
+const fmt = (w: number) => (Number.isInteger(w) ? String(w) : w.toFixed(1));
+
+/** How a lift moves on, by its sets (each line matches what targetsFor and
+ *  the end-of-cycle check really do). */
+function thenLine(scheme: Scheme | null, main: boolean, step: number, unit: string, weighted: boolean): string {
+  const s = `${fmt(step)} ${unit}`;
+  if (!scheme) return weighted ? "Your own sets; the app suggests a step up when last time's reps were all done." : "Your own sets.";
+  switch (scheme.kind) {
+    case "WAVE":
+      return `Each cycle: +${s} when the + set makes its reps, held when it's short, 10% off when it's well short. Week 1's + set also checks the training max.`;
+    case "RANGE":
+      if (!weighted) return `A rep more each session up to ${scheme.max}.`;
+      return main
+        ? `A rep more each session up to ${scheme.max}; once every set gets ${scheme.max}, +${s} and back to ${scheme.min}.`
+        : `A rep more each session up to ${scheme.max}; +${s} once every set gets ${scheme.max} and it felt Easy.`;
+    case "SAME":
+      if (!weighted) return `${scheme.sets} × ${scheme.reps}, every set.`;
+      return main ? `+${s} once every set gets ${scheme.reps}.` : `+${s} once every set gets ${scheme.reps} and it felt Easy.`;
+    case "HOLD":
+      return "Five seconds past last time's shortest hold, up to the top of the range.";
+    case "LADDER":
+      return "Ladders build week by week; a missed rung holds that week.";
+    case "DENSITY":
+      return "20% more reps than the first session moves the weight up.";
+    case "CARRY":
+      return "More trips and distance week by week, then heavier.";
+    case "CLUBS":
+      return "Two hands first, one hand from week 3.";
+  }
+  return "";
+}
+
+export async function previewProgramStart(userId: string, input: StartPreviewInput): Promise<StartDay[] | null> {
+  const program = programByKey(input.key);
+  if (!program || input.days.length !== program.days.length) return null;
+  const today = todayISO();
+
+  const chosen = [
+    ...Object.values(input.picks).filter((v): v is string => !!v),
+    ...(input.added ?? []).map((a) => a.poolExerciseId).filter(Boolean),
+  ];
+  const ids = [...new Set(chosen.filter((id) => !id.startsWith("lib:")))];
+  const [pool, rows, actives, units] = await Promise.all([
+    prisma.poolExercise.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true, metric: true, muscleGroup: true, category: true, equipment: true },
+    }) as Promise<{ id: string; name: string; metric: string | null; muscleGroup: string | null; category: string; equipment: string | null }[]>,
+    prisma.sessionSet.findMany({
+      where: { poolExerciseId: { in: ids }, session: { userId, isRest: false } },
+      orderBy: [{ session: { date: "desc" } }, { setNumber: "asc" }],
+      take: 6000,
+      select: { poolExerciseId: true, weight: true, reps: true, seconds: true, session: { select: { date: true } } },
+    }) as Promise<{ poolExerciseId: string | null; weight: number | null; reps: number | null; seconds: number | null; session: { date: Date } }[]>,
+    prisma.personProgram.findMany({
+      where: { userId, status: "ACTIVE" },
+      select: { programKey: true, trainingMaxes: true },
+    }) as Promise<{ programKey: string; trainingMaxes: unknown }[]>,
+    loadWeightUnits(),
+  ]);
+  const nameOf = (id: string) =>
+    pool.find((p) => p.id === id)?.name ?? (id.startsWith("lib:") ? (LIBRARY.find((e) => e.key === id.slice(4))?.name ?? "") : "");
+
+  // Every chosen movement, by slot and added, with its sets as Start writes them.
+  type Item = { key: string; day: number; id: string; scheme: Scheme | null; main: boolean; lower: boolean; group: string };
+  const items: Item[] = [];
+  program.days.forEach((d, i) => {
+    for (const r of d.roles) {
+      const id = input.picks[`${i}:${r.key}`];
+      if (!id) continue;
+      const own = !r.main ? input.schemes?.[`${i}:${r.key}`] : undefined;
+      const offered = r.offer?.find((x) => nameKey(x.name) === nameKey(nameOf(id)))?.scheme;
+      const raw = r.main ? schemeKey(r.scheme) : own !== undefined ? cleanPlanScheme(own, today) : schemeKey(offered ?? r.scheme);
+      items.push({ key: `${i}:${r.key}`, day: i, id, scheme: parseScheme(raw), main: !!r.main, lower: !!r.lower, group: r.muscleGroup });
+    }
+  });
+  (input.added ?? []).forEach((a, n) => {
+    if (!a.poolExerciseId || a.day < 0 || a.day >= program.days.length) return;
+    items.push({ key: `add:${n}`, day: a.day, id: a.poolExerciseId, scheme: parseScheme(cleanPlanScheme(a.scheme ?? "", today)), main: false, lower: false, group: "" });
+  });
+  const byId = new Map(pool.map((p) => [p.id, p]));
+
+  // Training maxes to carry: from a running program whose main lifts work off one.
+  const carry = new Map<string, { tm: number; program: string }>();
+  for (const a of actives) {
+    const p = programByKey(a.programKey);
+    if (!p || !p.days.some((d) => d.roles.some((r) => r.main && r.scheme.kind === "WAVE"))) continue;
+    if (a.trainingMaxes && typeof a.trainingMaxes === "object") {
+      for (const [id, v] of Object.entries(a.trainingMaxes as Record<string, unknown>)) {
+        if (typeof v === "number" && v > 0 && !carry.has(id)) carry.set(id, { tm: v, program: p.name });
+      }
+    }
+  }
+
+  const strengthOf = new Map<string, Strength | null>();
+  const lastOf = new Map<string, { weight: number | null; reps: number | null; seconds: number | null }[]>();
+  const lastDateOf = new Map<string, string>();
+  for (const id of ids) {
+    const mine = rows.filter((r) => r.poolExerciseId === id);
+    strengthOf.set(id, bestStrength(mine.map((r) => ({ weight: r.weight, reps: r.reps, date: fromDateColumn(r.session.date) })), today));
+    const newest = mine[0] ? fromDateColumn(mine[0].session.date) : null;
+    if (newest) lastDateOf.set(id, newest);
+    lastOf.set(id, newest ? mine.filter((r) => fromDateColumn(r.session.date) === newest).map((r) => ({ weight: r.weight, reps: r.reps, seconds: r.seconds })) : []);
+  }
+
+  const days: StartDay[] = program.days.map((d, i) => ({ day: i, weekday: input.days[i], name: d.name, lifts: [] }));
+  for (const it of items) {
+    const p = byId.get(it.id);
+    const name = nameOf(it.id) || "Movement";
+    const group = (p?.category === "WEIGHTS" && p.muscleGroup ? p.muscleGroup : it.group || p?.muscleGroup || "CHEST") as MuscleGroup;
+    const unit = units[(it.group || group) as MuscleGroup] ?? units[group] ?? "lb";
+    const lower = it.lower || group === "LEGS" || group === "DEADLIFT";
+    const step = stepFor(lower, unit);
+    const timed = p?.metric === "DURATION";
+    const bodyweight = !timed && (p?.metric === "REPS" || (!!p && p.category !== "WEIGHTS"));
+    const weighted = !timed && !bodyweight;
+    const sizes = p ? await bellSizesFor(p.name, p.equipment, unit) : null;
+    const strength = strengthOf.get(it.id) ?? null;
+    const last = lastOf.get(it.id) ?? [];
+    const scheme = it.scheme;
+    const older = strength && !strength.recent ? " (older than 8 weeks)" : "";
+
+    let kind: StartLift["kind"] = "own";
+    let value: number | null = null;
+    let from: string | null = null;
+    let sets: TargetSet[] = [];
+    if (weighted && it.main && scheme?.kind === "WAVE") {
+      kind = "tm";
+      const set = input.maxes?.[it.id];
+      const carried = carry.get(it.id);
+      if (set && set > 0) {
+        value = set;
+        from = "As you set it.";
+      } else if (carried) {
+        value = carried.tm;
+        from = `Carried from ${carried.program}.`;
+      } else if (strength) {
+        value = trainingMaxFromStrength(strength, unit);
+        from = `90% of your estimate from ${strengthSource(strength)}${older}.`;
+      } else {
+        from = "Nothing logged yet: set a training max to start.";
+      }
+      sets = targetsFor({ program, week: 1, scheme, unit, lower, trainingMax: value, last: [], main: true, sizes });
+    } else if (weighted && scheme && (scheme.kind === "RANGE" || scheme.kind === "SAME")) {
+      kind = "start";
+      const low = scheme.kind === "RANGE" ? scheme.min : scheme.reps;
+      const high = scheme.kind === "RANGE" ? scheme.max : scheme.reps;
+      const set = input.startWeights?.[it.id];
+      // The same kind of sets lately: they carry on as they are.
+      const lastDate = lastDateOf.get(it.id);
+      const fits = last.filter((s) => s.weight != null && s.weight > 0 && (s.reps ?? 0) >= low - 2 && (s.reps ?? 0) <= high + 2);
+      const lately = !!lastDate && Date.parse(today) - Date.parse(lastDate) <= 56 * 86_400_000;
+      if (!(set && set > 0) && lately && fits.length > 0 && fits.length * 2 >= last.length) {
+        value = Math.max(...fits.map((s) => s.weight as number));
+        from = `Same as last time (${strengthSource({ e1rm: 0, weight: value, reps: Math.max(...fits.map((s) => s.reps ?? 0)), date: lastDate!, recent: true })}).`;
+        sets = targetsFor({ program, week: 1, scheme, unit, lower, last, main: it.main, progress: it.main, sizes });
+        days[it.day].lifts.push({ key: it.key, poolExerciseId: it.id, name, kind, value, unit, sets, from, then: thenLine(scheme, it.main, step, unit, weighted), same: true });
+        continue;
+      }
+      if (set && set > 0) {
+        value = set;
+        from = "As you set it.";
+      } else if (strength) {
+        value = weightForRepsInTank(strength.e1rm, low, unit, START_RIR, sizes);
+        from = value ? `From ${strengthSource(strength)}${older}, with ${START_RIR} reps left in the tank.` : null;
+      }
+      if (value == null) from = "Nothing logged yet: find your weight in week 1.";
+      sets = targetsFor({ program, week: 1, scheme, unit, lower, last: [], main: it.main, sizes, startWeight: value });
+    } else if (scheme) {
+      sets = targetsFor({ program, week: 1, scheme, unit, lower, last, main: it.main, sizes });
+      from = last.length ? "From last time." : null;
+    }
+    days[it.day].lifts.push({
+      key: it.key,
+      poolExerciseId: it.id,
+      name,
+      kind,
+      value,
+      unit,
+      sets,
+      from,
+      then: thenLine(scheme, it.main, step, unit, weighted),
+    });
+  }
+  return days;
+}

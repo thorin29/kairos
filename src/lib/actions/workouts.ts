@@ -1,5 +1,6 @@
 "use server";
 
+import { previewProgramStart, type StartDay, type StartPreviewInput } from "@/lib/workouts/program-start";
 import { answerPlateau, plateauFor, type Plateau } from "@/lib/workouts/plateau-run";
 import { sportsForDay, type DaySport } from "@/lib/sport/day";
 import { setUsualWorkoutTimes, setWorkoutTimeFor, usualWorkoutTimes, workoutTimeFor } from "@/lib/workouts/workout-time";
@@ -1788,6 +1789,12 @@ export async function forgetProgramVersion(userId: string, key: string): Promise
   await requireInteractive();
   await requireCanActFor(userId);
   await forgetVersion(userId, key);
+}
+
+/** A new program's starting weights, before Start (v0.866). */
+export async function previewProgramStartFor(userId: string, input: StartPreviewInput): Promise<StartDay[] | null> {
+  await requireCanActFor(userId);
+  return previewProgramStart(userId, input);
 }
 
 export async function startProgramFor(userId: string, input: StartProgramInput): Promise<{ ok: boolean }> {

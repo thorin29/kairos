@@ -108,6 +108,16 @@ export async function answerSuggestion(
       create: { userId, date, key: k, slot: s, answer: a },
       update: { answer: a },
     });
+  // The week-1 training-max check (v0.866): the max as suggested.
+  if (key === "tm-check" && answer.startsWith("tm:")) {
+    const w = Number(answer.slice(3));
+    await put(key, slot.slice(0, 60), "tm");
+    if (Number.isFinite(w) && w > 0 && w < 2000 && slot) {
+      const { setTrainingMax } = await import("@/lib/workouts/program-run");
+      await setTrainingMax(userId, slot, w);
+    }
+    return;
+  }
   // Hockey (v0.676): lighter legs, or legs swapped out, for a game.
   if (answer === "legs:light" || answer === "legs:swap") {
     const { applyAdjust } = await import("@/lib/workouts/adjust-run");

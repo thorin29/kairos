@@ -349,6 +349,16 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.866: `POST workouts/programs/preview` (new): the start body's key,
+days, picks, schemes, added, plus maxes and startWeights as changed so far;
+returns `{ days: [{ day, weekday, name, lifts: [{ key, poolExerciseId, name,
+kind: "tm"|"start"|"own", value, unit, sets (TargetSet), from, then, same?
+}] }] }`. `POST workouts/programs/start` adds `startWeights` {poolExerciseId:
+weight}; training maxes and starting weights not sent are worked out from
+real sets. `GET workouts/programs` current extras add `finishers`
+{weekday: kind}. Movement suggestions add `tm-check` (answer `tm:<n>` sets
+that lift's training max, or `keep`).
+
 v0.864: `GET workouts/sets` adds `holdWeight` (weighted holds: newest
 weight > 0 before today, or null).
 

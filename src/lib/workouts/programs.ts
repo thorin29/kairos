@@ -868,6 +868,9 @@ export function targetsFor(input: {
   firstTotal?: { weight: number | null; reps: number } | null;
   /** Ladders: which week's ladders (0–3), held back after a missed rep (v0.734). */
   ladderStep?: number;
+  /** A new program's starting weight for this lift (v0.866), until its first
+   *  session in the program: every set at it, at the bottom of the reps. */
+  startWeight?: number | null;
 }): TargetSet[] {
   const { program, week, scheme, unit, lower, trainingMax, last } = input;
   const bells = input.sizes && input.sizes.length > 0 ? input.sizes : null;
@@ -932,6 +935,15 @@ export function targetsFor(input: {
 
   // Odd squad's kinds were handled above.
   if (scheme.kind !== "RANGE" && scheme.kind !== "SAME") return [];
+
+  // A new program's first session (v0.866): the starting weight worked out at
+  // setup, every set at the bottom of the reps; the usual steps from then on.
+  if (input.startWeight != null && input.startWeight > 0) {
+    const reps = scheme.kind === "RANGE" ? scheme.min : scheme.reps;
+    const count = intent === "LIGHT" ? Math.max(2, scheme.sets - 1) : scheme.sets;
+    const weight = intent === "LIGHT" ? load(input.startWeight * 0.8) : load(input.startWeight);
+    return Array.from({ length: count }, () => ({ weight, reps }));
+  }
 
   // A companion lift (anything but a program's own main lift) with sets last
   // time (v0.665): each set keeps last time's weight. Since v0.694 it steps up
