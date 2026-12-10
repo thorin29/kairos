@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — Weighted holds' weight (v0.864, app 0.634)
+
+- Owner: a weighted hold's last time needs its weight, filled in like the
+  time. `loadMovementLog` adds `holdWeight` (newest weight > 0 for the
+  movement before today) for weighted holds, so the app can fill it even
+  when last time's sets had none. The web's last-time line shows it too.
+
 ## 2026-12 — Tests aren't "Last time" on regular days (v0.863.1)
 
 - Owner: the iso dead hang's "Last time" showed the monthly test, not the

@@ -2055,6 +2055,9 @@ export type MovementLog = {
   /** A timed hold with a weight in hand (v0.677.1): the weight's unit; each
    *  set takes a weight beside its time. Null otherwise. */
   holdUnit?: string | null;
+  /** A weighted hold's newest weight before today (v0.864), to fill in like
+   *  the time even when last time's sets had none. */
+  holdWeight?: number | null;
   /** Done a side at a time, a set per side (v0.642): its timer switches sides. */
   sides?: boolean;
   /** Loaded on a bar (v0.791), from the movement's equipment: "barbell" or
@@ -2295,6 +2298,15 @@ export async function loadMovementLog(
     about: aboutWithBellNote(poolRow?.about ?? null, poolRow?.name ?? "", poolRow?.equipment),
     repsUnit,
     holdUnit: isWeightedHold(poolRow) ? unit : null,
+    holdWeight: isWeightedHold(poolRow)
+      ? ((
+          (await prisma.sessionSet.findFirst({
+            where: { poolExerciseId: movement, weight: { gt: 0 }, session: { userId, isRest: false, date: { lt: day } } },
+            orderBy: [{ session: { date: "desc" } }, { setNumber: "desc" }],
+            select: { weight: true },
+          })) as { weight: number | null } | null
+        )?.weight ?? null)
+      : null,
     sides: switchesSides(poolRow?.name ?? ""),
   };
 }

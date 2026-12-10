@@ -349,6 +349,9 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.864: `GET workouts/sets` adds `holdWeight` (weighted holds: newest
+weight > 0 before today, or null).
+
 v0.862: `GET workouts/sets` `last` adds `effort` (EASY, SOLID, HARD,
 TOO_HARD, or null): how that day felt.
 

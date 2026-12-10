@@ -1642,7 +1642,9 @@ function rowsFrom(log: MovementLog, metric?: Metric): Row[] {
 
 function lastText(s: MovementSetRow | undefined, metric: Metric): string {
   if (!s) return "";
-  if (metric === "DURATION") return s.seconds != null ? fmtSeconds(s.seconds) : "";
+  // A weighted hold (v0.864): "40 · 0:45".
+  if (metric === "DURATION")
+    return s.seconds != null ? `${s.weight != null && s.weight > 0 ? `${fmtNumber(s.weight)} · ` : ""}${fmtSeconds(s.seconds)}` : "";
   if (metric === "REPS") return s.reps != null ? `${s.reps}` : "";
   if (s.weight == null) return "";
   return s.reps != null ? `${fmtNumber(s.weight)} × ${s.reps}` : fmtNumber(s.weight);
