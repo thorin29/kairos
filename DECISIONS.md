@@ -7,6 +7,8 @@
   was dropped on every save, from the app and the web. It now keeps a
   weight > 0 with the seconds. Earlier holds' weights weren't stored and
   can't be recovered; `holdWeight` fills in once one is saved.
+- v0.864.2: the save rule is now `setRowsFor` (pure, test/set-rows.test.ts), with a
+  test per metric that every field typed in comes back out to be saved.
 
 ## 2026-12 — Weighted holds' weight (v0.864, app 0.634)
 

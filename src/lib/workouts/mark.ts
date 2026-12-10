@@ -809,6 +809,31 @@ export type MovementSetIn = {
  * `dateISO` is the day it counts for; `completedOnISO` (catching up on a
  * missed day) is when it was really done, exactly as for logPlannedWorkout.
  */
+export type SetData = { weight?: number; reps?: number | null; seconds?: number };
+
+/**
+ * What each logged set stores (v0.864.1), by how the movement is measured.
+ * Kept apart and tested so a field typed in can't be dropped on save again:
+ * a timed hold's weight was, from v0.677.1 until this.
+ */
+export function setRowsFor(metric: string, sets: MovementSetIn[]): SetData[] {
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
+  const rows: SetData[] = [];
+  for (const s of sets) {
+    const weight = num(s.weight);
+    const reps = num(s.reps);
+    const seconds = num(s.seconds);
+    if (metric === "WEIGHT" && weight != null) {
+      rows.push({ weight, reps: reps != null ? Math.round(reps) : null });
+    } else if (metric === "REPS" && reps != null) {
+      rows.push({ reps: Math.round(reps) });
+    } else if (metric === "DURATION" && seconds != null) {
+      rows.push(weight != null ? { weight, seconds: Math.round(seconds) } : { seconds: Math.round(seconds) });
+    }
+  }
+  return rows;
+}
+
 export async function logMovementSets(
   userId: string,
   dateISO: string,
@@ -843,23 +868,7 @@ export async function logMovementSets(
     if (!exists) return "not_found";
   }
 
-  type SetData = { weight?: number; reps?: number | null; seconds?: number };
-  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
-  const rows: SetData[] = [];
-  for (const s of input.sets) {
-    const weight = num(s.weight);
-    const reps = num(s.reps);
-    const seconds = num(s.seconds);
-    if (input.metric === "WEIGHT" && weight != null) {
-      rows.push({ weight, reps: reps != null ? Math.round(reps) : null });
-    } else if (input.metric === "REPS" && reps != null) {
-      rows.push({ reps: Math.round(reps) });
-    } else if (input.metric === "DURATION" && seconds != null) {
-      // A weighted hold's weight (v0.864.1): it was dropped here, so farmer
-      // and kettlebell holds lost their weight on every save.
-      rows.push(weight != null ? { weight, seconds: Math.round(seconds) } : { seconds: Math.round(seconds) });
-    }
-  }
+  const rows = setRowsFor(input.metric, input.sets);
 
   const date = toDateColumn(dateISO);
   const completedOn =
