@@ -349,6 +349,10 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.870: dashboard adds `shoppingOthers` ([{ storeId, storeName,
+shopperName, got, total }]): shopping runs under way by someone else, for
+the Action items page. Web `/groceries?store=<id>` shows that store alone.
+
 v0.869: the Max test week is a program (`key: "max-test"`, 1 week; main
 roles scheme `"max"`, optional). `POST workouts/programs/block` no longer
 reads `maxTest`. Program choices add `maxTest: true`; a start (or preview)

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.869.0";
+export const APP_VERSION = "0.870.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -215,6 +215,14 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.870.0",
+    summary: [
+      "Action items tile: the Shopping lists line gives totals that always fit (4 items · 3 stores), or names the store when there's one (Costco · 2 items).",
+      "Action items page: tapping a store opens that store alone, with its list, a Shop button for it, and All stores to see every list. Adding an item there puts it on that store's list.",
+      "When someone else is shopping, the page says so where Go shopping was (Sam is shopping Costco · 3 of 8); Go shopping stays below it while another store is free.",
+    ],
+  },
   {
     version: "0.869.0",
     summary: [

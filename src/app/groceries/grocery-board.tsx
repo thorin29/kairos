@@ -42,6 +42,7 @@ export function GroceryBoard({
   catalog,
   roster,
   meId,
+  focusId = null,
 }: {
   stores: StoreView[];
   saved: ShoppingItemView[];
@@ -49,6 +50,9 @@ export function GroceryBoard({
   catalog: CatalogSuggestion[];
   roster: Person[];
   meId: string | null;
+  /** v0.870: one store alone (from Action items): only its list, and what's
+   *  added goes to it. "All stores" goes back to every list. */
+  focusId?: string | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -152,7 +156,9 @@ export function GroceryBoard({
     catalog.some((c) => c.name.toLowerCase() === q) ||
     GROCERY_SUGGESTIONS.some((s) => s.name.toLowerCase() === q);
   const common = useMemo(() => catalog.slice(0, 12), [catalog]);
-  const only = stores.length === 1 ? stores[0].id : null;
+  const focus = focusId ? (stores.find((s) => s.id === focusId) ?? null) : null;
+  const only = focus ? focus.id : stores.length === 1 ? stores[0].id : null;
+  const shown = focus ? [focus] : stores;
 
   const commit = (p: Pending) => {
     setName("");
@@ -195,6 +201,14 @@ export function GroceryBoard({
 
   return (
     <div className="space-y-6">
+      {focus && (
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-xl font-semibold">{focus.name}</h1>
+          <Link href="/groceries" className="inline-flex h-9 items-center rounded-full border border-hairline px-4 text-sm font-medium text-ink hover:border-accent">
+            All stores
+          </Link>
+        </div>
+      )}
       {/* Add bar */}
       <div className="rounded-2xl border border-hairline bg-surface p-4">
         <div className="flex flex-wrap items-stretch gap-2">
@@ -218,7 +232,7 @@ export function GroceryBoard({
                   else submitTyped();
                 }
               }}
-              placeholder="Add an item…"
+              placeholder={focus ? `Add to ${focus.name}…` : "Add an item…"}
               className="h-11 w-full rounded-full border border-hairline bg-ground/40 px-5 outline-none focus:border-accent"
             />
             {focused && q.length > 0 && (
@@ -310,7 +324,7 @@ export function GroceryBoard({
 
       {/* Per-store */}
       <div className="space-y-4">
-        {stores.map((s) => {
+        {shown.map((s) => {
           const trip = tripByStore.get(s.id);
           if (trip) return <TripStatus key={s.id} store={s} trip={trip} />;
           return (

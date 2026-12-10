@@ -233,7 +233,7 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
 
       {/* Always here (v0.854): the quick way to go shopping. */}
       <CheckCard label="Shopping" color="#f59e0b">
-        {/* Rows tap through to the store's list (v0.863). */}
+        {/* Rows tap through to the store's list (v0.863), that store alone (v0.870). */}
         {items.trips.map((t) => (
           <LinkRow key={t.tripId} title={t.storeName} sub={`${t.got} of ${t.total} in the cart`} href={`/groceries/shop/${t.storeId}`} />
         ))}
@@ -242,12 +242,35 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
             key={st.storeId}
             title={st.storeName}
             sub={st.count === 0 ? "Nothing on the list" : `${st.count} ${st.count === 1 ? "item" : "items"}`}
-            href={`/groceries#store-${st.storeId}`}
+            href={`/groceries?store=${st.storeId}`}
           />
         ))}
-        <Link href="/groceries" className="my-2 flex h-11 w-full items-center justify-center rounded-full bg-accent text-sm font-semibold text-on-accent">
-          Go shopping
-        </Link>
+        {/* v0.870: someone else shopping shows in Go shopping's place; Go
+            shopping stays, quieter, while another store is free to shop. */}
+        {(items.othersShopping ?? []).map((o) => (
+          <Link
+            key={o.storeId}
+            href={`/groceries?store=${o.storeId}`}
+            className="my-2 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 text-sm font-semibold text-ink"
+          >
+            <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden />
+            {o.shopperName} is shopping {o.storeName}
+            <span className="tabular font-normal text-muted">
+              {o.got} of {o.total}
+            </span>
+          </Link>
+        ))}
+        {(items.othersShopping ?? []).length === 0 ? (
+          <Link href="/groceries" className="my-2 flex h-11 w-full items-center justify-center rounded-full bg-accent text-sm font-semibold text-on-accent">
+            Go shopping
+          </Link>
+        ) : (
+          (items.stores ?? []).length > 0 && (
+            <Link href="/groceries" className="my-2 flex h-11 w-full items-center justify-center rounded-full border border-hairline text-sm font-semibold text-ink">
+              Go shopping
+            </Link>
+          )
+        )}
       </CheckCard>
 
       {items.rollover && (

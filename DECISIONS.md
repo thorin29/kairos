@@ -1,5 +1,21 @@
 # Decisions
 
+## 2026-12 — Shopping on Action items (v0.870, app 0.639)
+
+- **Tile line as totals** (owner's pick of four mocked options): "4 items ·
+  3 stores"; one store is named ("Costco · 2 items"). Store names no longer
+  run into an ellipsis.
+- **A store row opens that store alone.** v0.856/0.633 scrolled to the
+  store's card, which on a short page did nothing visible, so every row felt
+  the same (owner: "a false choice"). Now: web `/groceries?store=<id>`, app
+  `GroceriesViewModel.focusStore`. Only that store's card (or its run), a
+  Shop button for it, "All stores" back; adding goes to that store with no
+  store step. Back returns to Action items.
+- **Someone else shopping** shows on the page only, not the tile (owner):
+  "Sam is shopping Costco · 3 of 8" where Go shopping was, opening that
+  store. Go shopping stays, outlined, while a store without a run is left
+  (owner's pick: both).
+
 ## 2026-12 — Max test week as its own program (v0.869, app 0.638)
 
 - **Replaces v0.868's add-on week.** Owner: the test is a full one-week

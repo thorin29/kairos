@@ -23,6 +23,8 @@ export type ActionItemsData = {
   reward?: import("@/lib/queries/action-items").RewardItem | null;
   stores?: { storeId: string; storeName: string; count: number }[];
   shoppingPinned?: boolean;
+  /** v0.870: someone else's shopping run, in Go shopping's place on the page. */
+  othersShopping?: { storeId: string; storeName: string; shopperName: string; got: number; total: number }[];
   total: number;
 };
 
@@ -55,12 +57,16 @@ export function ActionItemsTile({ items, today, personId }: { items: ActionItems
     rows.push({ key: "money", title: "Money", sub: parts.join(" \u00b7 ") });
   }
   if (items.rollover) rows.push({ key: "rollover", title: "Start the new school term", sub: "School" });
-  // The lists' line (v0.858): every store with something on its list, the
-  // fullest first ("Costco (8) · H-E-B (3)"). Last, under what needs the
-  // person; a parent's tile always keeps it in view. Shown, not counted.
-  const lists = (items.stores ?? []).filter((st) => st.count > 0).sort((a, b) => b.count - a.count);
+  // The lists' line (v0.858): last, under what needs the person; a parent's
+  // tile always keeps it in view. Shown, not counted. v0.870: totals, which
+  // always fit ("4 items · 3 stores"); one store is named ("Costco · 2 items").
+  const lists = (items.stores ?? []).filter((st) => st.count > 0);
+  const itemCount = lists.reduce((n, st) => n + st.count, 0);
+  const itemWord = `${itemCount} ${itemCount === 1 ? "item" : "items"}`;
   const listsRow: Line | null =
-    lists.length > 0 ? { key: "lists", title: "Shopping lists", sub: lists.map((st) => `${st.storeName} (${st.count})`).join(" \u00b7 ") } : null;
+    lists.length > 0
+      ? { key: "lists", title: "Shopping lists", sub: lists.length === 1 ? `${lists[0].storeName} \u00b7 ${itemWord}` : `${itemWord} \u00b7 ${lists.length} stores` }
+      : null;
   const shown = 2;
   const visible: Line[] = !listsRow
     ? rows.slice(0, shown)

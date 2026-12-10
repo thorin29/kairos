@@ -5,7 +5,9 @@ import { GroceryBoard } from "./grocery-board";
 
 export const dynamic = "force-dynamic";
 
-export default async function GroceriesPage() {
+export default async function GroceriesPage({ searchParams }: { searchParams: Promise<{ store?: string }> }) {
+  // v0.870: ?store=<id> (from Action items) shows that store alone.
+  const { store } = await searchParams;
   const [data, me, mode] = await Promise.all([
     loadGroceries(),
     currentUser(),
@@ -30,6 +32,7 @@ export default async function GroceriesPage() {
           catalog={data.catalog}
           roster={data.roster}
           meId={meId}
+          focusId={store && data.stores.some((s) => s.id === store) ? store : null}
         />
       )}
     </main>

@@ -139,6 +139,8 @@ export type ApiDashboard = {
   shoppingStores?: { storeId: string; storeName: string; count: number }[];
   /** v0.858: a parent: the Action items tile always shows its Shopping lists row. */
   shoppingPinned?: boolean;
+  /** v0.870: someone else's shopping run under way, for the Action items page. */
+  shoppingOthers?: { storeId: string; storeName: string; shopperName: string; got: number; total: number }[];
   rollover?: { fromTermName: string | null } | null;
   actionCount?: number;
   /** The family reward waiting on a parent (v0.851): open the goal page. */
@@ -516,6 +518,7 @@ export async function loadApiDashboard(
     shoppingTrips: actions.trips.map((t) => ({ storeId: t.storeId, storeName: t.storeName, got: t.got, total: t.total })),
     shoppingStores: actions.stores ?? [],
     shoppingPinned: actions.shoppingPinned ?? false,
+    shoppingOthers: actions.othersShopping ?? [],
     rollover: actions.rollover,
     actionCount: actions.total,
     familyReward: actions.reward,

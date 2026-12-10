@@ -49,6 +49,9 @@ export type ActionItems = {
   /** v0.858: a parent (admin or PARENT account): the tile always keeps its
    *  "Shopping lists" row in view, however much else is waiting. */
   shoppingPinned?: boolean;
+  /** v0.870: shopping runs under way by someone else ("Sam is shopping
+   *  Costco"), shown where Go shopping is. Not counted. */
+  othersShopping?: { storeId: string; storeName: string; shopperName: string; got: number; total: number }[];
 };
 
 const EMPTY: ActionItems = { classes: [], sports: [], money: null, rollover: null, trips: [], reward: null, total: 0 };
@@ -129,11 +132,19 @@ export async function loadActionItems(today: string): Promise<Map<string, Action
 
 /** One person's (their page, the app). */
 export async function loadActionItemsFor(userId: string, today: string): Promise<ActionItems> {
-  const [all, stores, user] = await Promise.all([
+  const [all, stores, user, trips, shoppers] = await Promise.all([
     loadActionItems(today),
     loadStoreListCounts(),
     prisma.user.findUnique({ where: { id: userId }, select: { role: true, kind: true } }),
+    loadDashboardTrips(),
+    prisma.shoppingTrip.findMany({ where: { shopperId: { not: userId } }, select: { id: true, shopper: { select: { name: true } } } }) as Promise<
+      { id: string; shopper: { name: string } }[]
+    >,
   ]);
   const shoppingPinned = user?.role === "ADMIN" || (user?.kind as string | undefined) === "PARENT";
-  return { ...(all.get(userId) ?? EMPTY), stores, shoppingPinned };
+  const nameOf = new Map(shoppers.map((s) => [s.id, s.shopper.name]));
+  const othersShopping = trips
+    .filter((t) => t.shopperId !== userId && nameOf.has(t.tripId))
+    .map((t) => ({ storeId: t.storeId, storeName: t.storeName, shopperName: nameOf.get(t.tripId) ?? "", got: t.got, total: t.total }));
+  return { ...(all.get(userId) ?? EMPTY), stores, shoppingPinned, othersShopping };
 }
