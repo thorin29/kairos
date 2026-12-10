@@ -22,7 +22,7 @@ import { loadStaleContext } from "@/lib/chores/stale";
 import { groupsFor, navRegionFor, shownGroup } from "@/lib/workouts/involvement";
 import { sportDaysBetween, sportNamer, sportsForDay } from "@/lib/sport/day";
 import { setsSummary, topSet } from "@/lib/workouts/sets";
-import { lastTestsFor } from "@/lib/workouts/test-history";
+import { lastTestsFor, testDaysFor } from "@/lib/workouts/test-history";
 import { repRecords, REP_BANDS, bandPoints, weeksInARow, type RepRecord } from "@/lib/workouts/records";
 import {
   parseScheme,
@@ -48,7 +48,7 @@ import {
   programInfoFor,
   type ProgramInfo,
 } from "@/lib/workouts/program-run";
-import { dayAddedIds, dayAdjust, dayLightFactor, daySuggestionFor, movementSuggestionFor } from "@/lib/workouts/suggest-run";
+import { dayAddedIds, dayAdjust, dayIntentFor, dayLightFactor, daySuggestionFor, movementSuggestionFor } from "@/lib/workouts/suggest-run";
 import { soreSpotsFor } from "@/lib/workouts/sore-run";
 import { pauseOn, pauseText, pausedDays, workoutPausesFor } from "@/lib/workouts/pause-run";
 
@@ -2132,16 +2132,26 @@ export async function loadMovementLog(
   }
   const movement = doing || loggedAs?.poolExerciseId || slotId;
 
-  const prior = (await prisma.sessionSet.findFirst({
-    where: { poolExerciseId: movement, session: { userId, isRest: false, date: { lt: day } } },
-    orderBy: { session: { date: "desc" } },
-    select: { session: { select: { date: true } } },
-  })) as { session: { date: Date } } | null;
+  // Regular days skip tests (v0.863.1): the Isometric holds' and plank's monthly
+  // max hold, and a program's test week, aren't "last time" for 3 sets of
+  // dead hangs. Targets come from the last regular day too.
+  const testDays = test
+    ? new Set<string>()
+    : ((await testDaysFor(userId, [movement], day, (await dayIntentFor(userId, dateISO)) !== "TEST")).get(movement) ?? new Set<string>());
+  const prior =
+    ((
+      (await prisma.sessionSet.findMany({
+        where: { poolExerciseId: movement, session: { userId, isRest: false, date: { lt: day } } },
+        orderBy: { session: { date: "desc" } },
+        take: 300,
+        select: { session: { select: { date: true } } },
+      })) as { session: { date: Date } }[]
+    ).find((r) => !testDays.has(fromDateColumn(r.session.date))) ?? null);
   // "Last time" in a program (v0.859.1): the last time this same week of the
   // program was done (5/3/1 week 2 shows the last week 2, not last week's 5s),
   // so it shows progress through the program. The newest day still drives
   // the targets below; with no matching week yet it falls back to the newest.
-  const sameWeek = test ? null : await sameProgramWeekDate(userId, dateISO, slotId, movement, day);
+  const sameWeek = test ? null : await sameProgramWeekDate(userId, dateISO, slotId, movement, day, testDays);
   const shown = sameWeek ?? prior?.session.date ?? null;
   let latestSets: MovementSetRow[] = [];
   let last: MovementLog["last"] = null;
@@ -2304,7 +2314,14 @@ export const isCarry = (p: { pattern?: string | null; name?: string } | null | u
  * program run as `dateISO` (v0.859.1), or null: not in a program of more than
  * one week, or no such day yet this run.
  */
-async function sameProgramWeekDate(userId: string, dateISO: string, slotId: string, movement: string, day: Date): Promise<Date | null> {
+async function sameProgramWeekDate(
+  userId: string,
+  dateISO: string,
+  slotId: string,
+  movement: string,
+  day: Date,
+  skip: Set<string> = new Set(),
+): Promise<Date | null> {
   const planned = await plannedSlotFor(userId, dateISO, slotId);
   const scheme = parseScheme(planned?.scheme);
   if (!planned || !scheme) return null;
@@ -2323,6 +2340,7 @@ async function sameProgramWeekDate(userId: string, dateISO: string, slotId: stri
     select: { session: { select: { date: true } } },
   })) as { session: { date: Date } }[];
   for (const r of rows) {
+    if (skip.has(fromDateColumn(r.session.date))) continue;
     if (programWeek(program, start, fromDateColumn(r.session.date)) === week) return r.session.date;
   }
   return null;
@@ -2788,9 +2806,12 @@ export async function loadDayLogState(
     unit: string | null;
     session: { date: Date };
   }[];
+  // Not a test day (v0.863.1); the test's own line is lastTest below.
+  const testDays = await testDaysFor(userId, slots as string[], day, (await dayIntentFor(userId, dateISO)) !== "TEST");
   const lastBy = new Map<string, { date: number; rows: typeof history }>();
   for (const h of history) {
     const id = h.poolExerciseId as string;
+    if (testDays.get(id)?.has(fromDateColumn(h.session.date))) continue;
     const t = h.session.date.getTime();
     const cur = lastBy.get(id);
     if (!cur || t > cur.date) lastBy.set(id, { date: t, rows: [h] });

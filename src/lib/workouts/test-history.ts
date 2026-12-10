@@ -130,3 +130,59 @@ export async function testedThisMonth(userId: string, kind: "core" | "iso", toda
   const hit = [...byDay.values()].some((m) => group.every((n) => m.get(n) === 1));
   return hit ? month : null;
 }
+
+/**
+ * Days that were a test, per movement (v0.863.1), for leaving out of a regular
+ * "Last time": the Isometric holds and the plank on their test days (one max
+ * hold each, as above), and anything logged on a program's test week
+ * (session intent TEST). Movements with no such day are left out.
+ */
+export async function testDaysFor(
+  userId: string,
+  poolIds: string[],
+  before: Date,
+  /** False on a program's own test week, which compares with the last one. */
+  weekTests = true,
+): Promise<Map<string, Set<string>>> {
+  const out = new Map<string, Set<string>>();
+  if (poolIds.length === 0) return out;
+  const add = (id: string, day: string) => out.set(id, (out.get(id) ?? new Set<string>()).add(day));
+
+  const asked = (await prisma.poolExercise.findMany({
+    where: { id: { in: poolIds } },
+    select: { id: true, name: true },
+  })) as { id: string; name: string }[];
+  const groups = [...new Set(asked.map((p) => testGroupOf(p.name)).filter((g): g is readonly string[] => g != null))];
+  for (const group of groups) {
+    const members = (await prisma.poolExercise.findMany({
+      where: { OR: group.map((n) => ({ name: { equals: n, mode: "insensitive" as const } })) },
+      select: { id: true, name: true },
+    })) as { id: string; name: string }[];
+    const nameOf = new Map(members.map((m) => [m.id, m.name.trim().toLowerCase()]));
+    const sets = (await prisma.sessionSet.findMany({
+      where: { poolExerciseId: { in: members.map((m) => m.id) }, session: { userId, isRest: false, date: { lt: before } } },
+      select: { poolExerciseId: true, session: { select: { date: true } } },
+    })) as { poolExerciseId: string; session: { date: Date } }[];
+    const byDay = new Map<string, Map<string, number>>();
+    for (const s of sets) {
+      const day = fromDateColumn(s.session.date);
+      const name = nameOf.get(s.poolExerciseId) ?? "";
+      const m = byDay.get(day) ?? new Map<string, number>();
+      m.set(name, (m.get(name) ?? 0) + 1);
+      byDay.set(day, m);
+    }
+    const testDays = [...byDay].filter(([, m]) => group.every((n) => m.get(n) === 1)).map(([d]) => d);
+    for (const p of asked) {
+      if (!group.includes(p.name.trim().toLowerCase())) continue;
+      for (const d of testDays) add(p.id, d);
+    }
+  }
+
+  if (!weekTests) return out;
+  const tested = (await prisma.sessionSet.findMany({
+    where: { poolExerciseId: { in: poolIds }, session: { userId, isRest: false, intent: "TEST", date: { lt: before } } },
+    select: { poolExerciseId: true, session: { select: { date: true } } },
+  })) as { poolExerciseId: string; session: { date: Date } }[];
+  for (const s of tested) add(s.poolExerciseId, fromDateColumn(s.session.date));
+  return out;
+}

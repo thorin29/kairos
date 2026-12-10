@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { toDateColumn } from "@/lib/dates";
+import { fromDateColumn, toDateColumn } from "@/lib/dates";
+import { testDaysFor } from "@/lib/workouts/test-history";
 import { dayPlanWhereFor, movementTarget } from "@/lib/queries/workout-log";
 import { dayAdjust, setAdjust } from "@/lib/workouts/suggest-run";
 import { roundLoad } from "@/lib/workouts/programs";
@@ -232,8 +233,11 @@ async function lastLines(userId: string, dateISO: string, ids: string[], factor:
     where: { poolExerciseId: { in: ids }, weight: { gt: 0 }, session: { userId, isRest: false, date: { lt: toDateColumn(dateISO) } } },
     select: { poolExerciseId: true, weight: true, reps: true, unit: true, session: { select: { date: true } } },
   })) as { poolExerciseId: string; weight: number; reps: number | null; unit: string | null; session: { date: Date } }[];
+  // Not a test day (v0.863.1).
+  const tests = await testDaysFor(userId, ids, toDateColumn(dateISO));
   const last = new Map<string, typeof rows>();
   for (const r of rows) {
+    if (tests.get(r.poolExerciseId)?.has(fromDateColumn(r.session.date))) continue;
     const cur = last.get(r.poolExerciseId);
     const t = r.session.date.getTime();
     if (!cur || t > cur[0].session.date.getTime()) last.set(r.poolExerciseId, [r]);

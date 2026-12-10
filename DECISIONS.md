@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12 — Tests aren't "Last time" on regular days (v0.863.1)
+
+- Owner: the iso dead hang's "Last time" showed the monthly test, not the
+  last 3 sets. `testDaysFor` (test-history.ts) lists test days per
+  movement: Isometric holds and plank on their test-shaped days (one set of
+  each hold, same rule as `lastTestsFor`), plus anything on a program's
+  test week (session intent TEST). Left out of: the movement page's last
+  time and the targets built from it (`loadMovementLog`, also the
+  same-program-week lookup), the day list's grey last-time line, and the
+  Low energy / Sick / Hurt preview's lines. Not left out of bests or
+  charts: a test's max hold is a real best.
+- On the test card (test=1) last time stays the last test; on a program's
+  own test week, earlier test weeks still count.
+
 ## 2026-12 — Store rows tap through (v0.863, app 0.633)
 
 - Owner picked the chevron over "List" / "Open list" / "View" / Add: the

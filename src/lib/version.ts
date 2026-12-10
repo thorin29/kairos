@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.863.0";
+export const APP_VERSION = "0.863.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -212,6 +212,12 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.863.1",
+    summary: [
+      "\"Last time\" on a regular day skips tests: the Isometric holds' and plank's monthly max hold, and a program's test week, no longer show as last time (or set the targets). The test card still compares with the last test.",
+    ],
+  },
   {
     version: "0.863.0",
     summary: ["Action items → Shopping: each store row taps through to its list (chevron on the right) instead of a List button."],
