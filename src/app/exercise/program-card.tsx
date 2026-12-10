@@ -14,6 +14,7 @@ import {
   forgetProgramVersion,
   loadProgramsFor,
   nextProgramBlock,
+  answerMaxTestFor,
   startBuiltPlan,
   startProgramFor,
 } from "@/lib/actions/workouts";
@@ -396,6 +397,18 @@ export function ProgramCard({
             What&rsquo;s next?
           </button>
         )}
+        {a.maxTest && (!a.maxTest.inWeek || a.maxTest.results.some((r) => r.best != null)) && (
+          <MaxTestResults
+            test={a.maxTest}
+            busy={pending}
+            onSave={(use) =>
+              start(async () => {
+                await answerMaxTestFor(userId, a.id, use);
+                done();
+              })
+            }
+          />
+        )}
         {/* Programs beside the first (v0.749): each its own week, What's next and End. */}
         {(data.also ?? []).map((x) => (
           <div key={x.id} className="border-t border-hairline pt-3">
@@ -468,6 +481,13 @@ export function ProgramCard({
                 onContinue={(raises) =>
                   start(async () => {
                     await nextProgramBlock(userId, false, raises, x.id);
+                    setNextId(null);
+                    done();
+                  })
+                }
+                onMaxTest={() =>
+                  start(async () => {
+                    await nextProgramBlock(userId, false, undefined, x.id, true);
                     setNextId(null);
                     done();
                   })
@@ -549,6 +569,13 @@ export function ProgramCard({
             onContinue={(raises) =>
               start(async () => {
                 await nextProgramBlock(userId, false, raises);
+                setCycleOpen(false);
+                done();
+              })
+            }
+            onMaxTest={() =>
+              start(async () => {
+                await nextProgramBlock(userId, false, undefined, undefined, true);
                 setCycleOpen(false);
                 done();
               })
@@ -1007,6 +1034,7 @@ export function WhatsNext({
   onContinue,
   onNewPlan,
   onTry,
+  onMaxTest,
 }: {
   active: ProgramInfo;
   busy: boolean;
@@ -1015,6 +1043,8 @@ export function WhatsNext({
   onNewPlan: () => void;
   /** Start the harder program (its setup). */
   onTry: (key: string) => void;
+  /** A max-test week first (v0.868), then the next cycle. */
+  onMaxTest?: () => void;
 }) {
   const [on, setOn] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(active.maxes.map((m) => [m.poolExerciseId, (active.check.find((c) => c.poolExerciseId === m.poolExerciseId)?.suggest ?? m.step) !== 0])),
@@ -1085,6 +1115,11 @@ export function WhatsNext({
           >
             Continue {active.name} · cycle {active.cycle + 1}
           </button>
+          {onMaxTest && (
+            <button type="button" disabled={busy} onClick={onMaxTest} className={`${QUIET} justify-center`}>
+              Max test next week, then cycle {active.cycle + 1}
+            </button>
+          )}
           <button type="button" onClick={onNewPlan} className={`${QUIET} justify-center`}>
             New plan · starts over
           </button>
@@ -1743,6 +1778,62 @@ export function ProgramSection({ userId, onChanged }: { userId: string; onChange
           }
         />
       )}
+    </div>
+  );
+}
+
+
+/**
+ * The max test's results (v0.868): each main lift's best single and the
+ * training max it would make. Per lift: use it (the training max becomes 90%
+ * of it) or keep the training max. Saving ends the max-test week.
+ */
+function MaxTestResults({
+  test,
+  busy,
+  onSave,
+}: {
+  test: NonNullable<ProgramInfo["maxTest"]>;
+  busy: boolean;
+  onSave: (use: Record<string, boolean>) => void;
+}) {
+  const [use, setUse] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(test.results.map((r) => [r.poolExerciseId, r.best != null && r.tm != null])),
+  );
+  return (
+    <div className="space-y-2 rounded-xl border border-hairline p-3">
+      <p className="text-sm font-semibold">Max test results</p>
+      <div className="divide-y divide-hairline">
+        {test.results.map((r) => (
+          <div key={r.poolExerciseId} className="flex items-center gap-3 py-2">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">{r.name}</span>
+              <span className="tabular block text-xs text-muted">
+                {r.best == null
+                  ? "Not tested"
+                  : r.tm != null
+                    ? `Best ${r.best} · training max ${r.tm} → ${use[r.poolExerciseId] ? r.newTm : r.tm}`
+                    : `Best ${r.best}: used for your next program's weights`}
+              </span>
+            </span>
+            {r.best != null && r.tm != null && (
+              <button
+                type="button"
+                aria-pressed={!!use[r.poolExerciseId]}
+                onClick={() => setUse((u) => ({ ...u, [r.poolExerciseId]: !u[r.poolExerciseId] }))}
+                className={`inline-flex h-8 min-w-[4.5rem] items-center justify-center rounded-full border px-3 text-sm font-semibold ${
+                  use[r.poolExerciseId] ? "border-emerald-600 bg-emerald-600 text-white" : "border-hairline bg-surface text-ink"
+                }`}
+              >
+                {use[r.poolExerciseId] ? "Use it" : "Keep"}
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      <button type="button" disabled={busy} onClick={() => onSave(use)} className={`${PRIMARY} w-full justify-center`}>
+        {test.inWeek ? "Save results" : "Save"}
+      </button>
     </div>
   );
 }

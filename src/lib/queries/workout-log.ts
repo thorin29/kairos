@@ -1,5 +1,6 @@
 import "server-only";
 import { calculatorStock } from "@/lib/workouts/library-run";
+import { bestStrength, MAX_TEST_DROP, maxTestSets } from "@/lib/workouts/strength";
 import { loadableAtOrUnder, ownedPlates } from "@/lib/workouts/plates";
 import { trackedItems, type TrackedItem } from "@/lib/workouts/tracked-count";
 import { repeatsByPlan } from "@/lib/workouts/day-repeats";
@@ -44,6 +45,7 @@ import {
 } from "@/lib/workouts/programs";
 import {
   dayHasProgramWork,
+  inMaxTestWeek,
   loadActivePrograms,
   loadGarageFeet,
   plannedSlotFor,
@@ -2293,7 +2295,8 @@ export async function loadMovementLog(
     records,
     feedback: fb ? { effort: fb.effort, hurt: fb.hurt } : null,
     target,
-    suggestion,
+    // A max test (v0.868): how it runs, and safety first, until it's read.
+    suggestion: target?.title === "Max test" ? await maxTestCard(userId, dateISO, slotId, poolRow?.name ?? "", lowerOf(poolRow)) ?? suggestion : suggestion,
     recentTop,
     name: poolRow?.name ?? "",
     // Dumbbells and kettlebells: the ⓘ says the weight is one bell's (v0.648).
@@ -2424,6 +2427,18 @@ export async function movementTarget(
     scheme.kind === "LADDER" && fromProgram
       ? await ladderStepFor(userId, movement, program, fromProgram.blockStartedOn, week, dateISO, scheme.cap)
       : undefined;
+  // A max-test week (v0.868): a main lift works up to a heavy single (the
+  // NSCA protocol, from the training max or the best recent estimate); the
+  // rest of the day follows with a set less.
+  const testWeek = !!fromProgram && inMaxTestWeek(fromProgram, dateISO);
+  if (testWeek && role?.main && movement === slotId) {
+    const tm = fromProgram!.trainingMaxes[slotId];
+    const est = tm ? tm / 0.9 : (bestStrength(records.map((r) => ({ weight: r.weight, reps: r.reps, date: r.date })), dateISO)?.e1rm ?? null);
+    if (est) {
+      const sets = await withinPlates(maxTestSets(est, moveLower, unit), moveRow, unit, true);
+      return { title: "Max test", scheme: "Work up to a heavy single", sets };
+    }
+  }
   const planned0 = targetsFor({
     program,
     week,
@@ -2452,7 +2467,8 @@ export async function movementTarget(
     startWeight,
   });
   // A barbell lift only asks for what the plates on hand make (v0.867).
-  const sets = await withinPlates(planned0, moveRow, unit);
+  const sets0 = await withinPlates(planned0, moveRow, unit);
+  const sets = testWeek ? sets0.slice(0, Math.max(2, sets0.length - 1)) : sets0;
   if (sets.length === 0) return null;
   const intent = weekIntent(program, week);
   return {
@@ -2479,19 +2495,41 @@ export async function movementTarget(
 
 const ODD_KINDS = new Set(["LADDER", "DENSITY", "CARRY", "CLUBS"]);
 
+const lowerOf = (m: { muscleGroup: string | null } | null) => m?.muscleGroup === "LEGS" || m?.muscleGroup === "DEADLIFT";
+
+/** The max test's card (v0.868), until it's been read today: the NSCA
+ *  rules for attempts, and for a squat or bench, pins or a spotter first. */
+async function maxTestCard(userId: string, dateISO: string, slot: string, name: string, lower: boolean) {
+  const read = await prisma.workoutSuggestionAnswer.findFirst({
+    where: { userId, date: toDateColumn(dateISO), key: "max-test", slot },
+    select: { key: true },
+  });
+  if (read) return null;
+  const pinned = /squat|bench/i.test(name);
+  const drop = lower ? MAX_TEST_DROP.lower : MAX_TEST_DROP.upper;
+  return {
+    key: "max-test",
+    title: pinned ? "Max test: set the safety pins or have a spotter" : "Max test today",
+    why: `${pinned ? "Pins just under the bar's lowest point. " : ""}Rest 2–4 minutes between singles. Made one: take the next. Missed: rest, then ${drop} off. Stop at 5 attempts; only a clean rep counts.`,
+    actions: [{ answer: "ready", label: pinned ? "Pins set or spotter ready" : "Ready" }],
+  };
+}
+
 /** Barbell and EZ bar targets at or under what the plates on hand load
  *  (v0.867); unchanged with no plates entered or for anything else. */
 async function withinPlates<T extends { weight: number | null }>(
   sets: T[],
   move: { name: string; equipment: string | null } | null,
   unit: string,
+  /** A max test: fractional plates, if owned, for its last attempt. */
+  fractions = false,
 ): Promise<T[]> {
   if (!move || unit !== "lb" || sets.every((s) => s.weight == null)) return sets;
   const eq = (move.equipment ?? "").toLowerCase();
   const ez = eq.includes("ez_bar") || /\bez\b/i.test(move.name);
   if (!ez && !eq.includes("barbell") && !/barbell/i.test(move.name)) return sets;
   const stock = await calculatorStock();
-  const owned = ownedPlates(stock.plates);
+  const owned = ownedPlates(stock.plates, fractions);
   if (!owned) return sets;
   const bar = stock.bars.find((b) => b.ez === ez) ?? stock.bars[0];
   return sets.map((s) => (s.weight != null && s.weight > bar.weight ? { ...s, weight: loadableAtOrUnder(s.weight, bar.weight, owned) } : s));

@@ -1680,6 +1680,11 @@ model PersonProgram {
   /// v0.866: where each lift on a rep scheme starts, by pool id, for its
   /// first session in this program (set at setup from real sets).
   startWeights   Json      @default("{}")
+  /// v0.868: the setup's picks ("<day>:<slot>" → pool id), so a later run of
+  /// the same program can start its companions from something different.
+  picks          Json      @default("{}")
+  /// v0.868: a max-test week's first day, until its results are answered.
+  maxTestWeek    DateTime? @db.Date
   createdAt      DateTime  @default(now())
 
   @@index([userId, status])

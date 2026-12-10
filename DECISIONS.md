@@ -1,5 +1,32 @@
 # Decisions
 
+## 2026-12 — Max test week and fresh companion picks (v0.868, app 0.637)
+
+- **Offered at a cycle's end, to anyone.** What's next adds "Max test next
+  week, then cycle N+1" (`nextBlock(..., maxTest)`): `maxTestWeek` is the
+  next week's start, the next cycle starts the week after. The test is a
+  full workout: main lifts (those with a training max or a planned main
+  role) get the test, everything else keeps its sets minus one (at least 2).
+- **NSCA protocol** (as summarized by HPRC): warm-ups at 45% ×8, 65% ×4,
+  85% ×2, then singles at 92%, 100% and 102.5% (upper) / 103% (lower) of
+  the estimate (training max ÷ 0.9, else the best set in 8 weeks by
+  Epley). Rest 2–4 min between singles; after a miss drop 2.5–5% upper,
+  5–10% lower; done within 3–5 attempts. Fractional plates only here: the
+  last single is rounded to 1 lb / 0.5 kg and `withinPlates` may use them.
+- **Safety card** before squat and bench (`max-test`, once a day): pins set
+  or a spotter, with the drop after a miss. Other lifts get the card
+  without the pins line.
+- **The result is the lifter's call.** Results show from the week's end
+  (sooner once a single is made): best made single, training max, and the
+  new one at 90%. Per lift: use it or keep the training max. Saving clears
+  `maxTestWeek`. Test-week sets never feed "Last time" (intent TEST).
+- **Fresh companions on a return.** `PersonProgram.picks` stores the picks
+  at start. Starting a program again after a different one picks companion
+  lifts (not the main lifts, not offers) that weren't last run's picks and
+  weren't logged in 8 weeks, owned gear only; falls back to last time's
+  options. Only programs started after this release have stored picks.
+  New gear changes weights only, never the workouts.
+
 ## 2026-12 — Equipment by what it is (v0.867, app 0.636)
 
 - Owner: the comma lists were confusing ("Barbell and plates" on one line,

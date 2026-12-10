@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestStrength, trainingMaxFromStrength, weightForRepsInTank } from "@/lib/workouts/strength";
+import { bestStrength, maxTestSets, trainingMaxFromStrength, weightForRepsInTank } from "@/lib/workouts/strength";
 import { carryFinishers } from "@/lib/workouts/other-days";
 import { startSetsText } from "@/lib/workouts/start-text";
 
@@ -44,5 +44,19 @@ describe("carrying over (v0.866)", () => {
         { weight: 170, reps: 5, pct: 0.85, plus: true },
       ]),
     ).toBe("130×5, 150×5, 170×5+");
+  });
+});
+
+describe("maxTestSets", () => {
+  it("warms up, then three singles ending just past the estimate", () => {
+    const sets = maxTestSets(300, true, "lb");
+    expect(sets.map((s) => s.reps)).toEqual([8, 4, 2, 1, 1, 1]);
+    expect(sets.slice(0, 3).every((s) => s.warmup)).toBe(true);
+    expect(sets.map((s) => s.weight)).toEqual([135, 195, 255, 275, 300, 309]);
+  });
+  it("upper body goes 2.5% past, in kg rounds to 0.5", () => {
+    const sets = maxTestSets(100, false, "kg");
+    expect(sets[5].weight).toBe(102.5);
+    expect(sets[3].weight).toBe(92.5);
   });
 });

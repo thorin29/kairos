@@ -65,6 +65,7 @@ type ProgramRow = {
   lastRaises?: unknown;
   seventhWeek?: string | null;
   startWeights?: unknown;
+  maxTestWeek?: Date | null;
 };
 
 export type ActiveProgram = {
@@ -80,6 +81,8 @@ export type ActiveProgram = {
   lastRaises: Record<string, number>;
   /** v0.866: where rep-scheme lifts start, for their first session. */
   startWeights: Record<string, number>;
+  /** v0.868: a max-test week's first day, until its results are answered. */
+  maxTestWeek: string | null;
 };
 
 /** The person's running programs (v0.749: two can run at once), the first
@@ -100,6 +103,7 @@ export async function loadActivePrograms(userId: string): Promise<ActiveProgram[
       lastRaises: true,
       seventhWeek: true,
       startWeights: true,
+      maxTestWeek: true,
     },
   })) as ProgramRow[];
   return rows.map(toActive).filter((p): p is ActiveProgram => !!p);
@@ -122,6 +126,7 @@ export async function loadActiveProgram(userId: string): Promise<ActiveProgram |
       lastRaises: true,
       seventhWeek: true,
       startWeights: true,
+      maxTestWeek: true,
     },
   })) as ProgramRow | null;
   return row ? toActive(row) : null;
@@ -154,7 +159,13 @@ function toActive(row: ProgramRow): ActiveProgram | null {
     cycle: typeof row.cycle === "number" && row.cycle > 0 ? row.cycle : 1,
     lastRaises: numbersOf(row.lastRaises),
     startWeights: numbersOf(row.startWeights),
+    maxTestWeek: row.maxTestWeek ? fromDateColumn(row.maxTestWeek) : null,
   };
+}
+
+/** A max-test week day for this program (v0.868): the 7 days from its start. */
+export function inMaxTestWeek(p: Pick<ActiveProgram, "maxTestWeek">, dateISO: string): boolean {
+  return !!p.maxTestWeek && dateISO >= p.maxTestWeek && dateISO < addDays(p.maxTestWeek, 7);
 }
 
 /** The program running on a day: the active one from its start, else an
@@ -177,6 +188,7 @@ async function loadProgramOn(userId: string, dateISO: string): Promise<ActivePro
       lastRaises: true,
       seventhWeek: true,
       startWeights: true,
+      maxTestWeek: true,
     },
   })) as (ProgramRow & { status: string; endedOn: Date | null })[];
   const row = rows.find((r) =>
@@ -212,6 +224,14 @@ export type ProgramInfo = {
   /** 5/3/1's 7th week under way and not picked yet (v0.783): the day page
    *  asks Deload or TM test. */
   seventhAsk?: boolean;
+  /** A max-test week (v0.868): its first day, whether the day shown is in it,
+   *  and each main lift's best single so far with the training max it would
+   *  make. Shown from its first day until the results are answered. */
+  maxTest?: {
+    week: string;
+    inWeek: boolean;
+    results: { poolExerciseId: string; name: string; tm: number | null; best: number | null; newTm: number | null }[];
+  } | null;
 };
 
 /**
@@ -283,7 +303,74 @@ async function infoOf(userId: string, p: ActiveProgram, dateISO: string): Promis
     cycle: p.cycle,
     lastRaises: p.lastRaises,
     ...(blockDone ? await cycleCheck(userId, p, steps) : { check: [], harder: null }),
+    ...(p.maxTestWeek && dateISO >= p.maxTestWeek
+      ? {
+          maxTest: { week: p.maxTestWeek, inWeek: inMaxTestWeek(p, dateISO), results: await maxTestResults(userId, p) },
+          ...(inMaxTestWeek(p, dateISO) ? { label: "Max test week", intent: "TEST" as const, week: 0 } : {}),
+        }
+      : {}),
   };
+}
+
+/** Each main lift's heaviest made single in the max-test week (v0.868), and
+ *  the training max it makes (90%, to the plate step). */
+async function maxTestResults(
+  userId: string,
+  p: ActiveProgram,
+): Promise<{ poolExerciseId: string; name: string; tm: number | null; best: number | null; newTm: number | null }[]> {
+  if (!p.maxTestWeek) return [];
+  const mains = new Set<string>(Object.keys(p.trainingMaxes));
+  // Rep-scheme programs have no training maxes: their main lifts as planned.
+  const planned = (await prisma.plannedExercise.findMany({
+    where: { plannedWorkout: { userId }, programRole: { not: null } },
+    select: { poolExerciseId: true, programRole: true },
+  })) as { poolExerciseId: string; programRole: string | null }[];
+  for (const r of planned) {
+    const role = p.program.days.flatMap((d) => d.roles).find((x) => x.key === r.programRole);
+    if (role?.main) mains.add(r.poolExerciseId);
+  }
+  const ids = [...mains];
+  if (ids.length === 0) return [];
+  const [names, sets, steps] = await Promise.all([
+    prisma.poolExercise.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }) as Promise<{ id: string; name: string }[]>,
+    prisma.sessionSet.findMany({
+      where: {
+        poolExerciseId: { in: ids },
+        reps: { gte: 1 },
+        weight: { gt: 0 },
+        session: { userId, isRest: false, date: { gte: toDateColumn(p.maxTestWeek), lt: toDateColumn(addDays(p.maxTestWeek, 7)) } },
+      },
+      select: { poolExerciseId: true, weight: true },
+    }) as Promise<{ poolExerciseId: string | null; weight: number | null }[]>,
+    raiseSteps(userId, p.program),
+  ]);
+  return ids.map((id) => {
+    const best = sets.filter((s) => s.poolExerciseId === id).reduce<number | null>((m, s) => (s.weight && (m == null || s.weight > m) ? s.weight : m), null);
+    const step = (steps[id] ?? 5) >= 10 ? 5 : steps[id] === 2.5 || steps[id] === 1.25 ? 2.5 : 5;
+    return {
+      poolExerciseId: id,
+      name: names.find((n) => n.id === id)?.name ?? "",
+      tm: p.trainingMaxes[id] ?? null,
+      best,
+      newTm: best ? Math.round((best * 0.9) / step) * step : null,
+    };
+  });
+}
+
+/**
+ * The max test's answer (v0.868), per lift: use the result as the new max
+ * (the training max becomes 90% of it) or keep the training max as it is.
+ * Ends the max-test week either way.
+ */
+export async function answerMaxTest(userId: string, programId: string | null, use: Record<string, boolean>): Promise<boolean> {
+  const all = await loadActivePrograms(userId);
+  const p = (programId ? all.find((x) => x.id === programId) : all.find((x) => x.maxTestWeek)) ?? null;
+  if (!p?.maxTestWeek) return false;
+  const results = await maxTestResults(userId, p);
+  const maxes = { ...p.trainingMaxes };
+  for (const r of results) if (use[r.poolExerciseId] && r.newTm && p.trainingMaxes[r.poolExerciseId] != null) maxes[r.poolExerciseId] = r.newTm;
+  await prisma.personProgram.update({ where: { id: p.id }, data: { trainingMaxes: maxes, maxTestWeek: null } });
+  return true;
 }
 
 /** Each planned program lift's raise step: 10 lb lower body, 5 upper; half in kg. */
@@ -387,6 +474,8 @@ async function raiseSteps(userId: string, program: Program): Promise<Record<stri
 export async function programIntentFor(userId: string, dateISO: string): Promise<"LIGHT" | "TEST" | null> {
   const p = await loadActiveProgram(userId);
   if (!p || dateISO < p.startedOn) return null;
+  // A max-test week (v0.868): its sets are tests, kept out of "Last time".
+  if (inMaxTestWeek(p, dateISO)) return "TEST";
   return weekIntent(p.program, programWeek(p.program, p.blockStartedOn, dateISO));
 }
 
@@ -428,7 +517,7 @@ export type ProgramChoice = {
 /** Every program, with each slot's default and choices from the pool, and —
  *  for a person — the heaviest weight they've ever logged on each choice (the
  *  starting training max is 90% of it, v0.619). */
-export async function loadProgramChoices(userId?: string | null): Promise<ProgramChoice[]> {
+export async function loadProgramChoices(userId?: string | null, opts: { fresh?: boolean } = {}): Promise<ProgramChoice[]> {
   const pool = (await prisma.poolExercise.findMany({
     where: { isActive: true, ownerId: null },
     orderBy: { name: "asc" },
@@ -463,6 +552,32 @@ export async function loadProgramChoices(userId?: string | null): Promise<Progra
       if (r.weight > (bests.get(r.poolExerciseId) ?? 0)) bests.set(r.poolExerciseId, r.weight);
     }
   }
+  // Fresh companion picks (v0.868): a program run before (an ended run of
+  // it kept its picks) starts its companion slots from something other than
+  // last time's pick — the same kind, equipment on hand, not done lately first.
+  const lastPicks = new Map<string, Record<string, string | null>>();
+  const recent = new Set<string>();
+  if (userId && opts.fresh !== false) {
+    const ended = (await prisma.personProgram.findMany({
+      where: { userId, status: { not: "ACTIVE" } },
+      orderBy: { startedOn: "desc" },
+      select: { programKey: true, picks: true },
+    })) as { programKey: string; picks: unknown }[];
+    for (const e of ended) {
+      if (lastPicks.has(e.programKey) || !e.picks || typeof e.picks !== "object") continue;
+      if (Object.keys(e.picks as object).length) lastPicks.set(e.programKey, e.picks as Record<string, string | null>);
+    }
+    if (lastPicks.size) {
+      const since = toDateColumn(addDays(todayISO(), -56));
+      const done = (await prisma.sessionSet.findMany({
+        where: { poolExerciseId: { not: null }, session: { userId, isRest: false, date: { gte: since } } },
+        select: { poolExerciseId: true },
+        distinct: ["poolExerciseId"],
+      })) as { poolExerciseId: string | null }[];
+      for (const d of done) if (d.poolExerciseId) recent.add(d.poolExerciseId);
+    }
+  }
+  const owned = (name: string) => libByName.get(nameKey(name))?.equipment.every((k) => have.has(k)) ?? true;
   const norm = (s: string) => s.trim().toLowerCase().replace(/s$/, "");
   return PROGRAMS.map((p) => ({
     key: p.key,
@@ -471,7 +586,7 @@ export async function loadProgramChoices(userId?: string | null): Promise<Progra
     weeks: p.weeks,
     defaultDays: p.defaultDays,
     ...(p.builder ? { builder: true } : {}),
-    days: p.days.map((d) => ({
+    days: p.days.map((d, di) => ({
       name: d.name,
       row: !!d.row,
       roles: d.roles.map((r) => {
@@ -532,7 +647,19 @@ export async function loadProgramChoices(userId?: string | null): Promise<Progra
             (m) => (m.category === "WEIGHTS" && m.muscleGroup === r.muscleGroup) || names.has(norm(m.name)),
           );
         }
-        const def = defaultFor(r, fits) ?? (r.patterns && !r.main ? (fits[0] ?? null) : null);
+        const def0 = defaultFor(r, fits) ?? (r.patterns && !r.main ? (fits[0] ?? null) : null);
+        // Back to a program run before: a different companion than last time.
+        const before = lastPicks.get(p.key)?.[`${di}:${r.key}`];
+        const fresh =
+          before && r.patterns && !r.main && !r.offer
+            ? ([
+                ...fits.filter((m) => m.id !== before && owned(m.name) && !recent.has(m.id)),
+                ...adds,
+                ...fits.filter((m) => m.id !== before && owned(m.name) && recent.has(m.id)),
+              ][0] ?? null)
+            : null;
+        const def = fresh && !fresh.id.startsWith("lib:") ? (fits.find((m) => m.id === fresh.id) ?? def0) : def0;
+        const freshLib = fresh?.id.startsWith("lib:") ? fresh.id : null;
         const libDef = !def && (!r.main || r.offer) ? (r.match.map((n) => adds.find((a) => norm(a.name) === norm(n))).find(Boolean) ?? null) : null;
         const offered = r.offer
           ? Object.fromEntries(
@@ -551,7 +678,7 @@ export async function loadProgramChoices(userId?: string | null): Promise<Progra
           scheme: schemeKey(r.scheme),
           ...(r.block ? { block: r.block } : {}),
           ...(offered && Object.keys(offered).length ? { schemes: offered } : {}),
-          defaultId: def?.id ?? libDef?.id ?? (r.offer ? (fits[0]?.id ?? adds[0]?.id ?? null) : null),
+          defaultId: freshLib ?? def?.id ?? libDef?.id ?? (r.offer ? (fits[0]?.id ?? adds[0]?.id ?? null) : null),
           // A timed movement (a plank) logs by time: the setup shows Time, not sets.
           options: [
             ...fits.map((m) => ({
@@ -718,7 +845,7 @@ async function snapshotVersion(userId: string): Promise<void> {
     if (!p || p.program.builder) return;
     const setup = await currentSetup(userId, p);
     if (!setup) return;
-    const choice = (await loadProgramChoices(userId)).find((c) => c.key === p.program.key);
+    const choice = (await loadProgramChoices(userId, { fresh: false })).find((c) => c.key === p.program.key);
     if (!choice || !setupDiffers(setup, choice)) return;
     const extras = await currentExtras(userId);
     const data = { setup: { setup, extras } as never, savedOn: toDateColumn(todayISO()) };
@@ -1319,6 +1446,8 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
       days: input.days.join(","),
       trainingMaxes: maxes,
       startWeights: startNums?.startWeights ?? {},
+      // Kept for fresh companion picks when it's run again (v0.868).
+      picks: input.picks as never,
       // Starting over from one program to another keeps the plan from before
       // the first, so "go back" means the person's own plan.
       previousPlan: (prevActive?.previousPlan as object | null) ?? (prev as unknown as object),
@@ -1532,13 +1661,39 @@ export async function endProgram(userId: string, restore: boolean, programId?: s
 
 /** End of a block: start the next one, raising the training maxes a step or
  *  repeating them. `raises` (v0.620) sets each lift's raise (0 holds it). */
-export async function nextBlock(userId: string, raise: boolean, raises?: Record<string, number>, programId?: string): Promise<void> {
+export async function nextBlock(
+  userId: string,
+  raise: boolean,
+  raises?: Record<string, number>,
+  programId?: string,
+  /** A max-test week first (v0.868): the next cycle starts a week later,
+   *  training maxes as they are until the test's results are answered. */
+  maxTest = false,
+): Promise<void> {
   const p = programId ? ((await loadActivePrograms(userId)).find((a) => a.id === programId) ?? null) : await loadActiveProgram(userId);
   if (!p) return;
   const today = todayISO();
   const done = blocksDone(p.program, p.blockStartedOn, today);
   if (done < 1) return;
   const start = addDays(p.blockStartedOn, 7 * p.program.weeks * done);
+  if (maxTest) {
+    // The week the next cycle would have started (this one, when answered
+    // late), keeping the program's weeks on the same weekday.
+    const late = Math.max(0, Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000 / 7));
+    const testStart = addDays(start, 7 * late);
+    await prisma.personProgram.update({
+      where: { id: p.id },
+      data: {
+        maxTestWeek: toDateColumn(testStart),
+        blockStartedOn: toDateColumn(addDays(testStart, 7)),
+        cycle: p.cycle + 1,
+        lastRaises: {},
+        seventhWeek: nextSeventh(p),
+      },
+    });
+    await generateWorkoutTasks();
+    return;
+  }
   let maxes = p.trainingMaxes;
   if (raises) {
     maxes = Object.fromEntries(

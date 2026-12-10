@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.867.0";
+export const APP_VERSION = "0.868.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -208,11 +208,21 @@ export const MIGRATIONS = [
   "193_retag_reward_events",
   "194_push_about",
   "195_program_start_weights",
+  "196_program_picks_max_test",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.868.0",
+    summary: [
+      "Max test week: at the end of a cycle, What's next can offer a max test week before the next cycle. Each main lift works up to a heavy single (warm-ups, then three singles); the other lifts stay, a little shorter.",
+      "Squat and bench test days ask for pins or a spotter first, and say how much to drop after a miss.",
+      "After the test, choose for each lift: use your best (training max at 90%) or keep your training max.",
+      "Coming back to a program after a different one picks fresh companion lifts instead of last time's.",
+    ],
+  },
   {
     version: "0.867.0",
     summary: [

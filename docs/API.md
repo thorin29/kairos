@@ -349,6 +349,16 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.868: `POST workouts/programs/block` adds `maxTest: true` — a max test
+week first (main lifts work up to a single, companions trimmed), the next
+cycle after it. `POST workouts/programs/maxtest` (new): `{ programId?, use:
+{ poolExerciseId: bool } }` — true sets that lift's training max to 90% of
+its best single; ends the test either way. `GET workouts/programs` program
+info adds `maxTest: { week, inWeek, results: [{ poolExerciseId, name, tm,
+best, newTm }] } | null`, and in the week `label` "Max test week", `intent`
+"TEST". Movement suggestions add `max-test` (pins or spotter for squat and
+bench; answer only). Test-week sets are left out of "Last time".
+
 v0.867: `GET workouts/plates` (new): `{ bars: [{ label, weight, ez }],
 plates: [{ kind: "bumper"|"steel"|"change"|"fractional", weight, pairs }] |
 null }` — null: no plates entered, any plate goes. Movement suggestions add
@@ -1174,6 +1184,7 @@ POST /api/v1/workouts/extras         { "date","kind","ref" }  // add to one day 
 POST /api/v1/workouts/extras/remove  { "id" }                 // take it off the day
 GET  /api/v1/workouts/lift-next?movement=<poolExerciseId>  // { next: { date, weight, reps } | null } (v0.670)
 POST /api/v1/workouts/programs/block  { "raise":bool }     // end of a block
+POST /api/v1/workouts/programs/maxtest { "programId"?, "use":{ poolExerciseId: bool } }  // v0.868
 POST /api/v1/workouts/programs/max    { "poolExerciseId","weight" }   // 0 clears
 POST /api/v1/workouts/invite          { "answer":"later"|"never" }
 200 (each): { "status":"ok" }

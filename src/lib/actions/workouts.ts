@@ -1,6 +1,7 @@
 "use server";
 
 import { previewProgramStart, type StartDay, type StartPreviewInput } from "@/lib/workouts/program-start";
+import { answerMaxTest } from "@/lib/workouts/program-run";
 import { answerPlateau, plateauFor, type Plateau } from "@/lib/workouts/plateau-run";
 import { sportsForDay, type DaySport } from "@/lib/sport/day";
 import { setUsualWorkoutTimes, setWorkoutTimeFor, usualWorkoutTimes, workoutTimeFor } from "@/lib/workouts/workout-time";
@@ -1818,10 +1819,24 @@ export async function endProgramFor(userId: string, restore: boolean, programId?
   refresh();
 }
 
-export async function nextProgramBlock(userId: string, raise: boolean, raises?: Record<string, number>, programId?: string): Promise<void> {
+export async function nextProgramBlock(
+  userId: string,
+  raise: boolean,
+  raises?: Record<string, number>,
+  programId?: string,
+  maxTest = false,
+): Promise<void> {
   await requireInteractive();
   await requireCanActFor(userId);
-  await nextBlock(userId, raise, raises && typeof raises === "object" ? raises : undefined, programId);
+  await nextBlock(userId, raise, raises && typeof raises === "object" ? raises : undefined, programId, maxTest === true);
+  refresh();
+}
+
+/** The max test's results (v0.868): per lift, use it as the new max or keep the training max. */
+export async function answerMaxTestFor(userId: string, programId: string | null, use: Record<string, boolean>): Promise<void> {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  await answerMaxTest(userId, programId, use && typeof use === "object" ? use : {});
   refresh();
 }
 

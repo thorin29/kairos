@@ -94,3 +94,39 @@ export function strengthSource(s: Strength): string {
   const w = Number.isInteger(s.weight) ? String(s.weight) : s.weight.toFixed(1);
   return `${w} × ${s.reps} on ${md}`;
 }
+
+/**
+ * A max-test day's sets for one lift (v0.868), the NSCA / HPRC 1-rep max
+ * protocol worked out from an estimated max (a training max ÷ 0.9, else the
+ * best recent estimate):
+ *   light warm-up 5–10 reps (~45%), rest 1 min
+ *   3–5 reps heavier (~65%), rest 2 min
+ *   a near-max 2–3 (~85%), rest 2–4 min
+ *   singles: ~92%, ~100%, then a try past it — up when one is made; after a
+ *   miss, rest and take 2.5–5% off (5–10% lower body). Within 3–5 attempts.
+ * The last attempt is worked out to the pound (fractional plates, if owned,
+ * load it; otherwise the plates round it down).
+ */
+export function maxTestSets(est: number, lower: boolean, unit: string): {
+  weight: number;
+  reps: number;
+  pct: number;
+  warmup?: boolean;
+  top?: boolean;
+}[] {
+  const step = unit === "kg" ? 2.5 : 5;
+  const round = (w: number, by = step) => Math.max(by, Math.round(w / by) * by);
+  const fine = unit === "kg" ? 0.5 : 1;
+  const past = lower ? 1.03 : 1.025;
+  return [
+    { weight: round(est * 0.45), reps: 8, pct: 0.45, warmup: true },
+    { weight: round(est * 0.65), reps: 4, pct: 0.65, warmup: true },
+    { weight: round(est * 0.85), reps: 2, pct: 0.85, warmup: true },
+    { weight: round(est * 0.92), reps: 1, pct: 0.92, top: true },
+    { weight: round(est), reps: 1, pct: 1, top: true },
+    { weight: round(est * past, fine), reps: 1, pct: past, top: true },
+  ];
+}
+
+/** After a missed attempt (NSCA): how much to take off. */
+export const MAX_TEST_DROP = { upper: "2.5–5%", lower: "5–10%" } as const;
