@@ -16,7 +16,8 @@ import { WorkoutExport } from "./workout-export";
 import { getWorkoutOverdueDays } from "@/lib/settings";
 import { libraryStatus, loadEquipment } from "@/lib/workouts/library-run";
 import { loadGarageFeet } from "@/lib/workouts/program-run";
-import { MovementLibrary, HouseholdEquipment, WorkoutsLibrary } from "./movement-library";
+import { MovementLibrary, WorkoutsLibrary } from "./movement-library";
+import { EquipmentEditor } from "./equipment-editor";
 import { wodLibraryStatus } from "@/lib/workouts/wod-run";
 import { sharedPlansForAdmin } from "@/lib/workouts/plan-share-run";
 import { SharedPlans } from "./shared-plans";
@@ -81,7 +82,7 @@ export default async function AdminWorkoutsPage({ searchParams }: { searchParams
             {sharedPlans.length > 0 && <SharedPlans plans={sharedPlans} />}
           </>
         )}
-        {tab === "equipment" && <HouseholdEquipment items={equipment} garageFeet={garageFeet} />}
+        {tab === "equipment" && <EquipmentEditor items={equipment} garageFeet={garageFeet} />}
         {tab === "people" && (
           <>
             <WorkoutAdmin people={people} />

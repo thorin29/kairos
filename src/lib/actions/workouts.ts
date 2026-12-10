@@ -45,7 +45,7 @@ import { generateWorkoutTasks } from "@/lib/workouts/generate";
 import { poolMetrics, addPlannedFromPoolCore, setPlannedSchemeCore } from "@/lib/workouts/plan-edit";
 import { setMovementFeedback, cleanEffort, cleanHurt } from "@/lib/workouts/feedback";
 import { answerSuggestion } from "@/lib/workouts/suggest-run";
-import { applyLibrary, saveEquipment, setPoolAbout } from "@/lib/workouts/library-run";
+import { applyLibrary, calculatorStock, saveEquipment, setPoolAbout } from "@/lib/workouts/library-run";
 import {
   deleteRoutine,
   routinesFor,
@@ -119,7 +119,7 @@ import {
   undoConcept2,
   type Concept2Day,
 } from "@/lib/workouts/concept2-run";
-import type { EquipmentItem } from "@/lib/workouts/library";
+import type { BarStock, EquipmentItem, PlateStock } from "@/lib/workouts/library";
 import {
   answerInvite,
   currentExtras,
@@ -1789,6 +1789,12 @@ export async function forgetProgramVersion(userId: string, key: string): Promise
   await requireInteractive();
   await requireCanActFor(userId);
   await forgetVersion(userId, key);
+}
+
+/** The household's bars and plates (v0.867), for the calculator. */
+export async function loadCalculatorStock(): Promise<{ bars: BarStock[]; plates: PlateStock[] | null }> {
+  await requireInteractive();
+  return calculatorStock();
 }
 
 /** A new program's starting weights, before Start (v0.866). */

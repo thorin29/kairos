@@ -1,5 +1,28 @@
 # Decisions
 
+## 2026-12 — Equipment by what it is (v0.867, app 0.636)
+
+- Owner: the comma lists were confusing ("Barbell and plates" on one line,
+  no counts). `EquipmentItem` gains `bars` (barbell / ez_bar: label,
+  weight, EZ), `plates` (new "plates" item: kind bumper/steel/change/
+  fractional, weight, **pairs** — owner chose pairs) and `counts` (bells:
+  how many of each size). Saved lists upgrade on load (`upgrade`): bars
+  45 / EZ 19, empty plates (= unset, any plate goes, as before), wall /
+  rubber / slam balls apart (new `rubber_balls`, off).
+- Editor (`equipment-editor.tsx`): bars, plate steppers by kind, size chips
+  with counts, gear toggles from `GEAR_CATALOG` (keys the movements know).
+- Calculator (web and app): the household's bars; only owned plates, in
+  pairs, never fractional (owner: fractional only for a max test); loads the
+  closest at or under a weight (`platesFromOwned`, bounded DP, tested).
+  `GET /api/v1/workouts/plates` for the app.
+- Barbell / EZ targets clamp to what the plates make (`withinPlates`).
+- Bells: `bellsNeeded` (2 for one in each hand: dumbbell default, farmer,
+  double; 1 for one-arm, goblet, swings, KB default) and `sizesWithEnough`
+  limit the sizes a lift steps through. New sizes join the steps at once.
+- Owner: new gear changes weights, never workouts. A bell lift that felt
+  Hard or Too hard last time gets "Try 15 today?" (the next lighter size
+  owned; suggestion `lighter`, answer `use`). No new movements suggested.
+
 ## 2026-12 — Switching programs: starting weights from real sets (v0.866, app 0.635)
 
 - Owner (Dec 9) replaced the Nov 3 rule "training max = 90% of the highest

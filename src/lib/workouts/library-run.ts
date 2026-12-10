@@ -2,9 +2,13 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { getSetting, setSetting } from "@/lib/settings";
 import { defaultMetricFor } from "@/lib/workouts/catalog";
-import { bellOf } from "@/lib/workouts/bells";
+import { bellOf, bellsNeeded, sizesWithEnough } from "@/lib/workouts/bells";
 import {
   DEFAULT_EQUIPMENT,
+  PLATE_WEIGHTS,
+  type BarStock,
+  type PlateKind,
+  type PlateStock,
   LIBRARY,
   planLibraryMerge,
   type EquipmentItem,
@@ -36,14 +40,75 @@ export function cleanEquipment(raw: unknown): EquipmentItem[] {
       .map(Number)
       .filter((n) => Number.isFinite(n) && n > 0 && n <= 1000)
       .map((n) => Math.round(n * 100) / 100);
-    out.push({
+    const item: EquipmentItem = {
       key,
       label,
       have: o.have !== false,
       sizes: [...new Set(sizes)].sort((a, b) => a - b).slice(0, 30),
       unit,
-    });
+    };
+    // How many of each size (v0.867): 1–20, for sizes still listed.
+    if (o.counts && typeof o.counts === "object") {
+      const counts: Record<string, number> = {};
+      for (const [k, v] of Object.entries(o.counts as Record<string, unknown>)) {
+        const n = Math.round(Number(v));
+        if (item.sizes.includes(Number(k)) && n >= 1 && n <= 20) counts[String(Number(k))] = n;
+      }
+      if (Object.keys(counts).length) item.counts = counts;
+    }
+    if (Array.isArray(o.plates)) {
+      const plates: PlateStock[] = [];
+      for (const p of o.plates.slice(0, 30)) {
+        const x = p as Record<string, unknown> | null;
+        const kind = (["bumper", "steel", "change", "fractional"] as const).find((k) => k === x?.kind) as PlateKind | undefined;
+        const weight = Number(x?.weight);
+        const pairs = Math.round(Number(x?.pairs));
+        if (!kind || !PLATE_WEIGHTS[kind].includes(weight) || !(pairs >= 0 && pairs <= 20)) continue;
+        if (plates.some((q) => q.kind === kind && q.weight === weight)) continue;
+        plates.push({ kind, weight, pairs });
+      }
+      item.plates = plates.sort((a, b) => b.weight - a.weight);
+    }
+    if (Array.isArray(o.bars)) {
+      const bars: BarStock[] = [];
+      for (const b of o.bars.slice(0, 6)) {
+        const x = b as Record<string, unknown> | null;
+        const bl = String(x?.label ?? "").trim().slice(0, 30);
+        const w = Number(x?.weight);
+        if (!bl || !(w > 0 && w <= 100)) continue;
+        bars.push({ label: bl, weight: Math.round(w * 4) / 4, ez: x?.ez === true });
+      }
+      item.bars = bars;
+    }
+    out.push(item);
   }
+  return out;
+}
+
+/**
+ * A saved list from before v0.867 (one "Barbell and plates" line, no plates or
+ * bars): fill in what's new, so nothing reads as missing. Plates stay empty
+ * (unset) until they're entered; then the calculator loads all it likes.
+ */
+function upgrade(list: EquipmentItem[]): EquipmentItem[] {
+  const out = list.map((e) => ({ ...e }));
+  const by = (k: string) => out.find((e) => e.key === k);
+  const bb = by("barbell");
+  if (bb && !bb.bars) {
+    bb.bars = [{ label: "Olympic barbell", weight: 45, ez: false }];
+    if (bb.label === "Barbell and plates") bb.label = "Barbells";
+  }
+  const ez = by("ez_bar");
+  if (ez && !ez.bars) ez.bars = [{ label: "EZ bar", weight: 19, ez: true }];
+  for (const d of DEFAULT_EQUIPMENT) {
+    if (!by(d.key) && (d.key === "plates" || d.key === "rubber_balls")) {
+      out.splice(d.key === "plates" ? Math.min(out.length, 2) : out.length, 0, { ...d, sizes: [...d.sizes], plates: d.plates ? [] : undefined });
+    }
+  }
+  const mb = by("med_balls");
+  if (mb?.label === "Medicine balls") mb.label = "Wall balls (soft)";
+  const sb = by("slam_ball");
+  if (sb?.label === "Slam ball") sb.label = "Slam balls (no bounce)";
   return out;
 }
 
@@ -69,7 +134,22 @@ export async function bellSizesFor(name: string, equipment: string | null | unde
   if (!bell) return null;
   const item = (await loadEquipment()).find((e) => e.key === (bell === "dumbbell" ? "dumbbells" : "kettlebells"));
   if (!item || !item.have || item.sizes.length === 0 || (item.unit && item.unit !== unit)) return null;
-  return [...item.sizes].sort((a, b) => a - b);
+  // Enough of a size for the movement (v0.867): two for one in each hand.
+  const enough = sizesWithEnough(item.sizes, item.counts, bellsNeeded(name, bell));
+  return (enough.length ? enough : item.sizes).sort((a, b) => a - b);
+}
+
+/** The bars and plates on hand (v0.867), for the calculator and barbell targets. */
+export async function calculatorStock(): Promise<{ bars: BarStock[]; plates: PlateStock[] | null }> {
+  const list = await loadEquipment();
+  const bars = list
+    .filter((e) => (e.key === "barbell" || e.key === "ez_bar") && e.have)
+    .flatMap((e) => e.bars ?? []);
+  const plates = list.find((e) => e.key === "plates" && e.have)?.plates ?? [];
+  return {
+    bars: bars.length ? bars : [{ label: "Olympic barbell", weight: 45, ez: false }],
+    plates: plates.some((p) => p.pairs > 0) ? plates : null,
+  };
 }
 
 /** The household's equipment: what's saved, else the starting list. */
@@ -78,7 +158,7 @@ export async function loadEquipment(): Promise<EquipmentItem[]> {
   if (!raw) return DEFAULT_EQUIPMENT.map((e) => ({ ...e, sizes: [...e.sizes] }));
   try {
     const list = cleanEquipment(JSON.parse(raw));
-    return list.length ? list : DEFAULT_EQUIPMENT.map((e) => ({ ...e, sizes: [...e.sizes] }));
+    return list.length ? upgrade(list) : DEFAULT_EQUIPMENT.map((e) => ({ ...e, sizes: [...e.sizes] }));
   } catch {
     return DEFAULT_EQUIPMENT.map((e) => ({ ...e, sizes: [...e.sizes] }));
   }

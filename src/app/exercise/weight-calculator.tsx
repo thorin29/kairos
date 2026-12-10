@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { loadCalculatorStock } from "@/lib/actions/workouts";
 import {
   ALL_PLATES,
   BARS,
@@ -9,7 +10,9 @@ import {
   PLATE_BY_ID,
   STEEL,
   fmtWeight,
-  platesFor,
+  ownedPlates,
+  platesForStock,
+  type OwnedPlate,
   type BarOption,
   type BarType,
   type Plate,
@@ -194,13 +197,43 @@ export function WeightCalculator({
   onUse?: (total: number) => void;
   useLabel?: string;
 }) {
+  // The household's bars and plates (v0.867); none entered: any plate.
+  const [bars, setBars] = useState<BarOption[]>(BARS);
+  const [owned, setOwned] = useState<OwnedPlate[] | null>(null);
   const [bar, setBar] = useState<BarOption>(BARS[0]);
   // Plate ids, one entry = one pair.
   const [loaded, setLoaded] = useState<string[]>(() =>
-    startTotal && startTotal > BARS[0].weight ? platesFor(startTotal, BARS[0].weight) : [],
+    startTotal && startTotal > BARS[0].weight ? platesForStock(startTotal, BARS[0].weight, null) : [],
   );
+  useEffect(() => {
+    let live = true;
+    loadCalculatorStock()
+      .then((s) => {
+        if (!live) return;
+        // "45", "15", "EZ" as before; the bar's name when two would read the same.
+        const short = (b: (typeof s.bars)[number]) => (b.ez ? "EZ" : fmtWeight(b.weight));
+        const mine: BarOption[] = s.bars.map((b) => ({
+          weight: b.weight,
+          label: s.bars.filter((x) => short(x) === short(b)).length > 1 ? b.label : short(b),
+          type: b.ez ? "ez" : "straight",
+        }));
+        const own = ownedPlates(s.plates);
+        const first = mine[0] ?? BARS[0];
+        setBars(mine.length ? mine : BARS);
+        setOwned(own);
+        setBar(first);
+        if (startTotal && startTotal > first.weight) setLoaded(platesForStock(startTotal, first.weight, own));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+    // Once, on open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const left = (id: string) => (owned ? (owned.find((o) => o.id === id)?.pairs ?? 0) - loaded.filter((x) => x === id).length : Infinity);
 
-  const add = (id: string) => setLoaded((l) => [...l, id]);
+  const add = (id: string) => setLoaded((l) => (left(id) > 0 ? [...l, id] : l));
   const removeOne = (id: string) =>
     setLoaded((l) => {
       const i = l.lastIndexOf(id);
@@ -269,7 +302,7 @@ export function WeightCalculator({
         <div className="mt-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted">Bar</span>
-            {BARS.map((b) => (
+            {bars.map((b) => (
               <button
                 key={b.label}
                 type="button"
@@ -277,7 +310,7 @@ export function WeightCalculator({
                   setBar(b);
                   // A set's weight stays the target: switching the bar reloads
                   // the plates for it (v0.619).
-                  if (startTotal && startTotal > b.weight) setLoaded(platesFor(startTotal, b.weight));
+                  if (startTotal && startTotal > b.weight) setLoaded(platesForStock(startTotal, b.weight, owned));
                 }}
                 className={[
                   "rounded-full border px-3 py-1 text-sm font-medium",
@@ -327,9 +360,16 @@ export function WeightCalculator({
 
         {/* Plate pickers */}
         <div className="mt-5 space-y-4">
-          <PlateRow title="Bumpers" plates={BUMPERS} onAdd={add} />
-          <PlateRow title="Steel" plates={STEEL} onAdd={add} />
-          <PlateRow title="Fractional" plates={FRACTIONS} onAdd={add} />
+          {/* The plates on hand only (v0.867), fractional left out; none entered: all. */}
+          {owned ? (
+            <PlateRow title="Your plates" plates={owned.map((o) => PLATE_BY_ID[o.id]).filter((p) => left(p.id) > 0)} onAdd={add} />
+          ) : (
+            <>
+              <PlateRow title="Bumpers" plates={BUMPERS} onAdd={add} />
+              <PlateRow title="Steel" plates={STEEL} onAdd={add} />
+              <PlateRow title="Fractional" plates={FRACTIONS} onAdd={add} />
+            </>
+          )}
         </div>
 
         <p className="mt-4 text-center text-xs text-muted">

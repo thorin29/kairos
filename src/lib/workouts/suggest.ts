@@ -367,6 +367,29 @@ export function movementSuggestion(input: {
     };
   }
 
+  // A bell in between (v0.867): last time felt Hard or Too hard and there's a
+  // lighter size on hand now (15s bought between the 10s and 20s). Weights
+  // only; never a different movement.
+  if (input.sizes?.length && history.length >= 1 && !answered.has("lighter")) {
+    const a = topOf(history[0].sets);
+    const effort = history[0].effort as Effort | null;
+    if (a && (effort === "HARD" || effort === "TOO_HARD")) {
+      const under = [...input.sizes].filter((s) => s < a.weight - 1e-9).sort((x, y) => y - x)[0];
+      if (under != null) {
+        return {
+          key: "lighter",
+          title: `Try ${under} today?`,
+          why: `${a.weight} × ${a.reps} felt ${EFFORT_LABEL[effort].toLowerCase()} last time.`,
+          actions: [
+            { answer: "use", label: `Use ${under}` },
+            { answer: "dismiss", label: `Stay at ${a.weight}` },
+          ],
+          weight: under,
+        };
+      }
+    }
+  }
+
   if (!input.hasTarget && history.length >= 2 && !answered.has("next")) {
     const a = topOf(history[0].sets);
     const b = topOf(history[1].sets);

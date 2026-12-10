@@ -40,18 +40,73 @@ export function guessPattern(name: string): Pattern | null {
   return null;
 }
 
+/** A plate on hand (v0.867): its kind, weight and how many pairs. Fractional
+ *  plates are only for a max test's last attempts, never everyday loading. */
+export type PlateKind = "bumper" | "steel" | "change" | "fractional";
+export type PlateStock = { kind: PlateKind; weight: number; pairs: number };
+/** A bar on hand (v0.867): the calculator offers exactly these. */
+export type BarStock = { label: string; weight: number; ez: boolean };
+
 /** Household equipment, with the weights or sizes on hand (Admin edits these). */
-export type EquipmentItem = { key: string; label: string; have: boolean; sizes: number[]; unit: "lb" | "kg" | "in" | "" };
+export type EquipmentItem = {
+  key: string;
+  label: string;
+  have: boolean;
+  sizes: number[];
+  unit: "lb" | "kg" | "in" | "";
+  /** Bells (v0.867): how many of each size, by size; unset = enough. */
+  counts?: Record<string, number>;
+  /** The "plates" item (v0.867). */
+  plates?: PlateStock[];
+  /** "barbell" and "ez_bar" (v0.867). */
+  bars?: BarStock[];
+};
+
+/** Plate weights by kind (lb) the calculator can draw (v0.867). */
+export const PLATE_WEIGHTS: Record<PlateKind, number[]> = {
+  bumper: [55, 45, 35, 25, 15, 10],
+  steel: [45, 35, 25, 10, 5, 2.5],
+  change: [10, 5, 2.5, 1.25],
+  fractional: [1, 0.75, 0.5, 0.25],
+};
+export const PLATE_KIND_LABEL: Record<PlateKind, string> = {
+  bumper: "Bumper",
+  steel: "Steel",
+  change: "Change",
+  fractional: "Fractional",
+};
+
+/** Gear with no sizes (v0.867): what "Add gear" offers, by the key the
+ *  movement library uses. */
+export const GEAR_CATALOG: { key: string; label: string }[] = [
+  { key: "pullup_bar", label: "Pull-up bar" },
+  { key: "dip_bar", label: "Dip bar" },
+  { key: "trx", label: "TRX" },
+  { key: "rings", label: "Gymnastic rings" },
+  { key: "bench", label: "Bench" },
+  { key: "rack", label: "Squat rack" },
+  { key: "back_ext", label: "Back extension chair" },
+  { key: "bands", label: "Resistance bands" },
+  { key: "landmine", label: "Landmine" },
+  { key: "ab_wheel", label: "Ab wheel" },
+  { key: "jump_rope", label: "Jump rope" },
+  { key: "rower", label: "Concept2 rower" },
+];
+
+/** Bells, balls and loads with sizes (v0.867): the Equipment page's sections. */
+export const SIZED_KEYS = ["dumbbells", "kettlebells", "clubs", "sandbags", "med_balls", "rubber_balls", "slam_ball", "boxes"] as const;
 
 export const DEFAULT_EQUIPMENT: EquipmentItem[] = [
-  { key: "barbell", label: "Barbell and plates", have: true, sizes: [], unit: "lb" },
-  { key: "ez_bar", label: "EZ bar", have: true, sizes: [], unit: "lb" },
+  { key: "barbell", label: "Barbells", have: true, sizes: [], unit: "lb", bars: [{ label: "Olympic barbell", weight: 45, ez: false }] },
+  { key: "ez_bar", label: "EZ bar", have: true, sizes: [], unit: "lb", bars: [{ label: "EZ bar", weight: 19, ez: true }] },
+  { key: "plates", label: "Plates", have: true, sizes: [], unit: "lb", plates: [] },
   { key: "dumbbells", label: "Dumbbells", have: true, sizes: [5, 10, 20, 30, 40, 50], unit: "lb" },
   { key: "kettlebells", label: "Kettlebells", have: true, sizes: [5, 15, 18, 26, 30, 35, 45, 53, 62], unit: "lb" },
   { key: "clubs", label: "Steel clubs", have: true, sizes: [5, 15, 25, 35], unit: "lb" },
   { key: "sandbags", label: "Sandbags", have: true, sizes: [60, 80], unit: "lb" },
-  { key: "med_balls", label: "Medicine balls", have: true, sizes: [4, 6, 10, 18], unit: "lb" },
-  { key: "slam_ball", label: "Slam ball", have: true, sizes: [30], unit: "lb" },
+  { key: "med_balls", label: "Wall balls (soft)", have: true, sizes: [4, 6, 10, 18], unit: "lb" },
+  { key: "rubber_balls", label: "Rubber medicine balls (bounce)", have: false, sizes: [], unit: "lb" },
+  { key: "slam_ball", label: "Slam balls (no bounce)", have: true, sizes: [30], unit: "lb" },
   { key: "boxes", label: "Plyo boxes", have: true, sizes: [6, 12, 18], unit: "in" },
   { key: "trx", label: "TRX", have: true, sizes: [], unit: "" },
   { key: "pullup_bar", label: "Pull-up bar", have: true, sizes: [], unit: "" },

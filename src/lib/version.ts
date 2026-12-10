@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.866.1";
+export const APP_VERSION = "0.867.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -213,6 +213,14 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.867.0",
+    summary: [
+      "Equipment rebuilt: bars with their weights; plates by kind (bumper, steel, change, fractional) in pairs; dumbbells and kettlebells as weights with how many of each; wall balls, rubber bouncing balls and slam balls apart; gear as on/off switches.",
+      "The calculator offers your bars and only loads plates you own (never fractional ones), and barbell targets never ask for more than your plates make.",
+      "Bell lifts use a weight only when you have enough of it (two for one in each hand), and when a bell lift felt Hard, the app offers the next lighter one you own.",
+    ],
+  },
   {
     version: "0.866.1",
     summary: ["Removed the training-max check after week 1: in 5/3/1 the training max only goes up between cycles."],

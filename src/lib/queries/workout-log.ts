@@ -1,4 +1,6 @@
 import "server-only";
+import { calculatorStock } from "@/lib/workouts/library-run";
+import { loadableAtOrUnder, ownedPlates } from "@/lib/workouts/plates";
 import { trackedItems, type TrackedItem } from "@/lib/workouts/tracked-count";
 import { repeatsByPlan } from "@/lib/workouts/day-repeats";
 import { splitsRow } from "@/lib/workouts/other-days";
@@ -2422,7 +2424,7 @@ export async function movementTarget(
     scheme.kind === "LADDER" && fromProgram
       ? await ladderStepFor(userId, movement, program, fromProgram.blockStartedOn, week, dateISO, scheme.cap)
       : undefined;
-  const sets = targetsFor({
+  const planned0 = targetsFor({
     program,
     week,
     scheme,
@@ -2449,6 +2451,8 @@ export async function movementTarget(
     ladderStep,
     startWeight,
   });
+  // A barbell lift only asks for what the plates on hand make (v0.867).
+  const sets = await withinPlates(planned0, moveRow, unit);
   if (sets.length === 0) return null;
   const intent = weekIntent(program, week);
   return {
@@ -2474,6 +2478,24 @@ export async function movementTarget(
 }
 
 const ODD_KINDS = new Set(["LADDER", "DENSITY", "CARRY", "CLUBS"]);
+
+/** Barbell and EZ bar targets at or under what the plates on hand load
+ *  (v0.867); unchanged with no plates entered or for anything else. */
+async function withinPlates<T extends { weight: number | null }>(
+  sets: T[],
+  move: { name: string; equipment: string | null } | null,
+  unit: string,
+): Promise<T[]> {
+  if (!move || unit !== "lb" || sets.every((s) => s.weight == null)) return sets;
+  const eq = (move.equipment ?? "").toLowerCase();
+  const ez = eq.includes("ez_bar") || /\bez\b/i.test(move.name);
+  if (!ez && !eq.includes("barbell") && !/barbell/i.test(move.name)) return sets;
+  const stock = await calculatorStock();
+  const owned = ownedPlates(stock.plates);
+  if (!owned) return sets;
+  const bar = stock.bars.find((b) => b.ez === ez) ?? stock.bars[0];
+  return sets.map((s) => (s.weight != null && s.weight > bar.weight ? { ...s, weight: loadableAtOrUnder(s.weight, bar.weight, owned) } : s));
+}
 
 /** A movement's total reps and top weight on its first day logged since
  *  `from` and before `before` (v0.732), or null. */

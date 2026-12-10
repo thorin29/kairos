@@ -349,6 +349,11 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.867: `GET workouts/plates` (new): `{ bars: [{ label, weight, ez }],
+plates: [{ kind: "bumper"|"steel"|"change"|"fractional", weight, pairs }] |
+null }` — null: no plates entered, any plate goes. Movement suggestions add
+`lighter` (answer `use` puts the lighter bell in the sets).
+
 v0.866: `POST workouts/programs/preview` (new): the start body's key,
 days, picks, schemes, added, plus maxes and startWeights as changed so far;
 returns `{ days: [{ day, weekday, name, lifts: [{ key, poolExerciseId, name,
