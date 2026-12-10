@@ -1824,15 +1824,14 @@ export async function nextProgramBlock(
   raise: boolean,
   raises?: Record<string, number>,
   programId?: string,
-  maxTest = false,
 ): Promise<void> {
   await requireInteractive();
   await requireCanActFor(userId);
-  await nextBlock(userId, raise, raises && typeof raises === "object" ? raises : undefined, programId, maxTest === true);
+  await nextBlock(userId, raise, raises && typeof raises === "object" ? raises : undefined, programId);
   refresh();
 }
 
-/** The max test's results (v0.868): per lift, use it as the new max or keep the training max. */
+/** The Max test week's results (v0.869): per lift, use it as the new max or keep the training max. */
 export async function answerMaxTestFor(userId: string, programId: string | null, use: Record<string, boolean>): Promise<void> {
   await requireInteractive();
   await requireCanActFor(userId);

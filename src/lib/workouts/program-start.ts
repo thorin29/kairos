@@ -59,6 +59,8 @@ function thenLine(scheme: Scheme | null, main: boolean, step: number, unit: stri
       return "More trips and distance week by week, then heavier.";
     case "CLUBS":
       return "Two hands first, one hand from week 3.";
+    case "MAX":
+      return "Warm-ups, then singles: 92%, 100%, then just past it. At the end of the week, use your best or keep this training max.";
   }
   return "";
 }
@@ -96,7 +98,10 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
   // Every chosen movement, by slot and added, with its sets as Start writes them.
   type Item = { key: string; day: number; id: string; scheme: Scheme | null; main: boolean; lower: boolean; group: string };
   const items: Item[] = [];
+  // The Max test week (v0.869): a day whose lift sits the week out holds nothing.
+  const skipped = (i: number) => !!program.maxTest && !program.days[i].roles.some((r) => r.main && input.picks[`${i}:${r.key}`]);
   program.days.forEach((d, i) => {
+    if (skipped(i)) return;
     for (const r of d.roles) {
       const id = input.picks[`${i}:${r.key}`];
       if (!id) continue;
@@ -107,19 +112,21 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
     }
   });
   (input.added ?? []).forEach((a, n) => {
-    if (!a.poolExerciseId || a.day < 0 || a.day >= program.days.length) return;
+    if (!a.poolExerciseId || a.day < 0 || a.day >= program.days.length || skipped(a.day)) return;
     items.push({ key: `add:${n}`, day: a.day, id: a.poolExerciseId, scheme: parseScheme(cleanPlanScheme(a.scheme ?? "", today)), main: false, lower: false, group: "" });
   });
   const byId = new Map(pool.map((p) => [p.id, p]));
 
   // Training maxes to carry: from a running program whose main lifts work off one.
-  const carry = new Map<string, { tm: number; program: string }>();
+  // The Max test week's (v0.869) are its results as answered, and also set
+  // where a rep-scheme lift starts.
+  const carry = new Map<string, { tm: number; program: string; test: boolean }>();
   for (const a of actives) {
     const p = programByKey(a.programKey);
-    if (!p || !p.days.some((d) => d.roles.some((r) => r.main && r.scheme.kind === "WAVE"))) continue;
+    if (!p || p.key === program.key || !p.days.some((d) => d.roles.some((r) => r.main && (r.scheme.kind === "WAVE" || r.scheme.kind === "MAX")))) continue;
     if (a.trainingMaxes && typeof a.trainingMaxes === "object") {
       for (const [id, v] of Object.entries(a.trainingMaxes as Record<string, unknown>)) {
-        if (typeof v === "number" && v > 0 && !carry.has(id)) carry.set(id, { tm: v, program: p.name });
+        if (typeof v === "number" && v > 0 && !carry.has(id)) carry.set(id, { tm: v, program: p.name, test: !!p.maxTest });
       }
     }
   }
@@ -156,7 +163,7 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
     let value: number | null = null;
     let from: string | null = null;
     let sets: TargetSet[] = [];
-    if (weighted && it.main && scheme?.kind === "WAVE") {
+    if (weighted && it.main && (scheme?.kind === "WAVE" || scheme?.kind === "MAX")) {
       kind = "tm";
       const set = input.maxes?.[it.id];
       const carried = carry.get(it.id);
@@ -182,16 +189,21 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
       const lastDate = lastDateOf.get(it.id);
       const fits = last.filter((s) => s.weight != null && s.weight > 0 && (s.reps ?? 0) >= low - 2 && (s.reps ?? 0) <= high + 2);
       const lately = !!lastDate && Date.parse(today) - Date.parse(lastDate) <= 56 * 86_400_000;
-      if (!(set && set > 0) && lately && fits.length > 0 && fits.length * 2 >= last.length) {
+      if (!(set && set > 0) && !carry.get(it.id)?.test && lately && fits.length > 0 && fits.length * 2 >= last.length) {
         value = Math.max(...fits.map((s) => s.weight as number));
         from = `Same as last time (${strengthSource({ e1rm: 0, weight: value, reps: Math.max(...fits.map((s) => s.reps ?? 0)), date: lastDate!, recent: true })}).`;
         sets = targetsFor({ program, week: 1, scheme, unit, lower, last, main: it.main, progress: it.main, sizes });
         days[it.day].lifts.push({ key: it.key, poolExerciseId: it.id, name, kind, value, unit, sets, from, then: thenLine(scheme, it.main, step, unit, weighted), same: true });
         continue;
       }
+      const tested = carry.get(it.id);
       if (set && set > 0) {
         value = set;
         from = "As you set it.";
+      } else if (tested?.test) {
+        // After the Max test week: from its training max (the result used, or the one kept).
+        value = weightForRepsInTank(tested.tm / 0.9, low, unit, START_RIR, sizes);
+        from = value ? `From your Max test week (training max ${fmt(tested.tm)}), with ${START_RIR} reps left in the tank.` : null;
       } else if (strength) {
         value = weightForRepsInTank(strength.e1rm, low, unit, START_RIR, sizes);
         from = value ? `From ${strengthSource(strength)}${older}, with ${START_RIR} reps left in the tank.` : null;

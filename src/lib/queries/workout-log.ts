@@ -45,7 +45,6 @@ import {
 } from "@/lib/workouts/programs";
 import {
   dayHasProgramWork,
-  inMaxTestWeek,
   loadActivePrograms,
   loadGarageFeet,
   plannedSlotFor,
@@ -2427,17 +2426,15 @@ export async function movementTarget(
     scheme.kind === "LADDER" && fromProgram
       ? await ladderStepFor(userId, movement, program, fromProgram.blockStartedOn, week, dateISO, scheme.cap)
       : undefined;
-  // A max-test week (v0.868): a main lift works up to a heavy single (the
-  // NSCA protocol, from the training max or the best recent estimate); the
-  // rest of the day follows with a set less.
-  const testWeek = !!fromProgram && inMaxTestWeek(fromProgram, dateISO);
-  if (testWeek && role?.main && movement === slotId) {
-    const tm = fromProgram!.trainingMaxes[slotId];
+  // The Max test week (v0.869): a tested lift works up to a heavy single
+  // (NSCA, from the training max, else the best recent estimate); only its
+  // last singles may use fractional plates.
+  if (scheme.kind === "MAX") {
+    const tm = fromProgram && movement === slotId ? (fromProgram.trainingMaxes[slotId] ?? null) : null;
     const est = tm ? tm / 0.9 : (bestStrength(records.map((r) => ({ weight: r.weight, reps: r.reps, date: r.date })), dateISO)?.e1rm ?? null);
-    if (est) {
-      const sets = await withinPlates(maxTestSets(est, moveLower, unit), moveRow, unit, true);
-      return { title: "Max test", scheme: "Work up to a heavy single", sets };
-    }
+    const raw = maxTestSets(est ?? 100, moveLower, unit);
+    const sets = est ? await withinPlates(raw, moveRow, unit, true) : raw.map((s) => ({ ...s, weight: null }));
+    return { title: "Max test", scheme: schemeLabel(scheme), sets };
   }
   const planned0 = targetsFor({
     program,
@@ -2467,8 +2464,7 @@ export async function movementTarget(
     startWeight,
   });
   // A barbell lift only asks for what the plates on hand make (v0.867).
-  const sets0 = await withinPlates(planned0, moveRow, unit);
-  const sets = testWeek ? sets0.slice(0, Math.max(2, sets0.length - 1)) : sets0;
+  const sets = await withinPlates(planned0, moveRow, unit);
   if (sets.length === 0) return null;
   const intent = weekIntent(program, week);
   return {
@@ -2486,7 +2482,7 @@ export async function movementTarget(
       : {}),
     scheme: ODD_KINDS.has(scheme.kind)
       ? weekSchemeLabel(scheme, program, week, garageFeet, ladderStep)
-      : intent === "TEST" && !(program.testMainOnly && !role?.main)
+      : intent === "TEST" && !program.maxTest && !(program.testMainOnly && !role?.main)
         ? "Work up to a heavy 3"
         : schemeLabel(scheme),
     sets,
@@ -2497,7 +2493,7 @@ const ODD_KINDS = new Set(["LADDER", "DENSITY", "CARRY", "CLUBS"]);
 
 const lowerOf = (m: { muscleGroup: string | null } | null) => m?.muscleGroup === "LEGS" || m?.muscleGroup === "DEADLIFT";
 
-/** The max test's card (v0.868), until it's been read today: the NSCA
+/** The max test's card (v0.868; the Max test week since v0.869), until it's been read today: the NSCA
  *  rules for attempts, and for a squat or bench, pins or a spotter first. */
 async function maxTestCard(userId: string, dateISO: string, slot: string, name: string, lower: boolean) {
   const read = await prisma.workoutSuggestionAnswer.findFirst({

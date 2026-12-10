@@ -12,6 +12,7 @@
 import type { MuscleGroup } from "@/lib/workouts/catalog";
 import type { Pattern } from "@/lib/workouts/library";
 import { bellAtOrUnder, nextBell } from "@/lib/workouts/bells";
+import { maxTestSets } from "@/lib/workouts/strength";
 
 /** One set of a "work up to a top set" week: reps at a share of the training
  *  max; `plus` is a 5/3/1 "+" set, as many good reps as you can (v0.620). */
@@ -41,7 +42,10 @@ export type Scheme =
   /** A shuttle carry, logged in lengths of the garage. */
   | { kind: "CARRY" }
   /** Steel clubs: two hands, then one hand from week 3. */
-  | { kind: "CLUBS" };
+  | { kind: "CLUBS" }
+  /** The Max test week's main lift (v0.869): warm-ups, then singles up to a
+   *  1-rep max (NSCA), from the training max. Stored "max". */
+  | { kind: "MAX" };
 
 export function schemeKey(s: Scheme): string {
   if (s.kind === "WAVE") return s.start ? `wave:${s.start}` : "wave";
@@ -51,6 +55,7 @@ export function schemeKey(s: Scheme): string {
   if (s.kind === "DENSITY") return `density:${s.minutes}`;
   if (s.kind === "CARRY") return "carry";
   if (s.kind === "CLUBS") return "clubs";
+  if (s.kind === "MAX") return "max";
   return `same:${s.sets}x${s.reps}`;
 }
 
@@ -60,6 +65,7 @@ export function parseScheme(raw: string | null | undefined): Scheme | null {
   if (raw === "ladder") return { kind: "LADDER" };
   if (raw === "carry") return { kind: "CARRY" };
   if (raw === "clubs") return { kind: "CLUBS" };
+  if (raw === "max") return { kind: "MAX" };
   let o: RegExpExecArray | null = /^ladder:([1-9])$/.exec(raw);
   if (o) return { kind: "LADDER", cap: +o[1] };
   o = /^density:(\d{1,2})$/.exec(raw);
@@ -105,7 +111,7 @@ export function cleanPlanScheme(raw: unknown, todayISO: string, current?: string
     return `wave:${s.start ?? todayISO}`;
   }
   // The Odd squad block kinds are set by the program, not picked in a plan.
-  if (s.kind === "LADDER" || s.kind === "DENSITY" || s.kind === "CARRY" || s.kind === "CLUBS") return schemeKey(s);
+  if (s.kind === "LADDER" || s.kind === "DENSITY" || s.kind === "CARRY" || s.kind === "CLUBS" || s.kind === "MAX") return schemeKey(s);
   if (s.sets < 1 || s.sets > 10) return null;
   if (s.kind === "RANGE" && !(s.min >= 1 && s.max >= s.min && s.max <= 50)) return null;
   if (s.kind === "SAME" && !(s.reps >= 1 && s.reps <= 50)) return null;
@@ -122,6 +128,7 @@ export function schemeLabel(s: Scheme): string {
   if (s.kind === "DENSITY") return `${s.minutes} min · sets of 5`;
   if (s.kind === "CARRY") return "Shuttle carry";
   if (s.kind === "CLUBS") return "Clubs";
+  if (s.kind === "MAX") return "Work up to a heavy single";
   return `${s.sets} × ${s.reps}`;
 }
 
@@ -196,6 +203,9 @@ export type Program = {
    *  weekday, then each day's blocks. Picked again after it ends, it starts
    *  the builder over (no saved version). */
   builder?: boolean;
+  /** The Max test week (v0.869): one week, each main lift tested to a 1-rep
+   *  max; companion lifts as usual. Ends by asking whether to use the results. */
+  maxTest?: boolean;
 };
 
 const SQUAT = ["back squat", "squat", "front squat", "goblet squat"];
@@ -288,6 +298,12 @@ const main = (key: string, label: string, muscleGroup: MuscleGroup, match: strin
   scheme: WAVE,
   main: true,
   ...(lower ? { lower: true } : {}),
+});
+/** A Max test week's lift (v0.869): optional, so a lift can sit the week out. */
+const maxRole = (key: string, label: string, muscleGroup: MuscleGroup, match: string[], lower = false): ProgramRole => ({
+  ...main(key, label, muscleGroup, match, lower),
+  scheme: { kind: "MAX" },
+  optional: true,
 });
 const extra = (
   key: string,
@@ -620,6 +636,52 @@ const BASE_PROGRAMS: readonly Program[] = [
       },
     ],
   },
+  {
+    key: "max-test",
+    maxTest: true,
+    name: "Max test week",
+    blurb:
+      "One week to find your 1-rep max on squat, bench, deadlift and press, one a day (NSCA protocol): warm-ups, then singles. " +
+      "Two lighter lifts follow each test. At the end, use the results for your next program or keep your training maxes.",
+    weeks: 1,
+    lightWeeks: [],
+    testWeeks: [1],
+    defaultDays: [1, 2, 4, 5],
+    days: [
+      {
+        name: "Squat test",
+        roles: [
+          maxRole("squat", "Squat", "LEGS", SQUAT, true),
+          extra("lunge", "Single leg", "LEGS", LUNGE, same(3, 8), true, ["SQUAT"]),
+          extra("legcurl", "Hamstrings", "LEGS", LEG_CURL, same(3, 10), true, ["HINGE"], HAM_GROUPS),
+        ],
+      },
+      {
+        name: "Bench test",
+        roles: [
+          maxRole("bench", "Bench", "CHEST", BENCH),
+          extra("dbrow", "Pull", "BACK", DB_ROW, same(3, 8), false, ["PULL"]),
+          extra("tri", "Triceps", "ARMS", TRI, same(3, 10)),
+        ],
+      },
+      {
+        name: "Deadlift test",
+        roles: [
+          maxRole("deadlift", "Deadlift", "DEADLIFT", DEAD, true),
+          extra("push", "Push", "CHEST", PUSH, same(3, 10), false, ["PUSH"]),
+          extra("legraise", "Core", "CORE", LEG_RAISE, same(3, 10), false, ["CORE"]),
+        ],
+      },
+      {
+        name: "Press test",
+        roles: [
+          maxRole("press", "Press", "SHOULDERS", PRESS),
+          extra("chin", "Pull", "BACK", CHIN, same(3, 8), false, ["PULL"]),
+          extra("curl", "Curl", "ARMS", CURL, same(3, 10)),
+        ],
+      },
+    ],
+  },
 ];
 
 /** Odd squad's blocks (v0.732). */
@@ -785,6 +847,7 @@ export function weekIntent(program: Program, week: number): Intent {
 
 /** "Week 2 of 4", "Week 4 of 4 · light", "Week 6 of 6 · test". */
 export function weekLabel(program: Program, week: number): string {
+  if (program.maxTest) return "Max test week";
   // The 7th week (v0.783): "7th week · deload", "7th week · test", or just
   // "7th week" until it's picked.
   if (program.seventhKind && week === program.weeks) {
@@ -880,7 +943,14 @@ export function targetsFor(input: {
   const load = (w: number) => (bells ? bellAtOrUnder(w, bells) : roundLoad(w, unit));
   const rawIntent = weekIntent(program, week);
   // Odd squad's test week: the main lifts test, everything else goes light.
-  const intent = rawIntent === "TEST" && program.testMainOnly && !input.main ? "LIGHT" : rawIntent;
+  // The Max test week (v0.869): the main lifts test, the rest are ordinary sets.
+  if (program.maxTest && scheme.kind === "MAX") {
+    const est = trainingMax ? trainingMax / 0.9 : null;
+    return est
+      ? maxTestSets(est, !!lower, unit)
+      : maxTestSets(100, !!lower, unit).map((s) => ({ ...s, weight: null }));
+  }
+  const intent = program.maxTest ? null : rawIntent === "TEST" && program.testMainOnly && !input.main ? "LIGHT" : rawIntent;
 
   const odd = oddTargets({ ...input, intent, up, load });
   if (odd) return odd;

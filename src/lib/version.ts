@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.868.0";
+export const APP_VERSION = "0.869.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -209,11 +209,20 @@ export const MIGRATIONS = [
   "194_push_about",
   "195_program_start_weights",
   "196_program_picks_max_test",
+  "197_drop_max_test_week",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.869.0",
+    summary: [
+      "Max test week is now its own one-week program: squat, bench, deadlift and press, one test a day, each followed by two lighter lifts. Set it up like any program: days (skip any test), lifts, off days, starting numbers.",
+      "When the week ends, or every lift has its single, What's next shows your results: use each best (training max at 90%) or keep your training max, then pick your next program. It starts from those numbers.",
+      "The add-on test week from 0.868 is gone; What's next at the end of a program offers the Max test week instead.",
+    ],
+  },
   {
     version: "0.868.0",
     summary: [

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bestStrength, maxTestSets, trainingMaxFromStrength, weightForRepsInTank } from "@/lib/workouts/strength";
 import { carryFinishers } from "@/lib/workouts/other-days";
 import { startSetsText } from "@/lib/workouts/start-text";
+import { parseScheme, programByKey, targetsFor, weekLabel } from "@/lib/workouts/programs";
 
 describe("starting strength (v0.866)", () => {
   it("takes the best estimate from the last 8 weeks, not the heaviest ever", () => {
@@ -58,5 +59,20 @@ describe("maxTestSets", () => {
     const sets = maxTestSets(100, false, "kg");
     expect(sets[5].weight).toBe(102.5);
     expect(sets[3].weight).toBe(92.5);
+  });
+});
+
+describe("Max test week program", () => {
+  const program = programByKey("max-test")!;
+  it("tests the main lift from the training max; companions are ordinary sets", () => {
+    expect(weekLabel(program, 1)).toBe("Max test week");
+    const main = targetsFor({ program, week: 1, scheme: { kind: "MAX" }, unit: "lb", lower: true, trainingMax: 270, last: [], main: true });
+    expect(main.map((s) => s.weight)).toEqual([135, 195, 255, 275, 300, 309]);
+    const comp = targetsFor({ program, week: 1, scheme: { kind: "SAME", sets: 3, reps: 8 }, unit: "lb", last: [], startWeight: 100 });
+    expect(comp).toEqual([{ weight: 100, reps: 8 }, { weight: 100, reps: 8 }, { weight: 100, reps: 8 }]);
+  });
+  it("stores its scheme as max", () => {
+    expect(parseScheme("max")).toEqual({ kind: "MAX" });
+    expect(program.days.every((d) => d.roles.some((r) => r.main && r.scheme.kind === "MAX" && r.optional))).toBe(true);
   });
 });

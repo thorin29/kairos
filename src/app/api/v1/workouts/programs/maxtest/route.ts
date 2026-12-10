@@ -7,9 +7,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * The max test's results (v0.868). Body: { programId?, use: { poolExerciseId:
- * bool } } — true makes that lift's training max 90% of its best single,
- * false keeps it. Ends the max-test week.
+ * The Max test week's results (v0.869 program; v0.868 week). Body: {
+ * programId?, use: { poolExerciseId: bool } } — true makes that lift's
+ * training max 90% of its best single, false keeps the one carried in. The
+ * next program starts from them.
  */
 export async function POST(req: NextRequest) {
   const authed = await requireDevice(req);
@@ -19,6 +20,6 @@ export async function POST(req: NextRequest) {
   const use: Record<string, boolean> = {};
   for (const [k, v] of Object.entries(b.use as Record<string, unknown>)) use[k] = v === true;
   const ok = await answerMaxTest(authed.device.person.id, typeof b.programId === "string" ? b.programId : null, use);
-  if (!ok) return apiError("not_found", "No max test to answer.");
+  if (!ok) return apiError("not_found", "No Max test week running.");
   return apiOk({ status: "ok" });
 }

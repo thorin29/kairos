@@ -397,18 +397,6 @@ export function ProgramCard({
             What&rsquo;s next?
           </button>
         )}
-        {a.maxTest && (!a.maxTest.inWeek || a.maxTest.results.some((r) => r.best != null)) && (
-          <MaxTestResults
-            test={a.maxTest}
-            busy={pending}
-            onSave={(use) =>
-              start(async () => {
-                await answerMaxTestFor(userId, a.id, use);
-                done();
-              })
-            }
-          />
-        )}
         {/* Programs beside the first (v0.749): each its own week, What's next and End. */}
         {(data.also ?? []).map((x) => (
           <div key={x.id} className="border-t border-hairline pt-3">
@@ -485,10 +473,11 @@ export function ProgramCard({
                     done();
                   })
                 }
-                onMaxTest={() =>
+                onSaveTest={(use) =>
                   start(async () => {
-                    await nextProgramBlock(userId, false, undefined, x.id, true);
+                    await answerMaxTestFor(userId, x.id, use);
                     setNextId(null);
+                    setEndingId(x.id);
                     done();
                   })
                 }
@@ -573,13 +562,18 @@ export function ProgramCard({
                 done();
               })
             }
-            onMaxTest={() =>
+            onSaveTest={(use) =>
               start(async () => {
-                await nextProgramBlock(userId, false, undefined, undefined, true);
+                await answerMaxTestFor(userId, a.id, use);
                 setCycleOpen(false);
+                setChoosing(true);
                 done();
               })
             }
+            onMaxTestWeek={() => {
+              setCycleOpen(false);
+              pick("max-test");
+            }}
             onNewPlan={() => {
               setCycleOpen(false);
               setChoosing(true);
@@ -1034,7 +1028,8 @@ export function WhatsNext({
   onContinue,
   onNewPlan,
   onTry,
-  onMaxTest,
+  onSaveTest,
+  onMaxTestWeek,
 }: {
   active: ProgramInfo;
   busy: boolean;
@@ -1043,8 +1038,10 @@ export function WhatsNext({
   onNewPlan: () => void;
   /** Start the harder program (its setup). */
   onTry: (key: string) => void;
-  /** A max-test week first (v0.868), then the next cycle. */
-  onMaxTest?: () => void;
+  /** The Max test week's results (v0.869): saves them, then the next program. */
+  onSaveTest?: (use: Record<string, boolean>) => void;
+  /** Set up the Max test week next (v0.869). */
+  onMaxTestWeek?: () => void;
 }) {
   const [on, setOn] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(active.maxes.map((m) => [m.poolExerciseId, (active.check.find((c) => c.poolExerciseId === m.poolExerciseId)?.suggest ?? m.step) !== 0])),
@@ -1057,6 +1054,14 @@ export function WhatsNext({
     return c && c.suggest !== 0 ? c.suggest : (m?.step ?? 5);
   };
   const h = active.harder;
+  // The Max test week (v0.869): its results, then a new program.
+  if (active.maxTest) {
+    return (
+      <Modal title={`${active.name}: results`} onClose={onClose}>
+        <MaxTestResults test={active.maxTest} busy={busy} onSave={(use) => onSaveTest?.(use)} />
+      </Modal>
+    );
+  }
   return (
     <Modal title={`${active.name}: what\u2019s next?`} onClose={onClose}>
       <div className="space-y-4">
@@ -1115,9 +1120,9 @@ export function WhatsNext({
           >
             Continue {active.name} · cycle {active.cycle + 1}
           </button>
-          {onMaxTest && (
-            <button type="button" disabled={busy} onClick={onMaxTest} className={`${QUIET} justify-center`}>
-              Max test next week, then cycle {active.cycle + 1}
+          {onMaxTestWeek && (
+            <button type="button" onClick={onMaxTestWeek} className={`${QUIET} justify-center`}>
+              Max test week · find your 1-rep maxes
             </button>
           )}
           <button type="button" onClick={onNewPlan} className={`${QUIET} justify-center`}>
@@ -1154,7 +1159,7 @@ const PLAN_WIDE: readonly string[] = ["Other days", "Warm-up", "Cardio", "Finish
 const COMPANION_SCHEMES = SCHEME_CHOICES.filter((c) => c.key !== "wave");
 
 /** What a main lift's tag says: 5/3/1, or Waves for wave loading. */
-const mainTag = (key: string) => (key.startsWith("wendler") ? "5/3/1" : key === "wave-loading" ? "Waves" : "Main");
+const mainTag = (key: string) => (key.startsWith("wendler") ? "5/3/1" : key === "wave-loading" ? "Waves" : key === "max-test" ? "Test" : "Main");
 
 /**
  * Setting a program up, a step at a time: a weekday for each program day (two
@@ -1229,6 +1234,14 @@ function ProgramSetupSteps({
   ).map((x) => (x === "Maxes" && newStart ? "Weights" : x));
   const cur = steps[step];
   const [days, setDays] = useState<number[]>(presetDays ?? initial?.days ?? program.defaultDays);
+  // The Max test week (v0.869): days whose lift sits the week out. They hold
+  // nothing; sent on a tested day's weekday, as the server keeps them.
+  const [skip, setSkip] = useState<Set<number>>(() => new Set());
+  const liveDays = days.filter((_, i) => !skip.has(i));
+  const firstLive = days.findIndex((_, i) => !skip.has(i));
+  const sentDays = days.map((d, i) => (skip.has(i) ? days[firstLive] : d));
+  const sentPicks = (p: Record<string, string | null>) =>
+    Object.fromEntries(Object.entries(p).map(([k, v]) => [k, removed.has(k) || skip.has(Number(k.split(":")[0])) ? null : v]));
   const [picks, setPicks] = useState<Record<string, string | null>>(() => {
     if (initial) return { ...initial.picks };
     const out: Record<string, string | null> = {};
@@ -1322,16 +1335,15 @@ function ProgramSetupSteps({
         const tm = tmOf(id);
         if (tm) maxes[id] = tm;
       }
-    const finalPicks = Object.fromEntries(Object.entries(picks).map(([k, v]) => [k, removed.has(k) ? null : v]));
     onStart({
-      days,
-      picks: finalPicks,
+      days: sentDays,
+      picks: sentPicks(picks),
       tops: {},
       maxes,
       ...(newStart ? { startWeights: { ...(shown?.startWeights ?? {}), ...startOver } } : {}),
       schemes,
       added: added
-        .filter((a) => a.poolExerciseId)
+        .filter((a) => a.poolExerciseId && !skip.has(a.day))
         .map((a) => ({
           day: a.day,
           poolExerciseId: a.poolExerciseId,
@@ -1339,15 +1351,15 @@ function ProgramSetupSteps({
         })),
       warmup: warmup !== "none",
       ...(warmup !== "none" ? { warmupRoutine: warmup } : {}),
-      ...otherPayload(days, other, cardioDays, conditioning),
-      ...(alongside ? {} : { finishers: Object.fromEntries([...new Set(days)].map((d) => [String(d), finishers[d] ?? "none"])) }),
+      ...otherPayload(liveDays, other, cardioDays, conditioning),
+      ...(alongside ? {} : { finishers: Object.fromEntries([...new Set(liveDays)].map((d) => [String(d), finishers[d] ?? "none"])) }),
     });
   };
 
   // The week before Start (v0.748).
   const review = MONDAY_FIRST.map((d) => {
     const parts: string[] = [];
-    const prog = program.days.filter((_, i) => days[i] === d).map((x) => x.name);
+    const prog = program.days.filter((_, i) => days[i] === d && !skip.has(i)).map((x) => x.name);
     const k = splitOther(other[d] ?? "skip").kind;
     const work = prog.length > 0 || (k !== "rest" && k !== "skip");
     if (warmup !== "none" && work && k !== "mobility" && k !== "stretching") parts.push("Warm-up");
@@ -1355,7 +1367,7 @@ function ProgramSetupSteps({
     const fin = prog.length ? splitOther(finishers[d] ?? "none").kind : "none";
     if (fin !== "none") parts.push(FINISH_LABEL[fin] ?? fin);
     if (!prog.length && k !== "skip" && k !== "cardio" && k !== "conditioning") parts.push(otherWords(k));
-    const p = otherPayload(days, other, cardioDays, conditioning);
+    const p = otherPayload(liveDays, other, cardioDays, conditioning);
     if (p.cardioDays.includes(d)) parts.push("Cardio");
     if (p.conditioningDays.includes(d)) parts.push("Conditioning");
     return { day: d, parts };
@@ -1374,11 +1386,31 @@ function ProgramSetupSteps({
             {program.days.map((d, i) => (
               <div key={`${d.name}-${i}`} className="space-y-1.5">
                 <p className="text-sm font-semibold">{d.name}</p>
-                <DayChips
-                  label={d.name}
-                  value={[days[i]]}
-                  onToggle={(w) => setDays((cur) => cur.map((x, k) => (k === i ? w : x)))}
-                />
+                {!skip.has(i) && (
+                  <DayChips
+                    label={d.name}
+                    value={[days[i]]}
+                    onToggle={(w) => setDays((cur) => cur.map((x, k) => (k === i ? w : x)))}
+                  />
+                )}
+                {program.maxTest && (
+                  <button
+                    type="button"
+                    aria-pressed={skip.has(i)}
+                    disabled={!skip.has(i) && liveDays.length <= 1}
+                    onClick={() =>
+                      setSkip((s) => {
+                        const n = new Set(s);
+                        if (n.has(i)) n.delete(i);
+                        else n.add(i);
+                        return n;
+                      })
+                    }
+                    className={`${QUIET} text-xs`}
+                  >
+                    {skip.has(i) ? "Skipped this week · add it back" : "Skip this test"}
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -1386,7 +1418,7 @@ function ProgramSetupSteps({
 
         {cur === "Other days" && (
           <OtherDaysStep
-            programDays={days}
+            programDays={liveDays}
             other={other}
             had={editMode ? otherDays : undefined}
             userId={userId}
@@ -1399,6 +1431,7 @@ function ProgramSetupSteps({
             {/* In weekday order, whatever order the program lists its days (v0.624). */}
             {program.days
               .map((d, i) => [d, i] as const)
+              .filter(([, i]) => !skip.has(i))
               .sort((a, b) => days[a[1]] - days[b[1]] || a[1] - b[1])
               .map(([d, i]) => {
                 const roles = d.roles.filter((r) => !removed.has(`${i}:${r.key}`));
@@ -1501,7 +1534,7 @@ function ProgramSetupSteps({
             onDays={setConditioning}
             userId={userId}
             liftDays={MONDAY_FIRST.flatMap((d) => {
-              const names = program.days.filter((_, i) => days[i] === d).map((x) => x.name);
+              const names = program.days.filter((_, i) => days[i] === d && !skip.has(i)).map((x) => x.name);
               return names.length ? [{ day: d, name: names.join(" + ") }] : [];
             })}
             finishers={finishers}
@@ -1515,10 +1548,10 @@ function ProgramSetupSteps({
             userId={userId}
             input={{
               key: program.key,
-              days,
-              picks: Object.fromEntries(Object.entries(picks).map(([k, v]) => [k, removed.has(k) ? null : v])),
+              days: sentDays,
+              picks: sentPicks(picks),
               schemes,
-              added: added.filter((a) => a.poolExerciseId).map((a) => ({ day: a.day, poolExerciseId: a.poolExerciseId, scheme: a.scheme || null })),
+              added: added.filter((a) => a.poolExerciseId && !skip.has(a.day)).map((a) => ({ day: a.day, poolExerciseId: a.poolExerciseId, scheme: a.scheme || null })),
             }}
             maxOver={maxOver}
             startOver={startOver}
@@ -1784,9 +1817,10 @@ export function ProgramSection({ userId, onChanged }: { userId: string; onChange
 
 
 /**
- * The max test's results (v0.868): each main lift's best single and the
- * training max it would make. Per lift: use it (the training max becomes 90%
- * of it) or keep the training max. Saving ends the max-test week.
+ * The Max test week's results (v0.869): each tested lift's best single and
+ * the training max it would make. Per lift: use it (the training max becomes
+ * 90% of it) or keep the training max carried in. Then a new program, which
+ * starts from these.
  */
 function MaxTestResults({
   test,
@@ -1798,11 +1832,10 @@ function MaxTestResults({
   onSave: (use: Record<string, boolean>) => void;
 }) {
   const [use, setUse] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(test.results.map((r) => [r.poolExerciseId, r.best != null && r.tm != null])),
+    Object.fromEntries(test.results.map((r) => [r.poolExerciseId, r.best != null])),
   );
   return (
-    <div className="space-y-2 rounded-xl border border-hairline p-3">
-      <p className="text-sm font-semibold">Max test results</p>
+    <div className="space-y-3">
       <div className="divide-y divide-hairline">
         {test.results.map((r) => (
           <div key={r.poolExerciseId} className="flex items-center gap-3 py-2">
@@ -1810,13 +1843,11 @@ function MaxTestResults({
               <span className="block truncate text-sm font-semibold">{r.name}</span>
               <span className="tabular block text-xs text-muted">
                 {r.best == null
-                  ? "Not tested"
-                  : r.tm != null
-                    ? `Best ${r.best} · training max ${r.tm} → ${use[r.poolExerciseId] ? r.newTm : r.tm}`
-                    : `Best ${r.best}: used for your next program's weights`}
+                  ? `Not tested${r.tm != null ? ` · training max ${r.tm}` : ""}`
+                  : `Best ${r.best} · training max ${r.tm ?? "none"} → ${use[r.poolExerciseId] ? r.newTm : (r.tm ?? "none")}`}
               </span>
             </span>
-            {r.best != null && r.tm != null && (
+            {r.best != null && (
               <button
                 type="button"
                 aria-pressed={!!use[r.poolExerciseId]}
@@ -1832,7 +1863,7 @@ function MaxTestResults({
         ))}
       </div>
       <button type="button" disabled={busy} onClick={() => onSave(use)} className={`${PRIMARY} w-full justify-center`}>
-        {test.inWeek ? "Save results" : "Save"}
+        Save, then pick your next program
       </button>
     </div>
   );

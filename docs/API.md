@@ -349,7 +349,17 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
-v0.868: `POST workouts/programs/block` adds `maxTest: true` — a max test
+v0.869: the Max test week is a program (`key: "max-test"`, 1 week; main
+roles scheme `"max"`, optional). `POST workouts/programs/block` no longer
+reads `maxTest`. Program choices add `maxTest: true`; a start (or preview)
+whose day has no main pick skips that day (no companions; its weekday is
+set to the first tested day's). Program info `maxTest` (same shape) is set
+for this program only: `week` is its start, `inWeek` until it ends;
+`blockDone` also once every tested lift has a single. `POST
+workouts/programs/maxtest` answers it; the next program's preview carries
+its training maxes (rep-scheme lifts start from them too).
+
+v0.868 (replaced by v0.869): `POST workouts/programs/block` adds `maxTest: true` — a max test
 week first (main lifts work up to a single, companions trimmed), the next
 cycle after it. `POST workouts/programs/maxtest` (new): `{ programId?, use:
 { poolExerciseId: bool } }` — true sets that lift's training max to 90% of

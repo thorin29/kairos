@@ -1,5 +1,27 @@
 # Decisions
 
+## 2026-12 — Max test week as its own program (v0.869, app 0.638)
+
+- **Replaces v0.868's add-on week.** Owner: the test is a full one-week
+  program, chosen when a program ends, set up with the same workflow (days,
+  lifts with companions, off days, starting numbers). Migration 197 drops
+  `maxTestWeek`; `picks` (fresh companions) stays.
+- **The big four** (owner's pick): Squat, Bench, Deadlift, Press tests, one
+  a day (default Mon, Tue, Thu, Fri: squat and deadlift apart). Each main
+  role is optional; "Skip this test" drops that day and its companions.
+- **Companions** after a max effort: two lighter lifts, 3 × 8 or 3 × 10,
+  started 2 reps short of failure. Squat: single leg, hamstrings. Bench:
+  row, triceps. Deadlift: push, core (no more hinge work that day). Press:
+  pull-up/chin, curl. All swappable.
+- **Numbers.** Attempts start from the training max (carried from the
+  program just run, else 90% of the 8-week estimate), NSCA work-up as in
+  v0.868. Results: per lift, use (training max = 90% of the best single) or
+  keep. The next program carries these training maxes, and its rep-scheme
+  lifts start from them (2 in the tank) instead of "same as last time".
+- **Done** when the week ends or every tested lift has a single; What's
+  next is then only the results, then the program picker. Every other
+  program's What's next offers the Max test week.
+
 ## 2026-12 — Max test week and fresh companion picks (v0.868, app 0.637)
 
 - **Offered at a cycle's end, to anyone.** What's next adds "Max test next
