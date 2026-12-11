@@ -19,8 +19,10 @@ import { drawTrips, loadMaps, touchInline } from "./map-kit";
  * Smoothness and cost: the map is created once per visit (Google bills per
  * map load) and never rebuilt — refreshes only move markers, gliding them to
  * their new spot. Kairos is asked every 30 s while the tab is visible (that
- * never calls Google). The view isn't re-fitted after the first load, so it
- * stays where you've panned. Full screen is the same map grown to the window.
+ * never calls Google). The view fits everyone on the first load and again
+ * when the page comes back after a minute or more hidden (v0.870.1: the app
+ * keeps this page loaded between visits, so reopening Family map showed
+ * wherever it was left). Otherwise it stays where you've panned. Full screen is the same map grown to the window.
  * Tracks (today, per person) and Follow ride on the same refresh.
  */
 
@@ -29,6 +31,8 @@ const POLL_MS = 30_000;
  *  phone that's live sends. */
 const FOLLOW_POLL_MS = 10_000;
 const GLIDE_MS = 900;
+/** Hidden this long, the map fits everyone again on return (v0.870.1). */
+const REFIT_AFTER_MS = 60_000;
 /** Follow zooms in at least this far: streets and buildings around them. */
 const FOLLOW_ZOOM = 17;
 const TRACKS_KEY = "kairos.places.tracks";
@@ -380,8 +384,16 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
       if (alive) void pullTracks(tracksOnRef.current);
     };
     const t = setInterval(pull, following ? FOLLOW_POLL_MS : POLL_MS);
+    let hiddenAt = 0;
     const onVis = () => {
-      if (document.visibilityState === "visible") void pull();
+      if (document.visibilityState !== "visible") {
+        hiddenAt = Date.now();
+        return;
+      }
+      // Back after a while (reopening Family map in the app): fit everyone
+      // again once the fresh positions land, unless following someone.
+      if (!following && hiddenAt > 0 && Date.now() - hiddenAt >= REFIT_AFTER_MS) fitted.current = false;
+      void pull();
     };
     document.addEventListener("visibilitychange", onVis);
     return () => {

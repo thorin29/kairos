@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Family map refits on return (v0.870.1)
+
+- The map fit everyone only on its first load. The app keeps the page loaded
+  between visits (0.602), so reopening Family map showed the old view, with
+  people since moved off it. Now, back after 60 s or more hidden, the next
+  refresh fits everyone again (same rules: one spot → neighborhood zoom).
+  Not while following someone; a shorter look away keeps your pan.
+
 ## 2026-12 — Shopping on Action items (v0.870, app 0.639)
 
 - **Tile line as totals** (owner's pick of four mocked options): "4 items ·
