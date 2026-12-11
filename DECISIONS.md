@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-12 — Faces centered on the spot (v0.871)
+
+- Markers were anchored at their bottom edge, which with a speed showing was
+  the speed chip, so a driver's face floated above the road. Owner's pick
+  over a pin with a point or a dot on a stem: the face centered on the spot
+  (as Find My). `Face` and `ClusterFace` end their box halfway down the
+  54 px face (`-mb-[27px]`); the speed hangs below, outside the box, so it
+  never moves the face. Tracks and a fanned group's spokes now end at the
+  face's center. Fit padding back to even-ish (64 top, 72 sides and bottom
+  for the speed), replacing v0.870.2's top-heavy padding.
+
 ## 2026-12 — Fit padding for faces (v0.870.2)
 
 - Markers hang above their spot (anchored at the bottom), so an even 64 px

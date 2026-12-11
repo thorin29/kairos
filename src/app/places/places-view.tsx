@@ -92,14 +92,20 @@ function Movement({ p, className = "h-4 w-4" }: { p: LivePerson; className?: str
   );
 }
 
+/**
+ * A person's face, centered on their spot (v0.871). Markers hang above their
+ * position (anchored at the bottom), so the face's box ends halfway down it
+ * (-mb-[27px] of its 54 px) and the speed hangs below, outside the box, never
+ * moving the face off the spot.
+ */
 function Face({ p }: { p: LivePerson }) {
   return (
-    <div className={`flex flex-col items-center ${p.stale ? "opacity-60" : ""}`}>
+    <div className={`relative -mb-[27px] ${p.stale ? "opacity-60" : ""}`}>
       <div className="rounded-full bg-white p-[3px] shadow-md">
         <Avatar name={p.name} color={p.color} avatarPath={p.avatarPath} avatarPosition={p.avatarPosition} size="md" />
       </div>
       {p.moving && (
-        <span className="mt-0.5 rounded-full bg-ink px-1.5 py-0.5 text-[0.65rem] font-semibold leading-4 text-white">
+        <span className="absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-1.5 py-0.5 text-[0.65rem] font-semibold leading-4 text-white">
           <Movement p={p} className="h-3.5 w-3.5" />
         </span>
       )}
@@ -107,10 +113,11 @@ function Face({ p }: { p: LivePerson }) {
   );
 }
 
-/** Several people in one spot: stacked avatars and how many. */
+/** Several people in one spot: stacked avatars and how many, centered on
+ *  the group's middle (v0.871, as Face). */
 function ClusterFace({ people }: { people: LivePerson[] }) {
   return (
-    <div className="flex items-center rounded-full bg-white py-[3px] pl-[3px] pr-2 shadow-md">
+    <div className="-mb-[27px] flex items-center rounded-full bg-white py-[3px] pl-[3px] pr-2 shadow-md">
       {people.slice(0, 3).map((p, i) => (
         <span key={p.id} className={i > 0 ? "-ml-4" : undefined}>
           <Avatar name={p.name} color={p.color} avatarPath={p.avatarPath} avatarPosition={p.avatarPosition} size="md" />
@@ -479,9 +486,9 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
       map.setZoom(15);
       return;
     }
-    // Faces sit above their spot (v0.870.2): room for a whole face (and a
-    // group's wider pill) inside the edges, most of it at the top.
-    map.fitBounds(b, { top: 110, right: 72, bottom: 40, left: 72 });
+    // Faces are centered on their spot (v0.871): room for a whole face (and
+    // a group's wider pill) inside the edges, and the speed below.
+    map.fitBounds(b, { top: 64, right: 72, bottom: 72, left: 72 });
   }, []);
 
   // Place, glide and redraw markers whenever the data changes.
