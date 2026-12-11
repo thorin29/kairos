@@ -479,7 +479,9 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
       map.setZoom(15);
       return;
     }
-    map.fitBounds(b, 64);
+    // Faces sit above their spot (v0.870.2): room for a whole face (and a
+    // group's wider pill) inside the edges, most of it at the top.
+    map.fitBounds(b, { top: 110, right: 72, bottom: 40, left: 72 });
   }, []);
 
   // Place, glide and redraw markers whenever the data changes.

@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Fit padding for faces (v0.870.2)
+
+- Markers hang above their spot (anchored at the bottom), so an even 64 px
+  fit cut off whoever was northmost. Padding is now 110 px top, 72 px
+  sides (a group's pill), 40 px bottom.
+
 ## 2026-12 — Family map refits on return (v0.870.1)
 
 - The map fit everyone only on its first load. The app keeps the page loaded
