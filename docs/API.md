@@ -349,6 +349,11 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.872: dashboard adds `readingBooks` ([{ bookId, title, unit, pct }]):
+unfinished, unshelved books with no open goal, how far through (0–100).
+Responses over 1 s or 512 KB are logged in the server log (`[slow]` /
+`[big]`, with method, path, time, status, size).
+
 v0.870: dashboard adds `shoppingOthers` ([{ storeId, storeName,
 shopperName, got, total }]): shopping runs under way by someone else, for
 the Action items page. Web `/groceries?store=<id>` shows that store alone.

@@ -12,7 +12,7 @@ import { sportLabels } from "@/lib/workouts/history-run";
 import { workoutBar, workoutCard as buildWorkoutCard, type WorkoutCard } from "@/lib/workouts/day-card";
 import { loadDayPlanProgress, loadOverdueWorkoutDates,
   workoutBlocksFor, workoutRestFor } from "@/lib/queries/workout-log";
-import { loadReadingProgress, type ReadingProgress } from "@/lib/queries/reading";
+import { loadOpenBooks, loadReadingProgress, type OpenBook, type ReadingProgress } from "@/lib/queries/reading";
 import { SCHOOL_TYPE_LABEL } from "@/lib/school";
 import { CATEGORY_LABELS } from "@/lib/colors";
 import { dayOfWeek, formatDueShort, fromDateColumn } from "@/lib/dates";
@@ -123,6 +123,8 @@ export type ApiDashboard = {
   workoutCard: WorkoutCard | null;
   /** Per-book reading-goal progress for the Book reading home section. */
   reading: ReadingProgress[];
+  /** v0.872: books being read with no open goal; the tile shows them too. */
+  readingBooks: OpenBook[];
   groups: { category: Category; label: string; items: ApiTask[] }[];
   /** The person's own reading-plan entry for the day, shown in the Bible group
    *  as "Personal bible reading" and toggled via /reading/mark. Null when they
@@ -444,7 +446,7 @@ export async function loadApiDashboard(
   // (`pendingMoneyCount` above has no date at all — a pending approval is a
   // pending approval; it is current state, not a property of a day.)
   const choreBadges = await loadChoreBadges(userId, dayISO);
-  const reading = await loadReadingProgress(userId, dayISO);
+  const [reading, readingBooks] = await Promise.all([loadReadingProgress(userId, dayISO), loadOpenBooks(userId)]);
   // "Overdue" is measured against the real today by definition, so asking for a
   // future day must not invent a number for it.
   const workoutOverdue =
@@ -489,6 +491,7 @@ export async function loadApiDashboard(
     workoutBlocks,
     workoutCard,
     reading,
+    readingBooks,
     groups,
     personalReading,
     upForGrabs,

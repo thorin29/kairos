@@ -285,3 +285,21 @@ export async function loadReadingProgress(
   }
   return out;
 }
+
+/** A book being read with no open goal (v0.872): shown on the home tile with
+ *  how far through it you are, so the tile stays while books are unfinished. */
+export type OpenBook = { bookId: string; title: string; unit: "PAGES" | "CHAPTERS"; pct: number };
+
+export async function loadOpenBooks(userId: string): Promise<OpenBook[]> {
+  const books = (await prisma.book.findMany({
+    where: { userId, finishedAt: null, shelved: false, goals: { none: { completed: false } } },
+    select: { id: true, title: true, unit: true, position: true, length: true },
+    orderBy: { createdAt: "asc" },
+  })) as { id: string; title: string; unit: string; position: number; length: number }[];
+  return books.map((b) => ({
+    bookId: b.id,
+    title: b.title,
+    unit: b.unit as "PAGES" | "CHAPTERS",
+    pct: b.length > 0 ? Math.max(0, Math.min(100, Math.round((b.position / b.length) * 100))) : 0,
+  }));
+}

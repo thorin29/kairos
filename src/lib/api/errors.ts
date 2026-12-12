@@ -1,3 +1,4 @@
+import { endTiming } from "@/lib/api/timing";
 import { NextResponse } from "next/server";
 
 /**
@@ -51,6 +52,7 @@ export function apiError(
   const body: ErrorBody = { error: { code, message } };
   if (extra?.fields) body.error.fields = extra.fields;
   const res = NextResponse.json(body, { status: STATUS[code] });
+  endTiming(STATUS[code], null);
   if (extra?.retryAfterSec && extra.retryAfterSec > 0) {
     res.headers.set("Retry-After", String(extra.retryAfterSec));
   }
@@ -60,5 +62,8 @@ export function apiError(
 /** A successful JSON response. The client tolerates unknown fields, so adding
  *  fields is always safe within v1. */
 export function apiOk(data: unknown, status = 200): NextResponse {
-  return NextResponse.json(data, { status });
+  // v0.872: serialized here, so a slow or large response logs its size.
+  const text = JSON.stringify(data) ?? "null";
+  endTiming(status, Buffer.byteLength(text));
+  return new NextResponse(text, { status, headers: { "content-type": "application/json" } });
 }

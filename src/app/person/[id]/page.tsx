@@ -18,7 +18,7 @@ import {
   loadWorkoutDayExtras,
 } from "@/lib/queries/workouts";
 import { loadDayPlanProgress, loadOverdueWorkoutDates, workoutBlocksFor, workoutRestFor } from "@/lib/queries/workout-log";
-import { loadReadingProgress } from "@/lib/queries/reading";
+import { loadOpenBooks, loadReadingProgress } from "@/lib/queries/reading";
 import { WorkoutTile } from "@/components/workout-tile";
 import { syncCoreDays } from "@/lib/workouts/core-run";
 import { swapsFor } from "@/lib/workouts/day-swap-run";
@@ -143,10 +143,11 @@ export default async function PersonPage({
 
   // Core days move on to the workout now due before the plan's names are read.
   await syncCoreDays(id, today);
-  const [swaps, overdueWorkoutDays, readingProgress] = await Promise.all([
+  const [swaps, overdueWorkoutDays, readingProgress, openBooks] = await Promise.all([
     swapsFor(id),
     loadOverdueWorkoutDates(id, today),
     loadReadingProgress(id),
+    loadOpenBooks(id),
   ]);
   // A rest day (v0.650): the plan's Rest or Rest / skip pressed. The card reads
   // "Rest day!", or "Complete for today!" when a skipped day got something else.
@@ -258,7 +259,8 @@ export default async function PersonPage({
       />,
     );
   }
-  if (readingProgress.length > 0) {
+  // v0.872: books being read without a goal keep the tile, with how far through.
+  if (readingProgress.length > 0 || openBooks.length > 0) {
     tiles.push(
       <HomeTile key="reading" icon={<BookIcon className="h-[18px] w-[18px]" />} color="#0891b2" label="Reading" href={`/reading?person=${id}`}>
         {readingProgress.slice(0, 3).map((r) => {
@@ -282,6 +284,17 @@ export default async function PersonPage({
             </span>
           );
         })}
+        {openBooks.slice(0, Math.max(0, 3 - readingProgress.length)).map((b) => (
+          <span key={b.bookId} className="block">
+            <span className="block truncate text-sm font-medium">{b.title}</span>
+            <span className="mt-1 flex items-center gap-2">
+              <span className="relative h-1.5 flex-1 rounded-full bg-hairline">
+                <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${b.pct}%`, backgroundColor: "#94a3b8" }} />
+              </span>
+              <span className="tabular w-16 shrink-0 text-right text-xs text-muted">{b.pct}%</span>
+            </span>
+          </span>
+        ))}
       </HomeTile>,
     );
   }

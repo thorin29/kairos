@@ -1,5 +1,23 @@
 # Decisions
 
+## 2026-12 — Finding the app's slowness; goal-free books on the tile (v0.872, app 0.640)
+
+- **Evidence so far (Dec 12):** the website is fast; no long-running queries;
+  `LocationPoint` is 92k rows / 31 MB (not the problem); Kairos and Postgres
+  near 0% CPU. So the time is spent between the phone and the server, or
+  in the app. Nothing measured request times, so now:
+  - Server: `src/lib/api/timing.ts`. `requireDevice` starts a clock in an
+    AsyncLocalStorage (before its first await, so the route shares it);
+    `apiOk` / `apiError` log `[slow]` (≥ 1 s) or `[big]` (≥ 512 KB) with
+    method, path, ms, status and size. `apiOk` serializes itself to know
+    the size.
+  - App: `SlowCallListener` breadcrumbs any call ≥ 2 s, split into waiting
+    for a connection and the server's own time.
+- **Saves outlive the screen (app):** see app DECISIONS 0.640.
+- **Reading tile:** books being read with no open goal (`readingBooks`,
+  `loadOpenBooks`) keep the tile (owner), after the goal books, with a grey
+  bar and % through. Same on the web person page.
+
 ## 2026-12 — Faces centered on the spot (v0.871)
 
 - Markers were anchored at their bottom edge, which with a speed showing was

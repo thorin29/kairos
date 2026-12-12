@@ -1,5 +1,6 @@
 import "server-only";
 import { markDeviceRequest } from "@/lib/activity-context";
+import { startTiming } from "@/lib/api/timing";
 import { randomBytes } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -451,6 +452,8 @@ function invalidTokenResponse(reason: DeviceInvalidReason): NextResponse {
 export async function requireDevice(
   req: NextRequest,
 ): Promise<{ device: AuthedDevice } | { response: NextResponse }> {
+  // v0.872: the slow-request clock, before the first await (see timing.ts).
+  startTiming(req.method, req.nextUrl.pathname);
   const token = bearerToken(req);
   if (!token) {
     return { response: apiError("missing_bearer", "Missing bearer token.") };
@@ -509,6 +512,8 @@ export function withDeviceAuth<Ctx = unknown>(
 export async function requireDeviceForReauth(
   req: NextRequest,
 ): Promise<{ device: AuthedDevice } | { response: NextResponse }> {
+  // v0.872: the slow-request clock, before the first await (see timing.ts).
+  startTiming(req.method, req.nextUrl.pathname);
   const token = bearerToken(req);
   if (!token) {
     return { response: apiError("missing_bearer", "Missing bearer token.") };

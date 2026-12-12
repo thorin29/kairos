@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.871.0";
+export const APP_VERSION = "0.872.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -215,6 +215,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.872.0",
+    summary: [
+      "The Reading tile stays while you have unfinished books, even with no reading goal: those books show how far through you are, with a grey bar.",
+      "Slow or very large app requests are now written to the server log, to track down slowness.",
+    ],
+  },
   {
     version: "0.871.0",
     summary: [
