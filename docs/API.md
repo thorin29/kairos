@@ -349,6 +349,10 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.873: no contract change. The server counts every /api/v1 response per
+path and per phone (Admin → Health, in memory) and logs `[busy]` when a
+phone passes 60 requests in a minute, and `[sync]` for each refresh push.
+
 v0.872: dashboard adds `readingBooks` ([{ bookId, title, unit, pct }]):
 unfinished, unshelved books with no open goal, how far through (0–100).
 Responses over 1 s or 512 KB are logged in the server log (`[slow]` /

@@ -25,6 +25,7 @@ import {
   GearIcon,
   HockeyIcon,
   MapIcon,
+  HeartIcon,
 } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
@@ -127,6 +128,13 @@ const TILES: Tile[] = [
     label: "Activity",
     blurb: "Who changed what, and when",
     icon: <ClockIcon className="h-7 w-7" />,
+    ready: true,
+  },
+  {
+    href: "/admin/health",
+    label: "Health",
+    blurb: "How fast the app is, the busiest phones, and refresh pushes",
+    icon: <HeartIcon className="h-7 w-7" />,
     ready: true,
   },
   {

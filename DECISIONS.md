@@ -1,5 +1,21 @@
 # Decisions
 
+## 2026-12 — Health page and loop guards (v0.873, app 0.641)
+
+- Owner chose 1–4 of the guards proposed after the v0.872.1 refresh loop:
+  1. `[sync]` log line per refresh push, naming the writes behind it
+     (`syncSoon(trigger)` gathers `Model.operation ×n` over its 20 s).
+  2. `[busy]`: a phone over 60 requests in a minute, once a minute while it
+     lasts, with its most-asked request.
+  3. Admin → Health (`src/lib/health.ts`, `/admin/health`): requests per hour
+     and per path (count, avg, slowest, size), phones by requests, the last
+     50 slow requests, refresh pushes with triggers, and warnings (busy phone;
+     over 30 pushes in an hour). In memory, 24 hours, cleared by a restart:
+     no table to grow, nothing kept beyond person names. Paths group ids.
+  4. Rules in ARCHITECTURE.md → Conventions ("No loops, no storms"), and
+     the app's ARCHITECTURE.md.
+- Not built: an outside review pass (5); offered separately.
+
 ## 2026-12 — The slowness: a sync-ping loop (v0.872.1, app 0.640.1)
 
 - Found with v0.872's timing: a bug report showed ~150 `GET /dashboard` in

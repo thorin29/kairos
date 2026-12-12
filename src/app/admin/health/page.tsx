@@ -1,0 +1,181 @@
+import { AdminBack } from "@/components/admin-back";
+import { BUSY_PER_MIN, healthSnapshot } from "@/lib/health";
+import { householdTz } from "@/lib/dates";
+
+export const dynamic = "force-dynamic";
+
+/** More refresh pushes than this in an hour looks like a loop (v0.872.1's was ~180). */
+const SYNC_WARN_PER_HOUR = 30;
+
+const time = (t: number) =>
+  new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: householdTz() });
+const hourLabel = (h: number) =>
+  new Date(h * 3_600_000).toLocaleTimeString("en-US", { hour: "numeric", timeZone: householdTz() });
+
+/**
+ * Health (v0.873): what the app has asked the server for, how long it took,
+ * which phones are busiest, and every refresh push to phones with what set it
+ * off. In memory since the server started; a restart starts it over. Built
+ * after a refresh loop slowed the app for days unnoticed (v0.872.1).
+ */
+export default function HealthPage() {
+  const h = healthSnapshot();
+  const lastHour = h.hours[h.hours.length - 1];
+  const maxReq = Math.max(1, ...h.hours.map((x) => x.requests));
+  const loopy = h.hours.some((x) => x.syncs > SYNC_WARN_PER_HOUR);
+  const totalReq = h.hours.reduce((n, x) => n + x.requests, 0);
+  const totalSync = h.hours.reduce((n, x) => n + x.syncs, 0);
+  const card = "rounded-2xl border border-hairline bg-surface p-5";
+  const th = "py-1.5 pr-3 text-left text-xs font-semibold uppercase tracking-wide text-muted";
+  const td = "tabular py-1.5 pr-3 text-sm";
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-5 px-6 py-8">
+      <AdminBack />
+      <header className="mb-1 mt-5 border-b border-hairline pb-5">
+        <h1 className="font-display text-3xl font-semibold tracking-tight">Health</h1>
+        <p className="mt-2 text-muted">
+          What the app asks the server for, and how fast. Since the server started {time(h.startedAt)}; a restart starts it over.
+        </p>
+      </header>
+
+      <section className={card}>
+        <h2 className="text-lg font-semibold">At a glance</h2>
+        <ul className="mt-3 space-y-1.5 text-sm">
+          <li className={h.busy.length > 0 ? "font-semibold text-red-700" : ""}>
+            {h.busy.length > 0
+              ? `${h.busy.length} time${h.busy.length === 1 ? "" : "s"} a phone made over ${BUSY_PER_MIN} requests in a minute (see below).`
+              : `No phone has made over ${BUSY_PER_MIN} requests in a minute.`}
+          </li>
+          <li className={loopy ? "font-semibold text-red-700" : ""}>
+            {loopy
+              ? `Over ${SYNC_WARN_PER_HOUR} refresh pushes in an hour: possibly a loop (see Refresh pushes).`
+              : `Refresh pushes to phones: ${totalSync} in 24 hours, ${lastHour?.syncs ?? 0} this hour.`}
+          </li>
+          <li>
+            Requests: {totalReq} in 24 hours, {lastHour?.requests ?? 0} this hour. Slow ones (over 1 s): {h.slow.length}
+            {h.slow.length === 50 ? "+" : ""}.
+          </li>
+        </ul>
+      </section>
+
+      <section className={card}>
+        <h2 className="text-lg font-semibold">Requests by hour</h2>
+        <div className="mt-3 space-y-1">
+          {h.hours.map((x) => (
+            <div key={x.hour} className="flex items-center gap-3 text-xs">
+              <span className="tabular w-12 shrink-0 text-right text-muted">{hourLabel(x.hour)}</span>
+              <span className="relative h-2.5 flex-1 rounded-full bg-hairline">
+                <span className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${(x.requests / maxReq) * 100}%` }} />
+              </span>
+              <span className="tabular w-14 shrink-0 text-right">{x.requests}</span>
+              <span className={`tabular w-20 shrink-0 text-right ${x.syncs > SYNC_WARN_PER_HOUR ? "font-semibold text-red-700" : "text-muted"}`}>
+                {x.syncs} push{x.syncs === 1 ? "" : "es"}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className={card}>
+        <h2 className="text-lg font-semibold">Phones</h2>
+        <p className="mt-1 text-sm text-muted">Requests in the last 24 hours, busiest first.</p>
+        {h.devices.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">None yet.</p>
+        ) : (
+          <table className="mt-3 w-full">
+            <thead>
+              <tr>
+                <th className={th}>Person</th>
+                <th className={th}>Requests</th>
+              </tr>
+            </thead>
+            <tbody>
+              {h.devices.map((d) => (
+                <tr key={d.id} className="border-t border-hairline">
+                  <td className={td}>{d.personName}</td>
+                  <td className={td}>{d.requests}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {h.busy.length > 0 && (
+          <>
+            <h3 className="mt-5 text-sm font-semibold text-red-700">Over {BUSY_PER_MIN} requests in a minute</h3>
+            <ul className="mt-2 space-y-1 text-sm">
+              {h.busy.map((b, i) => (
+                <li key={i}>
+                  <span className="tabular text-muted">{time(b.at)}</span> · {b.who}: mostly {b.top}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <section className={card}>
+        <h2 className="text-lg font-semibold">By request</h2>
+        <p className="mt-1 text-sm text-muted">Last 24 hours, most asked first.</p>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr>
+                <th className={th}>Request</th>
+                <th className={th}>Count</th>
+                <th className={th}>Avg</th>
+                <th className={th}>Slowest</th>
+                <th className={th}>Sent</th>
+              </tr>
+            </thead>
+            <tbody>
+              {h.paths.slice(0, 40).map((p) => (
+                <tr key={p.key} className="border-t border-hairline">
+                  <td className="py-1.5 pr-3 font-mono text-xs">{p.key.replace("/api/v1", "")}</td>
+                  <td className={td}>{p.count}</td>
+                  <td className={`${td} ${p.avgMs >= 1000 ? "font-semibold text-red-700" : ""}`}>{p.avgMs} ms</td>
+                  <td className={td}>{p.maxMs} ms</td>
+                  <td className={td}>{p.kb >= 1024 ? `${(p.kb / 1024).toFixed(1)} MB` : `${p.kb} KB`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className={card}>
+        <h2 className="text-lg font-semibold">Slow requests</h2>
+        <p className="mt-1 text-sm text-muted">Over 1 second, newest first (last 50).</p>
+        {h.slow.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">None.</p>
+        ) : (
+          <ul className="mt-3 space-y-1 text-sm">
+            {h.slow.map((s, i) => (
+              <li key={i} className="tabular">
+                <span className="text-muted">{time(s.at)}</span> · {s.method} <span className="font-mono text-xs">{s.path.replace("/api/v1", "")}</span> · {s.ms} ms
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className={card}>
+        <h2 className="text-lg font-semibold">Refresh pushes</h2>
+        <p className="mt-1 text-sm text-muted">
+          Each time every phone was told to refresh, and the changes that set it off. A steady stream of these is a loop.
+        </p>
+        {h.syncs.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">None.</p>
+        ) : (
+          <ul className="mt-3 space-y-1 text-sm">
+            {h.syncs.slice(0, 30).map((s, i) => (
+              <li key={i}>
+                <span className="tabular text-muted">{time(s.at)}</span> · {s.triggers || "unknown"}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  );
+}

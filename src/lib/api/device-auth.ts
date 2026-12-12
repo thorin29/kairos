@@ -1,6 +1,6 @@
 import "server-only";
 import { markDeviceRequest } from "@/lib/activity-context";
-import { startTiming } from "@/lib/api/timing";
+import { startTiming, timingDevice } from "@/lib/api/timing";
 import { randomBytes } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -478,6 +478,11 @@ export async function requireDevice(
   );
   // A parent's phone: what it changes goes in the Activity log (v0.733).
   await markDeviceRequest(result.device.person, req.method);
+  timingDevice({
+    id: result.device.deviceId,
+    personId: result.device.person.id,
+    personName: result.device.person.displayName ?? result.device.person.name,
+  });
   return { device: result.device };
 }
 

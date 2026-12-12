@@ -71,7 +71,7 @@ export const prisma = base.$extends({
         // dashboard again: a ping every ~20 s, forever, and phones fetching
         // in bursts of 100+ requests.
         if (SYNC_MODELS.has(model) && SYNC_WRITES.has(operation) && changedRows(result)) {
-          void import("@/lib/push").then((m) => m.syncSoon()).catch(() => undefined);
+          void import("@/lib/push").then((m) => m.syncSoon(`${model}.${operation}`)).catch(() => undefined);
         }
         return result;
       },

@@ -176,10 +176,17 @@ export async function pingPeople(userIds: string[]): Promise<void> {
  * Normal priority: nothing is shown, so Android may batch it.
  */
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
-export function syncSoon(): void {
+// v0.873: what set the ping off ("Task.update ×2"), for the [sync] log line
+// and Admin → Health, so a loop shows the moment it starts.
+const syncTriggers = new Map<string, number>();
+export function syncSoon(trigger?: string): void {
+  if (trigger) syncTriggers.set(trigger, (syncTriggers.get(trigger) ?? 0) + 1);
   if (syncTimer) return;
   syncTimer = setTimeout(() => {
     syncTimer = null;
+    const triggers = [...syncTriggers.entries()].map(([k, n]) => `${k} ×${n}`).join(", ");
+    syncTriggers.clear();
+    void import("@/lib/health").then((h) => h.recordSync(triggers)).catch(() => undefined);
     void pingDevices(null, "sync", "NORMAL").catch(() => undefined);
   }, 20_000);
   syncTimer.unref?.();

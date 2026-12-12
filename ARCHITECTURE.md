@@ -453,6 +453,19 @@ PIN — `/chores` and `/admin/chores`, `/bible` and `/admin/bible`.
 
 ## Conventions
 
+- **No loops, no storms (v0.873, after the v0.872.1 refresh loop).** Every
+  change is checked against these:
+  1. Loading a page or an API GET never sends a push or wakes phones. Only a
+     write that actually changed rows may (`changedRows` in `prisma.ts`).
+  2. Anything that tells phones to do something is batched and capped:
+     `syncSoon` (one per 20 s), `pingLive` (90 s per person).
+  3. Nothing a phone does because of a push may lead the server to push again.
+  4. Repeating work (timers, polls, background loops) has a pause, a stop
+     condition, and does nothing while it has nothing to do.
+  5. New request paths show in Admin → Health; check it after a release that
+     touches sync, push, location or background work. `[busy]` and `[sync]`
+     in the container log flag runaway phones and pushes.
+
 - Migrations are hand-written SQL and numbered; `/about` compares the ones
   applied in the database against the ones this build expects, which catches a
   partial deploy in seconds.

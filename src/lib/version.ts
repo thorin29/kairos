@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.872.1";
+export const APP_VERSION = "0.873.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -215,6 +215,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.873.0",
+    summary: [
+      "Admin → Health: requests by hour and by kind with their speed, the busiest phones, slow requests, and every refresh push to phones with what set it off. Warnings at the top when a phone or the pushes run away.",
+      "The server log flags a phone making over 60 requests a minute ([busy]) and names what set off each refresh push ([sync]).",
+    ],
+  },
   {
     version: "0.872.1",
     summary: [
