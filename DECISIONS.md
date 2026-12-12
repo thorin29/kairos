@@ -1,5 +1,20 @@
 # Decisions
 
+## 2026-12 — The slowness: a sync-ping loop (v0.872.1, app 0.640.1)
+
+- Found with v0.872's timing: a bug report showed ~150 `GET /dashboard` in
+  20 s, each waiting 5–15 s for a connection while the server took 0.2–1 s.
+  Cause: `prisma.ts` sent `syncSoon()` (a "sync" push to every phone 20 s
+  later) on any write to Task etc. Every dashboard load runs the generators,
+  whose createMany / updateMany usually change nothing but still counted.
+  So each load pinged all phones; each phone's NotificationWorker loaded the
+  dashboard; which pinged again. Android batches normal-priority pushes, and
+  `enqueueOnce` queued a separate worker per push, so phones released them
+  in bursts. Also the 17.8 GB of traffic and the FCM timeouts.
+- Fix: `changedRows(result)`: a batch write syncs only with count > 0 (or
+  returned rows); single-row writes as before. App: one pending one-off run
+  at a time (see app DECISIONS 0.640.1).
+
 ## 2026-12 — Finding the app's slowness; goal-free books on the tile (v0.872, app 0.640)
 
 - **Evidence so far (Dec 12):** the website is fast; no long-running queries;

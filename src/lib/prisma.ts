@@ -39,6 +39,15 @@ const base =
 const SYNC_MODELS = new Set(["Event", "EventParticipant", "Task", "SubscribedReminder", "RecurringTask"]);
 const SYNC_WRITES = new Set(["create", "createMany", "createManyAndReturn", "update", "updateMany", "updateManyAndReturn", "upsert", "delete", "deleteMany"]);
 
+/** Whether a write changed anything: a batch's count or returned rows; single-row writes always. */
+function changedRows(result: unknown): boolean {
+  if (Array.isArray(result)) return result.length > 0;
+  if (result && typeof result === "object" && "count" in result && typeof (result as { count: unknown }).count === "number") {
+    return (result as { count: number }).count > 0;
+  }
+  return true;
+}
+
 export const prisma = base.$extends({
   query: {
     $allModels: {
@@ -56,7 +65,12 @@ export const prisma = base.$extends({
         };
         const result = await (activityTracked(model, operation) ? tracked() : query(args));
         // Phones refresh reminders and screens when these change (v0.772).
-        if (SYNC_MODELS.has(model) && SYNC_WRITES.has(operation)) {
+        // v0.872.1: only when rows actually changed. Every dashboard load runs
+        // the task generators (createMany / updateMany that usually touch
+        // nothing), so each load pinged every phone, whose refresh loaded the
+        // dashboard again: a ping every ~20 s, forever, and phones fetching
+        // in bursts of 100+ requests.
+        if (SYNC_MODELS.has(model) && SYNC_WRITES.has(operation) && changedRows(result)) {
           void import("@/lib/push").then((m) => m.syncSoon()).catch(() => undefined);
         }
         return result;
