@@ -3035,15 +3035,18 @@ export async function workoutBlocksFor(
   // A day that had two workouts keeps its list after one is skipped (v0.810).
   if (total + skippedSports.length < 2) return null;
   const planDone = planned && (progress.done || (task != null && task.status !== "PENDING"));
+  // Skipped, not done (v0.874): still counts toward "1 of 2", but the tile
+  // shows it grey and says so instead of green.
+  const planSkipped = planned && !progress.done && task?.status === "SKIPPED";
   const plannedDone = progs.length ? progs.filter((b) => b.done || planDone).length : planDone ? 1 : 0;
   const done = plannedDone + sports.filter((x) => x.state !== "open").length + tracked;
   // Each workout by name (v0.798), for the home tile's list.
   const kinds = await sportLabels(allSports.map((x) => x.eventId));
   const items: WorkoutBlockItem[] = [
     ...(progs.length
-      ? progs.map((b) => ({ name: b.name, done: b.done || !!planDone, plan: true }))
+      ? progs.map((b) => ({ name: b.name, done: b.done || !!planDone, plan: true, ...(planSkipped && !b.done ? { skipped: true } : {}) }))
       : planned
-        ? [{ name: null, done: !!planDone, plan: true }]
+        ? [{ name: null, done: !!planDone, plan: true, ...(planSkipped ? { skipped: true } : {}) }]
         : []),
     ...sports.map((x) => ({ name: kinds.get(x.eventId) ?? x.title, done: x.state !== "open" })),
     // By what it was and how far (v0.813): "Walk · 2.1 mi".

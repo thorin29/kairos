@@ -35,7 +35,8 @@ export function workoutCard(
     items: items.map((i, n) => ({
       name: i.name ?? mainName ?? "Workout",
       done: i.done,
-      detail: n === firstPlan ? detail : null,
+      // A skipped workout says so (v0.874) in place of its kinds.
+      detail: n === firstPlan ? (i.skipped && i.done ? "Skipped" : detail) : null,
       ...(i.skipped ? { skipped: true } : {}),
     })),
     kinds,

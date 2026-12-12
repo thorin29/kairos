@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12 — Skipped reads grey; feeds write only changes; Copy summary (v0.874, app 0.641.1)
+
+- Owner: a skipped workout turned green on the Workouts tile, which reads as
+  done. It still counts toward "1 of 2" (v0.540, unchanged), but the item now
+  carries `skipped` (task SKIPPED, nothing logged), its detail says
+  "Skipped", and both clients check skipped before done: grey, never green.
+- Calendar feed sync (`syncCalendar`) compares each event with what's stored
+  and writes only new or changed ones. Every refresh used to upsert all of
+  them (69 on Dec 12), which counted as a change and pushed "refresh" to
+  every phone up to every 15 minutes.
+- Admin → Health: Copy summary (owner): the page as plain text.
+
 ## 2026-12 — Health page and loop guards (v0.873, app 0.641)
 
 - Owner chose 1–4 of the guards proposed after the v0.872.1 refresh loop:

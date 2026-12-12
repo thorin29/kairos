@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.873.0";
+export const APP_VERSION = "0.874.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -215,6 +215,14 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.874.0",
+    summary: [
+      "Workouts tile: a skipped workout is grey and says Skipped instead of turning green. It still counts toward \"1 of 2\".",
+      "Admin → Health: Copy summary copies the whole page as text in one tap.",
+      "Calendar feeds only save events that changed, so a feed refresh no longer tells every phone to refresh when nothing is new.",
+    ],
+  },
   {
     version: "0.873.0",
     summary: [

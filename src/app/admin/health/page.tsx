@@ -1,6 +1,8 @@
 import { AdminBack } from "@/components/admin-back";
 import { BUSY_PER_MIN, healthSnapshot } from "@/lib/health";
 import { householdTz } from "@/lib/dates";
+import { APP_VERSION } from "@/lib/version";
+import { CopySummary } from "./copy-summary";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,38 @@ const hourLabel = (h: number) =>
  * off. In memory since the server started; a restart starts it over. Built
  * after a refresh loop slowed the app for days unnoticed (v0.872.1).
  */
+/** The page as plain text (v0.874), for Copy summary. */
+function summaryOf(h: ReturnType<typeof healthSnapshot>): string {
+  const lines: string[] = [];
+  lines.push(`Kairos ${APP_VERSION} · Health · since ${time(h.startedAt)} (copied ${time(Date.now())})`);
+  lines.push("");
+  lines.push(`Requests: ${h.hours.reduce((n, x) => n + x.requests, 0)} in 24 h · refresh pushes: ${h.hours.reduce((n, x) => n + x.syncs, 0)} · slow (1 s+): ${h.slow.length}`);
+  lines.push("");
+  lines.push("By hour (requests / pushes):");
+  for (const x of h.hours) if (x.requests || x.syncs) lines.push(`  ${hourLabel(x.hour)}: ${x.requests} / ${x.syncs}`);
+  lines.push("");
+  lines.push("Phones (requests, 24 h):");
+  for (const d of h.devices) lines.push(`  ${d.personName}: ${d.requests}`);
+  if (h.busy.length) {
+    lines.push("");
+    lines.push(`Over ${BUSY_PER_MIN} requests in a minute:`);
+    for (const b of h.busy) lines.push(`  ${time(b.at)} · ${b.who}: mostly ${b.top}`);
+  }
+  lines.push("");
+  lines.push("By request (count · avg · slowest · sent):");
+  for (const p of h.paths.slice(0, 40)) lines.push(`  ${p.key.replace("/api/v1", "")}: ${p.count} · ${p.avgMs} ms · ${p.maxMs} ms · ${p.kb} KB`);
+  if (h.slow.length) {
+    lines.push("");
+    lines.push("Slow requests:");
+    for (const s of h.slow) lines.push(`  ${time(s.at)} · ${s.method} ${s.path.replace("/api/v1", "")} · ${s.ms} ms · ${s.status}`);
+  }
+  lines.push("");
+  lines.push("Refresh pushes:");
+  if (!h.syncs.length) lines.push("  none");
+  for (const s of h.syncs.slice(0, 30)) lines.push(`  ${time(s.at)} · ${s.triggers || "unknown"}`);
+  return lines.join("\n");
+}
+
 export default function HealthPage() {
   const h = healthSnapshot();
   const lastHour = h.hours[h.hours.length - 1];
@@ -33,7 +67,10 @@ export default function HealthPage() {
     <main className="mx-auto max-w-4xl space-y-5 px-6 py-8">
       <AdminBack />
       <header className="mb-1 mt-5 border-b border-hairline pb-5">
-        <h1 className="font-display text-3xl font-semibold tracking-tight">Health</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-3xl font-semibold tracking-tight">Health</h1>
+          <CopySummary text={summaryOf(h)} />
+        </div>
         <p className="mt-2 text-muted">
           What the app asks the server for, and how fast. Since the server started {time(h.startedAt)}; a restart starts it over.
         </p>

@@ -349,6 +349,10 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.874: `workoutCard.items[]` marks a skipped planned workout `skipped:
+true` with `done: true` (it still counts), and its `detail` is "Skipped".
+Clients show it grey, not as done.
+
 v0.873: no contract change. The server counts every /api/v1 response per
 path and per phone (Admin → Health, in memory) and logs `[busy]` when a
 phone passes 60 requests in a minute, and `[sync]` for each refresh push.

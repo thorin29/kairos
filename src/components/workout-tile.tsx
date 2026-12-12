@@ -65,11 +65,11 @@ export function WorkoutTile({
               details under its name (v0.805). */}
           {(card.items.length > 3 ? card.items.slice(0, 2) : card.items).map((it, i) => (
             <span key={`${it.name}-${i}`} className="grid min-w-0 grid-cols-[0.25rem_minmax(0,1fr)] items-baseline gap-x-2">
-              <span aria-hidden className={`h-1 w-1 -translate-y-[0.2em] rounded-full ${it.done ? "bg-emerald-600" : it.skipped ? "bg-muted/30" : "bg-muted/50"}`} />
+              <span aria-hidden className={`h-1 w-1 -translate-y-[0.2em] rounded-full ${it.skipped ? "bg-muted/30" : it.done ? "bg-emerald-600" : "bg-muted/50"}`} />
               {/* A finished workout reads green (v0.809). */}
               <span
-                className={`truncate text-[15px] font-semibold lg:text-base ${it.done ? "text-emerald-600" : it.skipped ? "text-muted/60" : ""}`}
-                title={it.skipped ? "Didn't go" : undefined}
+                className={`truncate text-[15px] font-semibold lg:text-base ${it.skipped ? "text-muted/60" : it.done ? "text-emerald-600" : ""}`}
+                title={it.skipped ? (it.done ? "Skipped" : "Didn't go") : undefined}
               >
                 {it.name}
               </span>
