@@ -1,5 +1,22 @@
 # Decisions
 
+## 2026-12 — Sprites: cached old images, and a final fringe pass (v0.874.3)
+
+- Owner, third report of white outlines. Checked properly this time: the
+  0.874.2 images in the repo have no light edge pixels on the examples
+  (Zapmouse 0, was 492), and they render clean in Chrome on dark at the
+  shown size. The screenshots matched the original images: old copies were
+  being shown from a cache. Sprite URLs never changed, so nothing forced a
+  refetch (the app's sprite route even says max-age 1 day).
+- `SPRITE_REV` in companions.ts goes into every sprite URL (web
+  `stageAsset`, eggs, `appSpriteUrl` for the app). Bump it whenever sprite
+  images change.
+- Last pass (`clean-sprite-fringe.py`, now idempotent: a second run removes
+  nothing): diagonal neighbors count, so stair-step corner stragglers go;
+  only pixels lighter by 50+ than the pixel just inside them. 323 pixels.
+- Lesson: verify what the browser actually gets, not only the file, and
+  render at the shown size on dark before saying it's fixed.
+
 ## 2026-12 — Fringe, second pass; small avatar copies (v0.874.2)
 
 - 0.874.1's near-white rule missed the fringe that is a grey blend of the

@@ -349,6 +349,9 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.874.3: sprite URLs carry `r=<SPRITE_REV>` (`/api/v1/companion-sprite?p=…&r=3`,
+`/companions/<id>/<stage>.png?r=3`), so a changed sprite is a new URL.
+
 v0.874.2: `GET /api/avatars/<file>?w=128|256` serves a small WebP copy
 (made once, kept in `uploads/.thumbs/`); without `w`, the original.
 

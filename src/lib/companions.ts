@@ -153,10 +153,23 @@ export function levelsToNextStage(level: number): number | null {
   return null;
 }
 
+/**
+ * Bump when sprite images change (v0.874.3): it's in every sprite URL, so
+ * browsers, the app's image cache and anything in between fetch the new
+ * images instead of showing cached old ones (the fringe fix looked unfixed
+ * for that reason).
+ */
+export const SPRITE_REV = 3;
+
+/** A sprite for the app, through the device route, with the revision. */
+export function appSpriteUrl(rel: string): string {
+  return `/api/v1/companion-sprite?p=${encodeURIComponent(rel)}&r=${SPRITE_REV}`;
+}
+
 export function stageAsset(speciesId: string, stage: number): string {
   const sp = COMPANIONS[speciesId] ?? COMPANIONS[DEFAULT_COMPANION];
   const s = Math.max(0, Math.min(2, stage));
-  return `${sp.assetBase}/${STAGE_NAMES[s]}.png`;
+  return `${sp.assetBase}/${STAGE_NAMES[s]}.png?r=${SPRITE_REV}`;
 }
 
 // ---- Mood: a gentle mirror of habits, never punishing --------------------
@@ -434,5 +447,5 @@ export function eggSkinForEra(era: CompanionEra): string {
     WW2: "military",
     IMAGINARY: "mystery",
   };
-  return `/companions/eggs/${map[era] ?? "mystery"}.png`;
+  return `/companions/eggs/${map[era] ?? "mystery"}.png?r=${SPRITE_REV}`;
 }

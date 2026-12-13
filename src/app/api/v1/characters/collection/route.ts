@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { apiOk } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
-import { COMPANIONS, STAGE_NAMES, type CompanionEra } from "@/lib/companions";
+import { appSpriteUrl, COMPANIONS, STAGE_NAMES, type CompanionEra } from "@/lib/companions";
 import { loadOwnedCompanions } from "@/lib/companions-owned";
 
 export const runtime = "nodejs";
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
   const shinySpecies = new Set(mine.filter((r) => r.shiny).map((r) => r.species));
   const activeSpecies = new Set(mine.filter((r) => r.isActive).map((r) => r.species));
   const sprite = (id: string, stage: number) =>
-    `/api/v1/companion-sprite?p=${encodeURIComponent(`${id}/${STAGE_NAMES[stage]}.png`)}`;
+    appSpriteUrl(`${id}/${STAGE_NAMES[stage]}.png`);
 
   const roster = Object.values(COMPANIONS);
   const eras = ERAS.map((era) => {

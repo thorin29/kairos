@@ -4,7 +4,7 @@ import { requireDevice } from "@/lib/api/device-auth";
 import { loadProgression } from "@/lib/queries/progression";
 import { loadCoop } from "@/lib/queries/coop";
 import { coopLine } from "@/lib/coop-card";
-import { COMPANIONS, STAGE_NAMES } from "@/lib/companions";
+import { appSpriteUrl, COMPANIONS, STAGE_NAMES } from "@/lib/companions";
 import { growthRow } from "@/lib/scoring/growth-cells";
 import { currentSeasonWindow } from "@/lib/season";
 
@@ -38,8 +38,8 @@ export async function GET(req: NextRequest) {
   const stageName = STAGE_NAMES[Math.max(0, Math.min(2, c.stage))];
   const image =
     c.active && sp
-      ? `/api/v1/companion-sprite?p=${encodeURIComponent(`${sp.id}/${stageName}.png`)}`
-      : `/api/v1/companion-sprite?p=${encodeURIComponent("eggs/mystery.png")}`;
+      ? appSpriteUrl(`${sp.id}/${stageName}.png`)
+      : appSpriteUrl("eggs/mystery.png");
 
   return apiOk({
     seasonName,

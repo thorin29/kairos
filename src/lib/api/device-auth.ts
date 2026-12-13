@@ -6,7 +6,7 @@ import type { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashToken, hashPassword, verifyPassword, normalizeInviteCode, MIN_PASSWORD } from "@/lib/auth";
 import { companionAvatarOf, isIcon, iconGlyph, isUploaded } from "@/lib/avatars";
-import { STAGE_NAMES } from "@/lib/companions";
+import { appSpriteUrl, STAGE_NAMES } from "@/lib/companions";
 import { apiError } from "@/lib/api/errors";
 import { bearerToken } from "@/lib/api/request";
 import { sendNewDeviceEmail } from "@/lib/mail/send";
@@ -103,9 +103,7 @@ export function personPayload(p: EnrolledPerson) {
       ? {
           species: companion.species,
           stage: companion.stage,
-          image: `/api/v1/companion-sprite?p=${encodeURIComponent(
-            `${companion.species}/${STAGE_NAMES[companion.stage]}.png`,
-          )}`,
+          image: appSpriteUrl(`${companion.species}/${STAGE_NAMES[companion.stage]}.png`),
         }
       : null,
     role: p.role,

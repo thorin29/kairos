@@ -1,52 +1,58 @@
 #!/usr/bin/env python3
 """
-Removes the light fringe around companion sprites (v0.874.1, v0.874.2).
+Removes the light fringe around companion sprites (v0.874.1–v0.874.3).
 
-The sprites were cut out of a white background, which left a line of light
-pixels along the outside edge: white, or a greyish blend of the dark outline
-and white. Invisible on a light page, it shows as a white outline in dark
-mode. This peels up to two layers of edge pixels (touching transparency)
-that are greyish (channels within 60 of each other) and clearly lighter
-(by 50+) than the pixel just inside them. A real outline is darker than
-what's inside it, so it stays; white that reaches the edge on its own
-(a glove) matches what's inside it, so it stays too.
+The sprites were cut out of a white background, which left light pixels
+outside their dark outline: white, or a grey blend of outline and white.
+Invisible on a light page, they show as a white outline in dark mode.
+
+A pixel goes when it touches transparency in some direction (sideways or
+diagonally, for stair-step corners), it's greyish and light, and the pixel
+on the opposite side, just inside it, is 50+ darker. The outline itself is
+darker than what's inside it, and a fill that reaches the edge matches what's
+inside it, so neither is touched. A second run removes nothing (checked).
 
   python3 scripts/clean-sprite-fringe.py public/companions/*/*.png
 
-Run it once on any new sprite before committing (the existing ones are
-done). Needs Pillow.
+For a new sprite: run it once, check it on a dark background at the size it's
+shown (image-rendering: pixelated), then bump SPRITE_REV in
+src/lib/companions.ts so browsers and the app fetch the new image instead of
+a cached one. Needs Pillow.
 """
 import sys
 
 from PIL import Image
 
-NEIGHBORS = ((1, 0), (-1, 0), (0, 1), (0, -1))
+N8 = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
 
 
 def lum(p):
     return (p[0] * 299 + p[1] * 587 + p[2] * 114) // 1000
 
 
-def clean(path, layers=2):
+def clean(path, passes=3):
     im = Image.open(path).convert("RGBA")
     w, h = im.size
     px = im.load()
+
+    def clear(x, y):
+        return not (0 <= x < w and 0 <= y < h) or px[x, y][3] == 0
+
     removed = 0
-    for _ in range(layers):
+    for _ in range(passes):
         kill = []
         for y in range(h):
             for x in range(w):
                 p = px[x, y]
-                if p[3] == 0 or max(p[:3]) - min(p[:3]) > 60:
+                if p[3] == 0 or max(p[:3]) - min(p[:3]) > 70 or lum(p) < 100:
                     continue
-                for dx, dy in NEIGHBORS:
-                    nx, ny = x + dx, y + dy
-                    if 0 <= nx < w and 0 <= ny < h and px[nx, ny][3] != 0:
+                for dx, dy in N8:
+                    if not clear(x + dx, y + dy):
                         continue
                     qx, qy = x - dx, y - dy
                     if 0 <= qx < w and 0 <= qy < h:
                         q = px[qx, qy]
-                        if q[3] > 0 and lum(p) - lum(q) >= 50:
+                        if q[3] and lum(p) - lum(q) >= 50:
                             kill.append((x, y))
                             break
         for k in kill:

@@ -1,11 +1,11 @@
 "use client";
 
-import { COMPANIONS, stageAsset, STAGE_NAMES } from "@/lib/companions";
+import { COMPANIONS, SPRITE_REV, stageAsset, STAGE_NAMES } from "@/lib/companions";
 import { XpBar } from "@/components/xp-bar";
 import { growthRow } from "@/lib/scoring/growth-cells";
 import type { StatKey } from "@/lib/companions-growth";
 
-const MYSTERY_EGG = "/companions/eggs/mystery.png";
+const MYSTERY_EGG = `/companions/eggs/mystery.png?r=${SPRITE_REV}`;
 /** The one shiny colour, shared by the card, the name and the app. */
 const SHINY = "#f5b400";
 
