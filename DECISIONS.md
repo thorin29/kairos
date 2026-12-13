@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — Companion sprites: white fringe removed (v0.874.1)
+
+- The sprites were cut out of a white background, leaving a line of
+  near-white pixels on the outside edge: a white outline in dark mode
+  (owner). `scripts/clean-sprite-fringe.py` peels up to two layers of
+  near-white (min channel ≥ 215, nearly grey) pixels touching transparency;
+  white inside a sprite sits behind its black outline and stays. Run once on
+  all 163 images (35k pixels). New sprites: run it once before committing.
+
 ## 2026-12 — Skipped reads grey; feeds write only changes; Copy summary (v0.874, app 0.641.1)
 
 - Owner: a skipped workout turned green on the Workouts tile, which reads as
