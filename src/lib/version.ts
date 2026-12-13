@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.874.1";
+export const APP_VERSION = "0.874.2";
 
 export const MIGRATIONS = [
   "0_init",
@@ -215,6 +215,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.874.2",
+    summary: [
+      "Companions: the rest of the light outline is gone in dark mode (0.874.1 only caught pure white; this also catches the grey blend).",
+      "Profile photos look sharp on the website: small avatars now load a small, properly resized copy instead of the full photo.",
+    ],
+  },
   {
     version: "0.874.1",
     summary: ["Companions no longer have a thin white outline in dark mode."],

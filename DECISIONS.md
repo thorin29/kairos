@@ -1,5 +1,20 @@
 # Decisions
 
+## 2026-12 — Fringe, second pass; small avatar copies (v0.874.2)
+
+- 0.874.1's near-white rule missed the fringe that is a grey blend of the
+  dark outline and white (owner: still visible). New rule in
+  `clean-sprite-fringe.py`: an edge pixel that's greyish and 50+ lighter
+  than the pixel just inside it goes (up to two layers). Outlines are darker
+  than their inside and edge-reaching white matches its inside, so both
+  stay. Checked on the vintage black-and-white characters, eggs and pale ones.
+- Profile photos looked grainy on the web: a full phone photo shrunk by the
+  browser into a 64 px circle, scaled again by its crop zoom. `Avatar` now
+  asks `/api/avatars/<file>?w=256` (128 for xs/sm); the route makes a WebP
+  copy with sharp once and keeps it in `uploads/.thumbs/`. If sharp can't
+  load, the original is served as before. The app downsamples natively and
+  is unchanged.
+
 ## 2026-12 — Companion sprites: white fringe removed (v0.874.1)
 
 - The sprites were cut out of a white background, leaving a line of

@@ -64,7 +64,7 @@ export function Avatar({
       ) : isPhoto ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={avatarUrl(avatarPath)}
+          src={avatarUrl(avatarPath, size === "xs" || size === "sm" ? 128 : 256)}
           alt=""
           className="h-full w-full object-cover"
           style={{ transform: avatarTransformCss(parseAvatarTransform(avatarPosition)) }}

@@ -113,8 +113,9 @@ export function isUploaded(avatarPath: string | null | undefined): avatarPath is
 }
 
 /** URL that serves an uploaded avatar. */
-export function avatarUrl(avatarPath: string): string {
-  return `/api/avatars/${encodeURIComponent(avatarPath)}`;
+export function avatarUrl(avatarPath: string, width?: 128 | 256): string {
+  // v0.874.2: a small copy for avatars shown small (sharper, lighter).
+  return `/api/avatars/${encodeURIComponent(avatarPath)}${width ? `?w=${width}` : ""}`;
 }
 
 /** Initial shown when someone hasn't picked anything. */

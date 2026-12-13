@@ -349,6 +349,9 @@ items add `reward` (a family reward's event: show a trophy) and `everyone`
 (the whole household: show "Everyone" instead of names). Summary's
 `familyGoal` adds `rewardsDone` (count of family rewards done).
 
+v0.874.2: `GET /api/avatars/<file>?w=128|256` serves a small WebP copy
+(made once, kept in `uploads/.thumbs/`); without `w`, the original.
+
 v0.874: `workoutCard.items[]` marks a skipped planned workout `skipped:
 true` with `done: true` (it still counts), and its `detail` is "Skipped".
 Clients show it grey, not as done.
