@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — "Didn't go" reads settled (v0.874.4, app 0.641.2)
+
+- Owner: after answering No (from Action items), the game's page still showed
+  "Did you go?" with both buttons and the warm-up, as if still asking. Now a
+  skipped game shows one line, "You didn't go", with Change (which brings
+  the question back), and no warm-up. "Went" is unchanged.
+
 ## 2026-12 — Sprites: cached old images, and a final fringe pass (v0.874.3)
 
 - Owner, third report of white outlines. Checked properly this time: the

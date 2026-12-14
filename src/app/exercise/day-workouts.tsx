@@ -215,6 +215,10 @@ export function SportPanel({
 }) {
   const [, start] = useTransition();
   const [editing, setEditing] = useState(false);
+  // Answered No (v0.875): settled, not still asking. Change opens the question
+  // again; the warm-up goes with the game.
+  const [changing, setChanging] = useState(false);
+  const declined = sport.state === "skipped" && !changing;
   return (
     <div className="space-y-4">
       <div>
@@ -223,7 +227,15 @@ export function SportPanel({
         </p>
         <h3 className="mt-1 font-display text-xl font-semibold">{sport.title}</h3>
       </div>
-      {(sport.ended || sport.state !== "open") && (
+      {declined && (
+        <div className="flex items-center gap-3 rounded-xl border border-hairline bg-surface px-4 py-2.5">
+          <span className="flex-1 text-sm text-muted">You didn&rsquo;t go</span>
+          <button type="button" onClick={() => setChanging(true)} className="text-sm font-semibold text-accent hover:underline">
+            Change
+          </button>
+        </div>
+      )}
+      {!declined && (sport.ended || sport.state !== "open") && (
       <section className="space-y-2">
         <h4 className="text-xs font-semibold uppercase tracking-widest text-muted">Did you go?</h4>
         <div className="flex flex-wrap gap-2">
@@ -249,6 +261,7 @@ export function SportPanel({
             onClick={() =>
               start(async () => {
                 await declineSportWorkout(sport.eventId, userId, dateISO);
+                setChanging(false);
                 onChanged();
               })
             }
@@ -274,10 +287,12 @@ export function SportPanel({
           </button>
         </section>
       )}
-      <section className="space-y-2">
-        <h4 className="text-xs font-semibold uppercase tracking-widest text-muted">Warm-up</h4>
-        {warmup}
-      </section>
+      {!declined && (
+        <section className="space-y-2">
+          <h4 className="text-xs font-semibold uppercase tracking-widest text-muted">Warm-up</h4>
+          {warmup}
+        </section>
+      )}
       {editing && sport.sessionId && (
         <SportEditModal
           userId={userId}
