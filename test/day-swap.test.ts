@@ -34,7 +34,25 @@ describe("swapped days (v0.677)", () => {
       legMoves: ["Back squat"],
       lifting: true,
     });
-    expect(s?.actions.map((a) => a.label)).toEqual(["Lighter legs", "Swap legs", "Swap with Friday", "Not today"]);
+    expect(s?.actions.map((a) => a.label)).toEqual(["Lighter legs", "Swap legs", "Swap with Friday", "Keep as planned"]);
     expect(s?.actions[2].answer).toBe("swap:5");
+  });
+
+  it("a program's own leg lift is never swapped out or lightened (v0.876)", () => {
+    const card = (legMoves: string[]) =>
+      daySuggestion({
+        today: "2026-11-11",
+        lastTrained: "2026-11-10",
+        feedback: [],
+        light: false,
+        programIntent: null,
+        answered: new Set<string>(),
+        sport: { today: null, tomorrow: { kind: "GAME", label: "Hockey" }, tournamentGames: 0, swapWith: { dow: 5, day: "Friday" } },
+        legMoves,
+        programLegMoves: ["Back squat"],
+        lifting: true,
+      });
+    expect(card(["Back squat", "Leg press"])?.actions.map((a) => a.label)).toEqual(["Swap with Friday", "Lighter extras", "Keep as planned"]);
+    expect(card(["Back squat"])?.actions.map((a) => a.label)).toEqual(["Swap with Friday", "Keep as planned"]);
   });
 });
