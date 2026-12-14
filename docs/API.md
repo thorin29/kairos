@@ -1489,6 +1489,12 @@ Arms days: `POST /workouts/plan/core` and `POST /workouts/core-workouts` take
 `kind: "arms"`; `GET /workouts/core-workouts?kind=arms`; plan options add
 `armsWorkouts`; a plan entry's `core` adds `kind`.
 
+v0.876: the game-day suggestion's actions depend on the day. With a
+program's own leg lift: `swap:<dow>` (when a day fits), `legs:light`
+("Lighter extras"; program lifts stay at full weight) and `dismiss` ("Keep
+as planned"). Otherwise `legs:light`, `legs:swap`, `swap:<dow>`, `dismiss`.
+`legs:swap` on a program leg day only closes the card.
+
 v0.875: Plan what's next. Program info adds `seventh` ("ask" | "deload" |
 "test" | null), `lastWeek` (the cycle's last week under way), `endsOn` (its
 last day) and `next` ({kind: "continue" | "switch", key, name} or null).

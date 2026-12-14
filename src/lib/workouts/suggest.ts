@@ -147,6 +147,10 @@ export function daySuggestion(input: {
   /** v0.676: games around today, today's leg lifts, any lifting today. */
   sport?: SportInput | null;
   legMoves?: string[];
+  /** v0.876: today's leg lifts that are a program's own (5/3/1's squat, a
+   *  ladder, a Max test lift). The game card then only swaps the day or
+   *  lightens the extras, so the program's structure holds. */
+  programLegMoves?: string[];
   lifting?: boolean;
   tooBig?: TooBigInput | null;
   balance?: BalanceInput | null;
@@ -197,16 +201,26 @@ export function daySuggestion(input: {
   }
   const game = sport?.today?.kind === "GAME" ? "today" : sport?.tomorrow?.kind === "GAME" ? "tomorrow" : null;
   if (game && (input.legMoves ?? []).length > 0 && !answered.has("game")) {
+    const swap = sport?.swapWith ? [{ answer: `swap:${sport.swapWith.dow}`, label: `Swap with ${sport.swapWith.day}` }] : [];
+    const keep = { answer: "dismiss", label: "Keep as planned" };
+    const program = input.programLegMoves ?? [];
+    if (program.length > 0) {
+      // A program's own leg lift today (v0.876): moving the whole day keeps
+      // it whole; Lighter extras leaves it as written. No Swap legs.
+      const extras = input.legMoves!.filter((n) => !program.includes(n));
+      const kept = listOf(program);
+      return {
+        key: "game",
+        title: `Game ${game}`,
+        why: `Today has ${listOf(input.legMoves!)}. ${kept.charAt(0).toUpperCase()}${kept.slice(1)} ${program.length === 1 ? "stays" : "stay"} as your program has ${program.length === 1 ? "it" : "them"}.`,
+        actions: [...swap, ...(extras.length > 0 ? [{ answer: "legs:light", label: "Lighter extras" }] : []), keep],
+      };
+    }
     return {
       key: "game",
       title: `Game ${game}`,
       why: `Today has ${listOf(input.legMoves!)}.`,
-      actions: [
-        { answer: "legs:light", label: "Lighter legs" },
-        { answer: "legs:swap", label: "Swap legs" },
-        ...(sport?.swapWith ? [{ answer: `swap:${sport.swapWith.dow}`, label: `Swap with ${sport.swapWith.day}` }] : []),
-        { answer: "dismiss", label: "Not today" },
-      ],
+      actions: [{ answer: "legs:light", label: "Lighter legs" }, { answer: "legs:swap", label: "Swap legs" }, ...swap, keep],
     };
   }
 

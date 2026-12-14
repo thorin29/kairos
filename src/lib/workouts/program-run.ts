@@ -8,6 +8,7 @@ import { MUSCLE_GROUP_LABEL, type MuscleGroup } from "@/lib/workouts/catalog";
 import { loadWeightUnits } from "@/lib/queries/workouts";
 import { getSetting, setSetting } from "@/lib/settings";
 import { savePlan } from "@/lib/workouts/plan-share-run";
+import { lightDaysFor } from "@/lib/workouts/light-days";
 import { LIBRARY, guessPattern, nameKey } from "@/lib/workouts/library";
 import { applyLibrary, loadEquipment } from "@/lib/workouts/library-run";
 import { routineFor, routinesFor } from "@/lib/workouts/warmup-run";
@@ -353,7 +354,7 @@ async function maxTestResults(
   }
   const ids = [...mains];
   if (ids.length === 0) return [];
-  const [names, sets, steps] = await Promise.all([
+  const [names, allSets, steps] = await Promise.all([
     prisma.poolExercise.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }) as Promise<{ id: string; name: string }[]>,
     prisma.sessionSet.findMany({
       where: {
@@ -362,10 +363,13 @@ async function maxTestResults(
         weight: { gt: 0 },
         session: { userId, isRest: false, date: { gte: toDateColumn(p.blockStartedOn), lt: toDateColumn(addDays(p.blockStartedOn, 7)) } },
       },
-      select: { poolExerciseId: true, weight: true },
-    }) as Promise<{ poolExerciseId: string | null; weight: number | null }[]>,
+      select: { poolExerciseId: true, weight: true, session: { select: { date: true } } },
+    }) as Promise<{ poolExerciseId: string | null; weight: number | null; session: { date: Date } }[]>,
     raiseSteps(userId, p.program),
   ]);
+  // A single on a lighter day (v0.876) isn't a max.
+  const light = await lightDaysFor(userId, p.blockStartedOn, addDays(p.blockStartedOn, 7));
+  const sets = allSets.filter((s) => !light.has(fromDateColumn(s.session.date)));
   return ids.map((id) => {
     const best = sets.filter((s) => s.poolExerciseId === id).reduce<number | null>((m, s) => (s.weight && (m == null || s.weight > m) ? s.weight : m), null);
     const step = (steps[id] ?? 5) >= 10 ? 5 : steps[id] === 2.5 || steps[id] === 1.25 ? 2.5 : 5;
@@ -411,7 +415,7 @@ async function cycleCheck(
   const ids = Object.keys(p.trainingMaxes);
   const start = p.blockStartedOn;
   const end = addDays(start, 7 * p.program.weeks);
-  const [roles, sets, feel] = (await Promise.all([
+  const [roles, allSets, feel, light] = (await Promise.all([
     prisma.plannedExercise.findMany({
       where: { plannedWorkout: { userId }, programRole: { not: null }, poolExerciseId: { in: ids } },
       select: { poolExerciseId: true, programRole: true },
@@ -424,11 +428,16 @@ async function cycleCheck(
       where: { userId, date: { gte: toDateColumn(start), lt: toDateColumn(end) } },
       select: { effort: true, slot: true, date: true },
     }),
+    lightDaysFor(userId, start, end),
   ])) as [
     { poolExerciseId: string; programRole: string | null }[],
     { poolExerciseId: string | null; reps: number | null; weight: number | null; setNumber: number; session: { date: Date } }[],
     { effort: string | null; slot: string; date: Date }[],
+    Set<string>,
   ];
+  // A lighter day's sets (v0.876) don't count: a + set at 65% neither raises
+  // the max nor drops it. A lift done only on lighter days holds.
+  const sets = allSets.filter((x) => !light.has(fromDateColumn(x.session.date)));
   const allRoles = p.program.days.flatMap((d) => d.roles);
   // After a training-max test (v0.783) its top set is the one that counts.
   const heavy = p.program.seventhKind === "test" ? p.program.weeks : lastHeavyWeek(p.program);
@@ -458,6 +467,9 @@ async function cycleCheck(
       );
       // v0.754: that day felt too hard for this lift holds it; fewer reps
       // than the + set asks for drops the max 10%.
+      if (!lastDay && allSets.some((x) => x.poolExerciseId === id && programWeek(p.program, start, fromDateColumn(x.session.date)) === heavy)) {
+        return { poolExerciseId: id, suggest: 0, reason: "Done on a lighter day" };
+      }
       const tooHard = !!lastDay && feel.some((f) => f.slot === id && fromDateColumn(f.date) === lastDay && f.effort === "TOO_HARD");
       const asked = p.program.wave?.[heavy - 1]?.find((x) => x.plus || x.top)?.reps ?? 0;
       const tm = p.trainingMaxes[id] ?? 0;

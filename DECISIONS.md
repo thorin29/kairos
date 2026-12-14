@@ -1,5 +1,26 @@
 # Decisions
 
+## 2026-12 — Game days and lighter days don't bend a program (v0.876.0)
+
+- Owner: Swap legs on a 5/3/1 leg day removed the squat, so its + set (the
+  week that sets the raises) went missing; "Not today" read like skipping the
+  workout. On any program, game-day options must be "swap with a day or
+  lighter secondary exercises", nothing that breaks the program.
+- Game card: a day whose leg lifts include a program's own (any
+  `programRole`: 5/3/1, Sets of ten, Full body, ladders, Max test) offers
+  Swap with <day> (same week, so the program week stays whole), Lighter
+  extras (only if there are non-program leg lifts) and Keep as planned. No
+  Swap legs; an old card answering it just closes. Lighter legs never lightens
+  a program's own lift. Days without program lifts keep Lighter legs and
+  Swap legs. "Not today" became "Keep as planned".
+- Safety net, every program: days made lighter (`lightDaysFor`: Go light,
+  ease in, plateau light week, tournament lighter week, Low energy, Sick) are
+  skipped by the 5/3/1 cycle check, ladder steps, the Max test's best single,
+  a density block's first total, and "last time" for targets (like test days
+  since v0.863.1). A wave lift whose heavy week was only on lighter days shows
+  "Done on a lighter day" and holds. Hurt and short-on-time days aren't
+  lighter (weights stay), so they still count.
+
 ## 2026-12 — Plan what's next (v0.875.0, app 0.642.0)
 
 - Owner: decide the next program ahead of time, not on workout day. During a

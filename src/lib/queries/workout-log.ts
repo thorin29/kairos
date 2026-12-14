@@ -51,6 +51,7 @@ import {
   programInfoFor,
   type ProgramInfo,
 } from "@/lib/workouts/program-run";
+import { lightDaysFor } from "@/lib/workouts/light-days";
 import { dayAddedIds, dayAdjust, dayIntentFor, dayLightFactor, daySuggestionFor, movementSuggestionFor } from "@/lib/workouts/suggest-run";
 import { soreSpotsFor } from "@/lib/workouts/sore-run";
 import { pauseOn, pauseText, pausedDays, workoutPausesFor } from "@/lib/workouts/pause-run";
@@ -2141,9 +2142,14 @@ export async function loadMovementLog(
   // Regular days skip tests (v0.863.1): the Isometric holds' and plank's monthly
   // max hold, and a program's test week, aren't "last time" for 3 sets of
   // dead hangs. Targets come from the last regular day too.
+  // Lighter days (v0.876) are skipped the same way: a Sick day's sets aren't
+  // "last time" for the next full day's weights.
   const testDays = test
     ? new Set<string>()
-    : ((await testDaysFor(userId, [movement], day, (await dayIntentFor(userId, dateISO)) !== "TEST")).get(movement) ?? new Set<string>());
+    : new Set<string>([
+        ...((await testDaysFor(userId, [movement], day, (await dayIntentFor(userId, dateISO)) !== "TEST")).get(movement) ?? []),
+        ...(await lightDaysFor(userId, null, dateISO)),
+      ]);
   const prior =
     ((
       (await prisma.sessionSet.findMany({
@@ -2244,10 +2250,13 @@ export async function loadMovementLog(
     } | null>,
     loadWeightUnits(),
   ]);
-  // Lighter legs for a game (v0.676): only the leg lifts drop.
-  const light =
-    dayLight ??
-    (adj?.mode === "legs" && poolRow && loadsArea("LEGS", poolRow.name, poolRow.muscleGroup) ? ADJUST_FACTOR.legs : null);
+  // Lighter legs for a game (v0.676): only the leg lifts drop, and (v0.876)
+  // never a program's own lift: its sets stay as the program wrote them.
+  const legsLight =
+    adj?.mode === "legs" && poolRow && loadsArea("LEGS", poolRow.name, poolRow.muscleGroup)
+      ? !(await plannedSlotFor(userId, dateISO, slotId))?.programRole
+      : false;
+  const light = dayLight ?? (legsLight ? ADJUST_FACTOR.legs : null);
   const unit = (poolRow?.muscleGroup && units[poolRow.muscleGroup as MuscleGroup]) || "lb";
   // A carry logs the weight and the distance walked (v0.640): the reps field
   // is yards (metres in metric).
@@ -2539,10 +2548,13 @@ async function firstSessionTotal(
   from: string,
   before: string,
 ): Promise<{ weight: number | null; reps: number } | null> {
-  const sets = (await prisma.sessionSet.findMany({
-    where: { poolExerciseId, session: { userId, isRest: false, date: { gte: toDateColumn(from), lt: toDateColumn(before) } } },
-    select: { weight: true, reps: true, session: { select: { date: true } } },
-  })) as { weight: number | null; reps: number | null; session: { date: Date } }[];
+  const light = await lightDaysFor(userId, from, before);
+  const sets = (
+    (await prisma.sessionSet.findMany({
+      where: { poolExerciseId, session: { userId, isRest: false, date: { gte: toDateColumn(from), lt: toDateColumn(before) } } },
+      select: { weight: true, reps: true, session: { select: { date: true } } },
+    })) as { weight: number | null; reps: number | null; session: { date: Date } }[]
+  ).filter((x) => !light.has(fromDateColumn(x.session.date)));
   if (sets.length === 0) return null;
   const firstDay = Math.min(...sets.map((x) => x.session.date.getTime()));
   const day = sets.filter((x) => x.session.date.getTime() === firstDay);
@@ -2562,12 +2574,15 @@ async function ladderStepFor(
   cap?: number,
 ): Promise<number> {
   if (week <= 1) return 0;
+  const light = await lightDaysFor(userId, blockStartedOn, before);
   const sets = (await prisma.sessionSet.findMany({
     where: { poolExerciseId, session: { userId, isRest: false, date: { gte: toDateColumn(blockStartedOn), lt: toDateColumn(before) } } },
     select: { reps: true, session: { select: { date: true } } },
   })) as { reps: number | null; session: { date: Date } }[];
   const byWeek = new Map<number, number>();
   for (const s of sets) {
+    // A lighter day's reps don't count (v0.876).
+    if (light.has(fromDateColumn(s.session.date))) continue;
     const w = programWeek(program, blockStartedOn, fromDateColumn(s.session.date));
     if (w < week) byWeek.set(w, (byWeek.get(w) ?? 0) + (s.reps ?? 0));
   }

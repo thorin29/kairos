@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.875.0";
+export const APP_VERSION = "0.876.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -216,6 +216,14 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.876.0",
+    summary: [
+      "Game day on a program's leg day: the choices are Swap with another day, Lighter extras (the program's lifts stay as written), or Keep as planned. Swap legs only shows on days without program lifts.",
+      "\u201cNot today\u201d on the game card is now \u201cKeep as planned\u201d.",
+      "Lighter days (Go light, Low energy, Sick, a tournament's lighter week) no longer teach programs: their sets don't count for 5/3/1 raises, ladders or a Max test, and the next day's weights come from your last full day. A + set done only on a lighter day shows \u201cDone on a lighter day\u201d and holds the max.",
+    ],
+  },
   {
     version: "0.875.0",
     summary: [

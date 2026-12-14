@@ -110,6 +110,18 @@ export async function answerSuggestion(
     });
   // Hockey (v0.676): lighter legs, or legs swapped out, for a game.
   if (answer === "legs:light" || answer === "legs:swap") {
+    // v0.876: a day with a program's own leg lift isn't swapped out (an older
+    // card or app may still offer it); the answer just closes the card.
+    if (answer === "legs:swap") {
+      const lifts = await todaysLifts(userId, dateISO);
+      const programLegs = lifts.some((p) =>
+        p.exercises.some((e) => e.programRole && loadsArea("LEGS", e.poolExercise.name, p.core != null ? null : p.muscleGroup)),
+      );
+      if (programLegs) {
+        await put(key.slice(0, 40), slot.slice(0, 60), "dismiss");
+        return;
+      }
+    }
     const { applyAdjust } = await import("@/lib/workouts/adjust-run");
     await put(key.slice(0, 40), slot.slice(0, 60), "legs");
     await applyAdjust(
@@ -178,7 +190,11 @@ export async function dayAddedIds(userId: string, dateISO: string): Promise<stri
   return rows.map((r) => r.slot).filter(Boolean);
 }
 
-type WeightPlan = { muscleGroup: string | null; core: unknown; exercises: { poolExercise: { name: string; pattern: string | null } }[] };
+type WeightPlan = {
+  muscleGroup: string | null;
+  core: unknown;
+  exercises: { programRole?: string | null; poolExercise: { name: string; pattern: string | null } }[];
+};
 
 async function todaysLifts(userId: string, dateISO: string): Promise<WeightPlan[]> {
   return (await prisma.plannedWorkout.findMany({
@@ -186,7 +202,7 @@ async function todaysLifts(userId: string, dateISO: string): Promise<WeightPlan[
     select: {
       muscleGroup: true,
       core: true,
-      exercises: { orderBy: { sortOrder: "asc" }, select: { poolExercise: { select: { name: true, pattern: true } } } },
+      exercises: { orderBy: { sortOrder: "asc" }, select: { programRole: true, poolExercise: { select: { name: true, pattern: true } } } },
     },
   })) as WeightPlan[];
 }
@@ -384,11 +400,22 @@ export async function daySuggestionFor(userId: string, dateISO: string): Promise
       ),
     ),
   ];
+  // A program's own leg lifts (v0.876): the game card protects them.
+  const programLegMoves = [
+    ...new Set(
+      lifts.flatMap((p) =>
+        p.exercises
+          .filter((e) => e.programRole && loadsArea("LEGS", e.poolExercise.name, p.core != null ? null : p.muscleGroup))
+          .map((e) => e.poolExercise.name),
+      ),
+    ),
+  ];
   const answered = new Set([...answers.keys()].filter((k) => k.startsWith("|")).map((k) => k.slice(1)));
   return daySuggestion({
     sore,
     sport,
     legMoves,
+    programLegMoves,
     lifting: lifts.some((p) => p.exercises.length > 0),
     tooBig,
     balance,
