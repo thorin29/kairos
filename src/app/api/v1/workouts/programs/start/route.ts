@@ -21,6 +21,8 @@ export const dynamic = "force-dynamic";
  * strength:<GROUP>, custom); a day whose kind is unchanged keeps what it holds.
  * v0.749: add true runs it beside the running program (its own days only);
  * programId names the running program this changes or replaces.
+ * v0.875: plan true doesn't start it: it's planned to start when that
+ * program's cycle ends (in its last week, or after).
  * v0.866: startWeights {poolExerciseId: weight} from the Weights step; any
  * not sent (and training maxes not sent) are worked out from real sets.
  */
@@ -82,6 +84,7 @@ export async function POST(req: NextRequest) {
     finishers: b?.finishers && typeof b.finishers === "object" ? (b.finishers as Record<string, string>) : undefined,
     add: b?.add === true,
     programId: typeof b?.programId === "string" ? b.programId : undefined,
+    plan: b?.plan === true,
   });
   if (r !== "ok") return apiError("validation", "Pick a program and one weekday for each of its days.");
   return apiOk({ status: "ok" });

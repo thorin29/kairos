@@ -1683,6 +1683,9 @@ model PersonProgram {
   /// v0.868: the setup's picks ("<day>:<slot>" → pool id), so a later run of
   /// the same program can start its companions from something different.
   picks          Json      @default("{}")
+  /// v0.875: what comes after this cycle, planned during its last week:
+  /// {"kind":"continue"} or {"kind":"switch","input":StartProgramInput}.
+  nextPlan       Json?
   createdAt      DateTime  @default(now())
 
   @@index([userId, status])

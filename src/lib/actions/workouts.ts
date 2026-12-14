@@ -139,7 +139,7 @@ import {
   type CurrentSetup,
   type ProgramChoice,
   type ProgramInfo,
-  type StartProgramInput, currentOtherDays, dayProgramInfo, alsoPrograms, setSeventhWeek } from "@/lib/workouts/program-run";
+  type StartProgramInput, currentOtherDays, dayProgramInfo, alsoPrograms, setSeventhWeek, planNext } from "@/lib/workouts/program-run";
 import { planSummary, type PlanSummary } from "@/lib/workouts/plan-summary";
 import type { ProgramVersion } from "@/lib/workouts/program-version";
 import { addDayExtra, dayExtrasFor, removeDayExtra, type DayExtraView } from "@/lib/workouts/day-extras-run";
@@ -1810,6 +1810,15 @@ export async function startProgramFor(userId: string, input: StartProgramInput):
   const r = await startProgram(userId, input);
   refresh();
   return { ok: r === "ok" };
+}
+
+/** Plan what's next after a cycle (v0.875): continue, or clear the plan. */
+export async function planNextFor(userId: string, programId: string, kind: "continue" | "clear"): Promise<{ ok: boolean }> {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  const ok = await planNext(userId, programId, kind === "continue" ? { kind: "continue" } : null);
+  refresh();
+  return { ok };
 }
 
 export async function endProgramFor(userId: string, restore: boolean, programId?: string): Promise<void> {

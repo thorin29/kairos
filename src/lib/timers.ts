@@ -47,6 +47,14 @@ export function startTimers(): void {
       console.warn(`[timers] visit snapshot failed: ${(e as Error).message}`);
     }
     try {
+      // Plan what's next (v0.875): a program planned in a cycle's last week
+      // starts once that cycle has ended. Once: it clears its own plan.
+      const { startPlannedPrograms } = await import("@/lib/workouts/program-run");
+      await startPlannedPrograms();
+    } catch (e) {
+      console.warn(`[timers] planned programs failed: ${(e as Error).message}`);
+    }
+    try {
       const { pingDue } = await import("@/lib/push");
       await pingDue(since);
     } catch (e) {

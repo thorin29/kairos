@@ -144,6 +144,9 @@ export type ApiDashboard = {
   /** v0.870: someone else's shopping run under way, for the Action items page. */
   shoppingOthers?: { storeId: string; storeName: string; shopperName: string; got: number; total: number }[];
   rollover?: { fromTermName: string | null } | null;
+  /** v0.875: Plan what's next for the person's program ("plan": its last
+   *  week, nothing planned; "done": ended, waiting; continuing: raises left). */
+  programPlan?: { name: string; endsOn: string; state: "plan" | "done"; continuing: boolean } | null;
   actionCount?: number;
   /** The family reward waiting on a parent (v0.851): open the goal page. */
   familyReward?: import("@/lib/queries/action-items").RewardItem | null;
@@ -523,6 +526,7 @@ export async function loadApiDashboard(
     shoppingPinned: actions.shoppingPinned ?? false,
     shoppingOthers: actions.othersShopping ?? [],
     rollover: actions.rollover,
+    programPlan: actions.program ?? null,
     actionCount: actions.total,
     familyReward: actions.reward,
   };

@@ -82,9 +82,12 @@ export function BlockBuilder({
   onBack,
   onClose,
   onStart,
+  planMode = false,
 }: {
   /** Opens each other day's window (v0.753). */
   userId?: string;
+  /** Planned to start when the running cycle ends (v0.875): "Plan it". */
+  planMode?: boolean;
   /** What each weekday holds now, Sunday first (v0.748). */
   otherDays?: string[];
   /** Beside the running program (v0.749): its own days, blocks and weights only. */
@@ -473,7 +476,7 @@ export function BlockBuilder({
             setDayTab(0);
             setStep(n);
           }}
-          last={{ label: busy ? "Starting…" : editMode || initial ? "Save changes" : "Start program", busy, onClick: start }}
+          last={{ label: busy ? (planMode ? "Saving…" : "Starting…") : planMode ? "Plan it" : editMode || initial ? "Save changes" : "Start program", busy, onClick: start }}
         />
       </div>
     </Modal>

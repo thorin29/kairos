@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { askDate, askKey, type Ask, type ActionItemsData } from "@/components/action-items";
+import { askDate, askKey, programLine, type Ask, type ActionItemsData } from "@/components/action-items";
 import { PromptCard, whenLabel } from "@/components/class-prompts";
 import { ActionRow, CheckCard, CheckRow, LinkRow, ROW_BUTTON, TodayLine } from "@/components/check-list";
 import { EffortPicker } from "@/components/effort-picker";
@@ -46,7 +46,7 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
     .filter((a) => !gone.has(askKey(a)));
   const hide = (k: string) => setGone((g) => new Set(g).add(k));
   const r = items.reward ?? null;
-  const nothing = asks.length === 0 && !r && !items.money && !items.rollover && items.trips.length === 0;
+  const nothing = asks.length === 0 && !r && !items.money && !items.rollover && !items.program && items.trips.length === 0;
   const act = (fn: () => Promise<{ error: string | null }>) =>
     start(async () => {
       const res = await fn();
@@ -272,6 +272,16 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
           )
         )}
       </CheckCard>
+
+      {items.program && (
+        <CheckCard label="Workouts" color="#9f1239">
+          <ActionRow {...programLine(items.program)}>
+            <Link href="/exercise" className={ROW_BUTTON}>
+              {items.program.state === "plan" ? "Plan" : "Open"}
+            </Link>
+          </ActionRow>
+        </CheckCard>
+      )}
 
       {items.rollover && (
         <CheckCard label="School" color="#7c3aed">

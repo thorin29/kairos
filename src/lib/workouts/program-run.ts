@@ -1,6 +1,7 @@
 import "server-only";
 import { planDow } from "@/lib/workouts/day-swap-run";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma/client";
 import { addDays, dayOfWeek, fromDateColumn, startOfWeek, toDateColumn, todayISO } from "@/lib/dates";
 import { generateWorkoutTasks } from "@/lib/workouts/generate";
 import { MUSCLE_GROUP_LABEL, type MuscleGroup } from "@/lib/workouts/catalog";
@@ -64,6 +65,7 @@ type ProgramRow = {
   cycle?: number;
   lastRaises?: unknown;
   seventhWeek?: string | null;
+  nextPlan?: unknown;
   startWeights?: unknown;
 };
 
@@ -80,7 +82,26 @@ export type ActiveProgram = {
   lastRaises: Record<string, number>;
   /** v0.866: where rep-scheme lifts start, for their first session. */
   startWeights: Record<string, number>;
+  /** v0.875: what's planned after this cycle (see `NextPlan`). */
+  nextPlan: NextPlan | null;
 };
+
+/**
+ * What comes after a cycle (v0.875), planned during its last week: the same
+ * program again (raises still confirmed when the cycle ends), or another
+ * program set up in full, which starts by itself the day after.
+ */
+export type NextPlan = { kind: "continue" } | { kind: "switch"; input: StartProgramInput };
+
+function nextPlanOf(v: unknown): NextPlan | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as { kind?: unknown; input?: unknown };
+  if (o.kind === "continue") return { kind: "continue" };
+  if (o.kind === "switch" && o.input && typeof o.input === "object" && typeof (o.input as { key?: unknown }).key === "string") {
+    return { kind: "switch", input: o.input as StartProgramInput };
+  }
+  return null;
+}
 
 /** The person's running programs (v0.749: two can run at once), the first
  *  started first: it's the plan's own program (other days, warm-up, cardio). */
@@ -99,6 +120,7 @@ export async function loadActivePrograms(userId: string): Promise<ActiveProgram[
       cycle: true,
       lastRaises: true,
       seventhWeek: true,
+      nextPlan: true,
       startWeights: true,
     },
   })) as ProgramRow[];
@@ -121,6 +143,7 @@ export async function loadActiveProgram(userId: string): Promise<ActiveProgram |
       cycle: true,
       lastRaises: true,
       seventhWeek: true,
+      nextPlan: true,
       startWeights: true,
     },
   })) as ProgramRow | null;
@@ -154,6 +177,7 @@ function toActive(row: ProgramRow): ActiveProgram | null {
     cycle: typeof row.cycle === "number" && row.cycle > 0 ? row.cycle : 1,
     lastRaises: numbersOf(row.lastRaises),
     startWeights: numbersOf(row.startWeights),
+    nextPlan: nextPlanOf(row.nextPlan),
   };
 }
 
@@ -176,6 +200,7 @@ async function loadProgramOn(userId: string, dateISO: string): Promise<ActivePro
       cycle: true,
       lastRaises: true,
       seventhWeek: true,
+      nextPlan: true,
       startWeights: true,
     },
   })) as (ProgramRow & { status: string; endedOn: Date | null })[];
@@ -212,6 +237,15 @@ export type ProgramInfo = {
   /** 5/3/1's 7th week under way and not picked yet (v0.783): the day page
    *  asks Deload or TM test. */
   seventhAsk?: boolean;
+  /** v0.875: this cycle's 7th week, if it has one ("ask" until picked). */
+  seventh?: "ask" | "deload" | "test" | null;
+  /** v0.875: the cycle's last week is under way (plan what's next now), and
+   *  the cycle's last day. */
+  lastWeek?: boolean;
+  endsOn?: string;
+  /** v0.875: what's planned after this cycle: the same program again, or
+   *  another (its name; it starts the day after `endsOn`). */
+  next?: { kind: "continue" | "switch"; key: string; name: string } | null;
   /** The Max test week program (v0.869): its first day, whether it's still
    *  under way, and each tested lift's best single so far with the training
    *  max it would make. `blockDone` once the week ends or every lift has one. */
@@ -285,6 +319,10 @@ async function infoOf(userId: string, p: ActiveProgram, dateISO: string): Promis
     intent: weekIntent(p.program, week),
     blockDone,
     seventhAsk: p.program.seventhKind === "ask" && week === p.program.weeks && !blockDone,
+    seventh: p.program.seventhKind ?? null,
+    lastWeek: week === p.program.weeks && !blockDone && !p.program.maxTest,
+    endsOn: addDays(p.blockStartedOn, 7 * p.program.weeks * (blocksDone(p.program, p.blockStartedOn, dateISO) + (ended ? 0 : 1)) - 1),
+    next: nextOf(p),
     maxes: ids.map((id) => ({
       poolExerciseId: id,
       name: names.find((n) => n.id === id)?.name ?? "",
@@ -1023,6 +1061,9 @@ export type StartProgramInput = {
    *  carries on (same start, the next block, these maxes) and plan entries the
    *  setup doesn't cover — a workout on another day, stretching, a sport — stay. */
   next?: boolean;
+  /** v0.875: don't start it; plan it to start when the running program's
+   *  cycle ends (`programId`, else the first). */
+  plan?: boolean;
 };
 
 /**
@@ -1033,6 +1074,11 @@ export type StartProgramInput = {
 export async function startProgram(userId: string, input: StartProgramInput): Promise<"ok" | "bad_request"> {
   const program = programByKey(input.key);
   if (!program) return "bad_request";
+  if (input.plan) {
+    const { plan: _plan, ...rest } = input;
+    void _plan;
+    return (await planNext(userId, input.programId ?? null, { kind: "switch", input: rest })) ? "ok" : "bad_request";
+  }
   if (input.days.length !== program.days.length) return "bad_request";
   // Two program days may share a weekday (v0.620).
   const okDay = (d: number) => Number.isInteger(d) && d >= 0 && d <= 6;
@@ -1708,8 +1754,79 @@ export async function nextBlock(
   );
   await prisma.personProgram.update({
     where: { id: p.id },
-    data: { blockStartedOn: toDateColumn(start), trainingMaxes: maxes, cycle: p.cycle + 1, lastRaises, seventhWeek: nextSeventh(p) },
+    data: { blockStartedOn: toDateColumn(start), trainingMaxes: maxes, cycle: p.cycle + 1, lastRaises, seventhWeek: nextSeventh(p), nextPlan: Prisma.DbNull },
   });
+}
+
+/** What's planned next, for the card (v0.875). */
+function nextOf(p: ActiveProgram): ProgramInfo["next"] {
+  const n = p.nextPlan;
+  if (!n) return null;
+  if (n.kind === "continue") return { kind: "continue", key: p.program.key, name: p.program.name };
+  const prog = programByKey(n.input.key);
+  return prog ? { kind: "switch", key: prog.key, name: prog.name } : null;
+}
+
+/**
+ * Plan what comes after a cycle (v0.875): continue, another program's full
+ * setup (`input`, started by itself when the cycle ends), or nothing (clears
+ * it). Only while the cycle's last week is under way or it has ended.
+ */
+export async function planNext(userId: string, programId: string | null, plan: NextPlan | null): Promise<boolean> {
+  const all = await loadActivePrograms(userId);
+  const p = (programId ? all.find((x) => x.id === programId) : all[0]) ?? null;
+  if (!p || p.program.maxTest) return false;
+  const today = todayISO();
+  const week = programWeek(p.program, p.blockStartedOn, today);
+  const done = blocksDone(p.program, p.blockStartedOn, today) > 0;
+  if (plan && !done && week !== p.program.weeks) return false;
+  if (plan?.kind === "switch" && !programByKey(plan.input.key)) return false;
+  const stored = plan?.kind === "switch" ? { kind: "switch", input: { ...plan.input, programId: p.id, next: false, add: false } } : plan;
+  await prisma.personProgram.update({ where: { id: p.id }, data: { nextPlan: (stored as Prisma.InputJsonValue | null) ?? Prisma.DbNull } });
+  return true;
+}
+
+/**
+ * Planned programs whose cycle has ended start by themselves (v0.875): the
+ * background timer runs this. The planned setup replaces the program it was
+ * planned on, as starting it by hand would.
+ */
+export async function startPlannedPrograms(): Promise<void> {
+  const rows = (await prisma.personProgram.findMany({
+    where: { status: "ACTIVE", NOT: { nextPlan: { equals: Prisma.DbNull } } },
+    select: { id: true, userId: true },
+  })) as { id: string; userId: string }[];
+  const today = todayISO();
+  for (const r of rows) {
+    const p = (await loadActivePrograms(r.userId)).find((x) => x.id === r.id);
+    if (!p || p.nextPlan?.kind !== "switch") continue;
+    if (blocksDone(p.program, p.blockStartedOn, today) < 1) continue;
+    const res = await startProgram(r.userId, { ...p.nextPlan.input, programId: p.id });
+    if (res !== "ok") {
+      // A plan that can't start (a lift gone, say) is dropped; the person picks again.
+      await prisma.personProgram.update({ where: { id: p.id }, data: { nextPlan: Prisma.DbNull } });
+      console.warn(`[programs] planned start failed for ${r.userId}; cleared`);
+    }
+  }
+}
+
+/**
+ * The Action items row for a program (v0.875): its last week with nothing
+ * planned ("plan"), or its cycle over and waiting on the person ("done";
+ * `continuing`: the raises are left to confirm). A planned switch needs nothing.
+ */
+export type ProgramPlanItem = { name: string; endsOn: string; state: "plan" | "done"; continuing: boolean };
+
+export async function programPlanItem(userId: string, today: string): Promise<ProgramPlanItem | null> {
+  for (const p of await loadActivePrograms(userId)) {
+    const done = blocksDone(p.program, p.blockStartedOn, today);
+    const endsOn = addDays(p.blockStartedOn, 7 * p.program.weeks * (done > 0 ? done : 1) - 1);
+    const n = p.nextPlan;
+    if (done > 0 && n?.kind !== "switch") return { name: p.program.name, endsOn, state: "done", continuing: n?.kind === "continue" };
+    const last = done === 0 && programWeek(p.program, p.blockStartedOn, today) === p.program.weeks && !p.program.maxTest;
+    if (last && !n) return { name: p.program.name, endsOn, state: "plan", continuing: false };
+  }
+  return null;
 }
 
 /** The next cycle's 7th week (v0.783): 5/3/1 has one every other cycle. */

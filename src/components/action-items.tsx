@@ -25,8 +25,22 @@ export type ActionItemsData = {
   shoppingPinned?: boolean;
   /** v0.870: someone else's shopping run, in Go shopping's place on the page. */
   othersShopping?: { storeId: string; storeName: string; shopperName: string; got: number; total: number }[];
+  /** v0.875: Plan what's next for the person's program. */
+  program?: import("@/lib/workouts/program-run").ProgramPlanItem | null;
   total: number;
 };
+
+const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** The program's Action items line (v0.875): "Plan what's next · 5/3/1 ends Sat". */
+export function programLine(p: NonNullable<ActionItemsData["program"]>): { title: string; sub: string } {
+  if (p.state === "plan") {
+    const [y, m, d] = p.endsOn.split("-").map(Number);
+    return { title: "Plan what\u2019s next", sub: `${p.name} ends ${WEEKDAY[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}` };
+  }
+  if (p.continuing) return { title: "Confirm raises", sub: `${p.name} \u00b7 cycle done` };
+  return { title: "Pick what\u2019s next", sub: `${p.name} is done` };
+}
 
 /** A question to answer in the pop-up, oldest first. */
 export type Ask = { kind: "class"; c: ClassItem } | { kind: "sport"; s: SportItem };
@@ -56,6 +70,7 @@ export function ActionItemsTile({ items, today, personId }: { items: ActionItems
     const parts = [m.count > 0 ? `${m.count} to approve` : null, m.bibleRewards > 0 ? `Bible ${m.bibleRewards === 1 ? "reward" : "rewards"}` : null].filter(Boolean);
     rows.push({ key: "money", title: "Money", sub: parts.join(" \u00b7 ") });
   }
+  if (items.program) rows.push({ key: "program", ...programLine(items.program) });
   if (items.rollover) rows.push({ key: "rollover", title: "Start the new school term", sub: "School" });
   // The lists' line (v0.858): last, under what needs the person; a parent's
   // tile always keeps it in view. Shown, not counted. v0.870: totals, which

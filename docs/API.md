@@ -1489,6 +1489,20 @@ Arms days: `POST /workouts/plan/core` and `POST /workouts/core-workouts` take
 `kind: "arms"`; `GET /workouts/core-workouts?kind=arms`; plan options add
 `armsWorkouts`; a plan entry's `core` adds `kind`.
 
+v0.875: Plan what's next. Program info adds `seventh` ("ask" | "deload" |
+"test" | null), `lastWeek` (the cycle's last week under way), `endsOn` (its
+last day) and `next` ({kind: "continue" | "switch", key, name} or null).
+`POST workouts/programs/start` takes `plan: true` with `programId`: the setup
+is saved to start by itself once that program's cycle ends (in its last week
+or after; 400 otherwise). Continue or clear:
+```
+POST /api/v1/workouts/programs/plan
+request: { "programId"?, "kind": "continue" | "clear" }
+200: { "kind" }   404 before the cycle's last week
+```
+The dashboard adds `programPlan` ({name, endsOn, state: "plan" | "done",
+continuing}) for Action items, counted in `actionCount`.
+
 v0.783: 5/3/1's 7th week. A program's `label` can read "7th week",
 "7th week · deload" or "7th week · test", and `seventhAsk` is true while
 that week is under way and not picked. Pick it:

@@ -52,6 +52,9 @@ export type ActionItems = {
   /** v0.870: shopping runs under way by someone else ("Sam is shopping
    *  Costco"), shown where Go shopping is. Not counted. */
   othersShopping?: { storeId: string; storeName: string; shopperName: string; got: number; total: number }[];
+  /** v0.875: the person's program in its last week with nothing planned, or
+   *  ended and waiting ("Plan what's next"). Counted. */
+  program?: import("@/lib/workouts/program-run").ProgramPlanItem | null;
 };
 
 const EMPTY: ActionItems = { classes: [], sports: [], money: null, rollover: null, trips: [], reward: null, total: 0 };
@@ -132,7 +135,8 @@ export async function loadActionItems(today: string): Promise<Map<string, Action
 
 /** One person's (their page, the app). */
 export async function loadActionItemsFor(userId: string, today: string): Promise<ActionItems> {
-  const [all, stores, user, trips, shoppers] = await Promise.all([
+  const { programPlanItem } = await import("@/lib/workouts/program-run");
+  const [all, stores, user, trips, shoppers, program] = await Promise.all([
     loadActionItems(today),
     loadStoreListCounts(),
     prisma.user.findUnique({ where: { id: userId }, select: { role: true, kind: true } }),
@@ -140,11 +144,13 @@ export async function loadActionItemsFor(userId: string, today: string): Promise
     prisma.shoppingTrip.findMany({ where: { shopperId: { not: userId } }, select: { id: true, shopper: { select: { name: true } } } }) as Promise<
       { id: string; shopper: { name: string } }[]
     >,
+    programPlanItem(userId, today).catch(() => null),
   ]);
   const shoppingPinned = user?.role === "ADMIN" || (user?.kind as string | undefined) === "PARENT";
   const nameOf = new Map(shoppers.map((s) => [s.id, s.shopper.name]));
   const othersShopping = trips
     .filter((t) => t.shopperId !== userId && nameOf.has(t.tripId))
     .map((t) => ({ storeId: t.storeId, storeName: t.storeName, shopperName: nameOf.get(t.tripId) ?? "", got: t.got, total: t.total }));
-  return { ...(all.get(userId) ?? EMPTY), stores, shoppingPinned, othersShopping };
+  const mine = all.get(userId) ?? EMPTY;
+  return { ...mine, total: mine.total + (program ? 1 : 0), stores, shoppingPinned, othersShopping, program };
 }

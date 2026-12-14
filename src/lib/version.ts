@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.874.4";
+export const APP_VERSION = "0.875.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -210,11 +210,20 @@ export const MIGRATIONS = [
   "195_program_start_weights",
   "196_program_picks_max_test",
   "197_drop_max_test_week",
+  "198_program_next_plan",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.875.0",
+    summary: [
+      "Plan what's next: in a program's last week, its card and Action items offer \u201cPlan what's next\u201d. Continue, the Max test week, or another program set up now. A planned program starts by itself the day after the cycle ends; continuing still asks you to confirm the raises when it ends.",
+      "If the 7th week is a TM test and you plan a Max test week, a note suggests a deload first, with one tap to switch it.",
+      "A cycle that ends with nothing planned opens What's next when you open Workouts, so the next program is picked first.",
+    ],
+  },
   {
     version: "0.874.4",
     summary: [

@@ -120,9 +120,9 @@ Kept here so they don't come back as open items.
 
 ## Versions
 
-- Web 0.874.4 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
-  197_drop_max_test_week, all registered in `MIGRATIONS`.
-- App 0.641.2 (versionCode 751, CLIENT_BUILD 751).
+- Web 0.875.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
+  198_program_next_plan, all registered in `MIGRATIONS`.
+- App 0.642.0 (versionCode 752, CLIENT_BUILD 752).
 - ice-time 0.1.3.
 - Game-time collector 5.0.0.
 

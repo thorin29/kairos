@@ -1,5 +1,28 @@
 # Decisions
 
+## 2026-12 — Plan what's next (v0.875.0, app 0.642.0)
+
+- Owner: decide the next program ahead of time, not on workout day. During a
+  cycle's last week (the 7th week when the cycle has one) the program card
+  shows "Plan what's next" and Action items gets a row ("Plan what's next ·
+  5/3/1 ends Sat"). Choices: Continue (cycle N+1), Max test week, or Switch
+  program (the full setup now, saved with "Plan it").
+- Stored on `PersonProgram.nextPlan` (migration 198): `{kind:"continue"}` or
+  `{kind:"switch", input}` (the start input as set up). Start with `plan: true`
+  stores rather than starts. The 5-minute timer starts a planned switch once
+  the cycle has ended (a new block begins on that week's Sunday, as by hand);
+  page loads never start anything. A plan that can't start is cleared and
+  logged, and the person picks again.
+- Continue: raises are still confirmed at the end (owner: "Confirm at the
+  end"); the gate's button reads "Confirm raises". nextBlock clears the plan.
+- Nothing planned when the cycle ends: What's next opens with Workouts (web:
+  each load; app: once per visit, so Back doesn't loop), and Action items says
+  "Pick what's next".
+- A 7th week set to "test" with a Max test week planned: a note ("A deload
+  before maxing usually gives better numbers") and "Make it a deload". After a
+  test week ended, the note only. Never blocks.
+- First program only; a second program alongside keeps What's next at its end.
+
 ## 2026-12 — "Didn't go" reads settled (v0.874.4, app 0.641.2)
 
 - Owner: after answering No (from Action items), the game's page still showed

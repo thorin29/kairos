@@ -17,6 +17,8 @@ import {
   answerMaxTestFor,
   startBuiltPlan,
   startProgramFor,
+  planNextFor,
+  setSeventhWeekAction,
 } from "@/lib/actions/workouts";
 import type { BuildInput, BuildPlan } from "@/lib/workouts/build-plan";
 import { BuildPlanPopup } from "./build-plan-popup";
@@ -85,6 +87,18 @@ function shortDate(iso: string): string {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
+/** "Sat, Dec 26" (v0.875). */
+function dayDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+/** The day after `iso` (v0.875). */
+function dayAfter(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
 /**
  * A person's program on the Exercise page: the program and its week, training
  * maxes, the end-of-cycle window and End; or, without one, the invite (for
@@ -138,13 +152,17 @@ export function ProgramCard({
   // setup on the days it placed, then the parts.
   const [building, setBuilding] = useState(false);
   const [built, setBuilt] = useState<{ input: BuildInput; plan: BuildPlan; rebuild?: boolean } | null>(null);
+  // Plan what's next (v0.875): its pop-up, and a program set up to start when
+  // the cycle ends (the setup's Start reads "Plan it").
+  const [planOpen, setPlanOpen] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const [pending, start] = useTransition();
 
   const reload = () =>
     loadProgramsFor(userId)
       .then((d) => {
         setData(d);
-        if (d.active?.blockDone) setCycleOpen(true);
+        if (d.active?.blockDone && d.active.next?.kind !== "switch") setCycleOpen(true);
         else {
           const waiting = (d.also ?? []).find((x) => x.blockDone);
           if (waiting) setNextId(waiting.id);
@@ -277,7 +295,7 @@ export function ProgramCard({
           </div>
         </Modal>
       )}
-      {choosing && !adding && !program && !asking && (
+      {choosing && !adding && !planning && !program && !asking && (
         <Modal title="New plan" onClose={() => setChoosing(false)}>
           <Chooser
             userId={userId}
@@ -308,6 +326,26 @@ export function ProgramCard({
           />
         </Modal>
       )}
+      {choosing && planning && !program && !asking && data.active && (
+        <Modal
+          title="Pick the next program"
+          onClose={() => {
+            setChoosing(false);
+            setPlanning(false);
+          }}
+          onBack={() => {
+            setChoosing(false);
+            setPlanning(false);
+            setPlanOpen(true);
+          }}
+        >
+          <ProgramList
+            choices={data.choices.filter((c) => c.key !== data.active?.key && c.key !== "max-test")}
+            edited={edited}
+            onPick={pick}
+          />
+        </Modal>
+      )}
       {program && (
         <ProgramSetup
           key={`${program.key}:${version ? "mine" : "default"}`}
@@ -323,6 +361,7 @@ export function ProgramCard({
           partDays={data.partDays}
           presetDays={built && built.plan.program?.key === program.key ? built.plan.program.days : undefined}
           alongside={adding}
+          planMode={planning}
           onBack={
             choosing || data.versions?.[program.key]
               ? () => {
@@ -336,9 +375,21 @@ export function ProgramCard({
             setChoosing(false);
             setAdding(false);
             setBuilt(null);
+            setPlanning(false);
           }}
           onStart={(input) =>
             start(async () => {
+              if (planning && data.active) {
+                // Planned, not started (v0.875): it starts when this cycle ends.
+                const r = await startProgramFor(userId, { key: program.key, ...input, plan: true, programId: data.active.id });
+                if (r.ok) {
+                  setSetup(null);
+                  setChoosing(false);
+                  setPlanning(false);
+                  done();
+                }
+                return;
+              }
               const r = await startProgramFor(userId, {
                 key: program.key,
                 ...input,
@@ -392,10 +443,36 @@ export function ProgramCard({
             </p>
           )}
         </div>
-        {a.blockDone && (
+        {a.blockDone && a.next?.kind === "switch" && (
+          <p className="text-sm font-semibold">{`${a.next.name} starts shortly`}</p>
+        )}
+        {a.blockDone && a.next?.kind !== "switch" && (
           <button type="button" onClick={() => setCycleOpen(true)} className={`${PRIMARY} w-full justify-center`}>
-            What&rsquo;s next?
+            {a.next?.kind === "continue" ? "Confirm raises" : "What\u2019s next?"}
           </button>
+        )}
+        {/* Plan what's next (v0.875): from the cycle's last week. */}
+        {a.lastWeek && a.endsOn && !a.next && (
+          <div className="rounded-xl border border-accent/30 bg-accent/5 p-3">
+            <p className="text-sm font-semibold">{`Last week \u00b7 ends ${dayDate(a.endsOn)}`}</p>
+            <p className="mt-0.5 text-xs text-muted">Pick what comes next now, not on workout day.</p>
+            <button type="button" onClick={() => setPlanOpen(true)} className={`${PRIMARY} mt-2 w-full justify-center`}>
+              Plan what&rsquo;s next
+            </button>
+          </div>
+        )}
+        {a.lastWeek && a.endsOn && a.next && (
+          <div className="flex items-baseline justify-between gap-3 rounded-xl border border-hairline p-3">
+            <span className="min-w-0 text-sm">
+              <span className="font-semibold">
+                {`Next: ${a.next.kind === "continue" ? `cycle ${a.cycle + 1}` : a.next.name}`}
+              </span>
+              <span className="text-muted">{` \u00b7 from ${dayDate(dayAfter(a.endsOn))}`}</span>
+            </span>
+            <button type="button" onClick={() => setPlanOpen(true)} className="shrink-0 text-sm font-semibold text-accent hover:underline">
+              Change
+            </button>
+          </div>
         )}
         {/* Programs beside the first (v0.749): each its own week, What's next and End. */}
         {(data.also ?? []).map((x) => (
@@ -549,6 +626,43 @@ export function ProgramCard({
               </button>
             </div>
           </Modal>
+        )}
+        {planOpen && a.endsOn && (
+          <PlanNext
+            active={a}
+            busy={pending}
+            onClose={() => setPlanOpen(false)}
+            onContinue={() =>
+              start(async () => {
+                await planNextFor(userId, a.id, "continue");
+                setPlanOpen(false);
+                done();
+              })
+            }
+            onClear={() =>
+              start(async () => {
+                await planNextFor(userId, a.id, "clear");
+                setPlanOpen(false);
+                done();
+              })
+            }
+            onDeload={() =>
+              start(async () => {
+                await setSeventhWeekAction(userId, a.id, "deload");
+                done();
+              })
+            }
+            onMaxTestWeek={() => {
+              setPlanOpen(false);
+              setPlanning(true);
+              pick("max-test");
+            }}
+            onSwitch={() => {
+              setPlanOpen(false);
+              setPlanning(true);
+              setChoosing(true);
+            }}
+          />
         )}
         {cycleOpen && a.blockDone && (
           <WhatsNext
@@ -1125,6 +1239,9 @@ export function WhatsNext({
               Max test week · find your 1-rep maxes
             </button>
           )}
+          {onMaxTestWeek && active.seventh === "test" && (
+            <p className="text-xs text-muted">You just tested your training maxes. A deload week first usually gives better numbers.</p>
+          )}
           <button type="button" onClick={onNewPlan} className={`${QUIET} justify-center`}>
             New plan · starts over
           </button>
@@ -1146,6 +1263,97 @@ export function WhatsNext({
         </Modal>
       )}
     </Modal>
+  );
+}
+
+/**
+ * Plan what's next (v0.875), from the cycle's last week: continue (raises are
+ * still confirmed when it ends), the Max test week, or another program, set
+ * up now and started the day after. The 7th week as a test before a Max test
+ * week gets a note and a one-tap deload; it never blocks.
+ */
+function PlanNext({
+  active,
+  busy,
+  onClose,
+  onContinue,
+  onClear,
+  onDeload,
+  onMaxTestWeek,
+  onSwitch,
+}: {
+  active: ProgramInfo;
+  busy: boolean;
+  onClose: () => void;
+  onContinue: () => void;
+  onClear: () => void;
+  onDeload: () => void;
+  onMaxTestWeek: () => void;
+  onSwitch: () => void;
+}) {
+  const ends = active.endsOn ?? "";
+  const n = active.next;
+  return (
+    <Modal small title={`After ${active.name}`} onClose={onClose}>
+      <p className="text-sm text-muted">{`Ends ${dayDate(ends)}. What you pick starts ${dayDate(dayAfter(ends))}.`}</p>
+      <div className="flex flex-col gap-2">
+        <PlanOption
+          busy={busy}
+          on={n?.kind === "continue"}
+          title={`Continue \u00b7 cycle ${active.cycle + 1}`}
+          sub="Raises are confirmed when this cycle ends"
+          onClick={onContinue}
+        />
+        <PlanOption
+          busy={busy}
+          on={n?.key === "max-test"}
+          title="Max test week"
+          sub="Find your 1-rep maxes, then pick a program"
+          onClick={onMaxTestWeek}
+        />
+        {active.seventh === "test" && (
+          <div className="rounded-xl border border-hairline p-3 text-xs text-muted">
+            Your 7th week is a test. A deload before maxing usually gives better numbers.
+            <button type="button" disabled={busy} onClick={onDeload} className="mt-1 block font-semibold text-accent hover:underline">
+              Make it a deload
+            </button>
+          </div>
+        )}
+        <PlanOption
+          busy={busy}
+          on={n?.kind === "switch" && n.key !== "max-test"}
+          title={n?.kind === "switch" && n.key !== "max-test" ? n.name : "Switch program"}
+          sub="Set it up now; it starts by itself"
+          onClick={onSwitch}
+        />
+        {n && (
+          <button type="button" disabled={busy} onClick={onClear} className="mt-1 text-sm font-semibold text-muted hover:text-ink">
+            Clear the plan
+          </button>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/** One choice in Plan what's next: a card, outlined in the accent when it's the plan. */
+function PlanOption({ busy, on, title, sub, onClick }: { busy: boolean; on: boolean; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      aria-pressed={on}
+      onClick={onClick}
+      className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors disabled:opacity-40 ${
+        on ? "border-accent bg-accent/5" : "border-hairline bg-surface hover:border-accent"
+      }`}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">{title}</span>
+        <span className="block text-xs text-muted">{sub}</span>
+      </span>
+      {on ? <span className="text-xs font-semibold text-accent">Planned</span> : <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted" />}
+    </button>
   );
 }
 
@@ -1190,7 +1398,10 @@ function ProgramSetupSteps({
   onBack,
   onClose,
   onStart,
+  planMode = false,
 }: {
+  /** Planned to start when the running cycle ends (v0.875): "Plan it". */
+  planMode?: boolean;
   /** Opens each other day's window (v0.753). */
   userId?: string;
   /** Beside the running program (v0.749): its own days, lifts and maxes only. */
@@ -1626,7 +1837,17 @@ function ProgramSetupSteps({
           steps={steps}
           onStep={setStep}
           last={{
-            label: busy ? "Starting…" : editMode ? "Save changes" : nextMaxes && !fromVersion ? "Start next cycle" : "Start program",
+            label: busy
+              ? planMode
+                ? "Saving…"
+                : "Starting…"
+              : planMode
+                ? "Plan it"
+                : editMode
+                  ? "Save changes"
+                  : nextMaxes && !fromVersion
+                    ? "Start next cycle"
+                    : "Start program",
             busy,
             onClick: startNow,
           }}
