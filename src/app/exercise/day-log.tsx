@@ -2534,7 +2534,7 @@ function MovementLogger({
  */
 function SuggestionCard({ s, onAnswer }: { s: Suggestion; onAnswer: (answer: string) => void }) {
   return (
-    <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent/30 bg-accent/5 px-4 py-3">
+    <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-l-4 border-accent/40 border-l-accent bg-surface px-4 py-3 shadow-sm">
       <span className="min-w-[14rem] flex-1">
         <span className="block text-sm font-semibold">{s.title}</span>
         <span className="block text-xs text-muted">{s.why}</span>

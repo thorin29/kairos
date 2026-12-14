@@ -208,11 +208,10 @@ export function daySuggestion(input: {
       // A program's own leg lift today (v0.876): moving the whole day keeps
       // it whole; Lighter extras leaves it as written. No Swap legs.
       const extras = input.legMoves!.filter((n) => !program.includes(n));
-      const kept = listOf(program);
       return {
         key: "game",
         title: `Game ${game}`,
-        why: `Today has ${listOf(input.legMoves!)}. ${kept.charAt(0).toUpperCase()}${kept.slice(1)} ${program.length === 1 ? "stays" : "stay"} as your program has ${program.length === 1 ? "it" : "them"}.`,
+        why: `Today has ${listOf(input.legMoves!)}.`,
         actions: [...swap, ...(extras.length > 0 ? [{ answer: "legs:light", label: "Lighter extras" }] : []), keep],
       };
     }
