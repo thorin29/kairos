@@ -53,6 +53,8 @@ export const PLACE_TYPES = [
   { key: "suite", label: "Shop in a shared building", ft: 50 },
   { key: "home", label: "Home or small shop", ft: 130 },
   { key: "shop", label: "Shop or restaurant", ft: 200 },
+  // v0.876.4: a business with a bigger lot than a shop, smaller than a grocery.
+  { key: "medium", label: "Medium business", ft: 300 },
   { key: "grocery", label: "Grocery store", ft: 400 },
   { key: "school", label: "School or church", ft: 500 },
   { key: "sports", label: "Rink, gym or field", ft: 500 },

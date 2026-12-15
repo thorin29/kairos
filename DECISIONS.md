@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Medium business place type (v0.876.4)
+
+- Owner wanted a type between Shop or restaurant (200 ft) and Grocery store
+  (400 ft): "Medium business", 300 ft from the pin, like the others' numbers.
+  Labels keep measuring from the pin (owner: "do what you have been").
+
 ## 2026-12 — Lighter Programs, honest slow-call notes (v0.876.3, app 0.643.1)
 
 - Health after the sync fix: 698 requests a day, nothing slow, but GET
