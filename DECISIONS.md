@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12 — Lighter Programs, honest slow-call notes (v0.876.3, app 0.643.1)
+
+- Health after the sync fix: 698 requests a day, nothing slow, but GET
+  workouts/programs averaged ≈ 400 KB (every other call 1–15 KB): the same
+  movements, with their how-to, sat in every slot of every program. With
+  `?compact=1` (app 0.643.1+) each movement goes once in `moves`, slots
+  carry `optionIds`; the app puts them back on load. Older apps get the full
+  form.
+- The phone's slow-call note said "server" for send-to-answer, so a weak
+  signal at a rink read as a slow server while Health showed none. Every
+  response now carries `Server-Timing: app;dur=<ms>` (from the same clock as
+  Health); the app notes "server X · network Y", or "answer X" from an older
+  server.
+
 ## 2026-12 — Midnight drives and thinner drives (v0.876.2, app 0.643.0)
 
 - Unnamed spots in the middle of roads: a drive going at 11:59 PM. planDay

@@ -27,14 +27,23 @@ export function timingDevice(device: { id: string; personId: string; personName:
   if (t) t.device = device;
 }
 
-export function endTiming(status: number, bytes: number | null): void {
+/** Ends the clock; the server's own time in ms (v0.876.3: sent to the
+ *  phone as `Server-Timing`, so its slow-call notes tell the server's share
+ *  from the network's), or null when nothing was timed. */
+export function endTiming(status: number, bytes: number | null): number | null {
   const t = clock.getStore();
-  if (!t) return;
+  if (!t) return null;
   const ms = Math.round(performance.now() - t.start);
   // Every response feeds Admin → Health (v0.873).
   recordRequest({ method: t.method, path: t.path, ms, status, bytes, device: t.device, slowMs: SLOW_MS });
   const big = bytes != null && bytes >= BIG_BYTES;
-  if (ms < SLOW_MS && !big) return;
+  if (ms < SLOW_MS && !big) return ms;
   const size = bytes != null ? ` · ${Math.round(bytes / 1024)} KB` : "";
   console.warn(`[${ms >= SLOW_MS ? "slow" : "big"}] ${t.method} ${t.path} ${ms} ms · ${status}${size}`);
+  return ms;
+}
+
+/** `Server-Timing: app;dur=<ms>` (v0.876.3). */
+export function serverTiming(ms: number | null): Record<string, string> {
+  return ms == null ? {} : { "Server-Timing": `app;dur=${ms}` };
 }

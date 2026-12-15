@@ -1489,6 +1489,11 @@ Arms days: `POST /workouts/plan/core` and `POST /workouts/core-workouts` take
 `kind: "arms"`; `GET /workouts/core-workouts?kind=arms`; plan options add
 `armsWorkouts`; a plan entry's `core` adds `kind`.
 
+v0.876.3: every response carries `Server-Timing: app;dur=<ms>`, the server's
+own time. `GET workouts/programs?compact=1` sends each movement once in
+`moves` ({id: {name, best, timed?, add?, about?}}) and each slot's choices as
+`optionIds`; without it, slots carry `options` as before.
+
 v0.876: the game-day suggestion's actions depend on the day. With a
 program's own leg lift: `swap:<dow>` (when a day fits), `legs:light`
 ("Lighter extras"; program lifts stay at full weight) and `dismiss` ("Keep

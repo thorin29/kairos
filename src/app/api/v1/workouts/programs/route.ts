@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { apiOk } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
-import { alsoPrograms, currentExtras, currentOtherDays, currentSetup, inviteFor, loadGarageFeet, loadProgramChoices, programInfoFor, versionsFor } from "@/lib/workouts/program-run";
+import { type ProgramChoice, alsoPrograms, currentExtras, currentOtherDays, currentSetup, inviteFor, loadGarageFeet, loadProgramChoices, programInfoFor, versionsFor } from "@/lib/workouts/program-run";
 import { todayISO } from "@/lib/dates";
 import { routinesFor } from "@/lib/workouts/warmup-run";
 import { planSummary } from "@/lib/workouts/plan-summary";
@@ -19,7 +19,10 @@ export const dynamic = "force-dynamic";
  *  `plan`: the plan card's week strip, last day and other days (v0.747);
  *  `otherDays`: what each weekday holds now, Sunday first (v0.748);
  *  `also`: programs running beside the first, each with its `setup` (v0.749);
- *  `plateau`: two or more main groups with no new best in 4 weeks, or null (v0.752). */
+ *  `plateau`: two or more main groups with no new best in 4 weeks, or null (v0.752).
+ *  v0.876.3: `?compact=1` sends each movement once, in `moves` (by id), and
+ *  each slot's choices as `optionIds`: the same movements sat in every slot
+ *  of every program with their how-to, about 400 KB a load. */
 export async function GET(req: NextRequest) {
   const authed = await requireDevice(req);
   if ("response" in authed) return authed.response;
@@ -44,5 +47,23 @@ export async function GET(req: NextRequest) {
   ]);
   const me = authed.device.person;
   const canEditGarage = me.kind === "PARENT" || me.role === "ADMIN";
-  return apiOk({ choices, active, invite, current, warmups, setup, versions, garageFeet, canEditGarage, plan, otherDays, partDays, also, plateau });
+  const body = { active, invite, current, warmups, setup, versions, garageFeet, canEditGarage, plan, otherDays, partDays, also, plateau };
+  if (req.nextUrl.searchParams.get("compact") === "1") {
+    const moves: Record<string, Omit<ProgramChoice["days"][number]["roles"][number]["options"][number], "id">> = {};
+    const slim = choices.map((c) => ({
+      ...c,
+      days: c.days.map((d) => ({
+        ...d,
+        roles: d.roles.map(({ options, ...r }) => ({
+          ...r,
+          optionIds: options.map(({ id, ...o }) => {
+            moves[id] ??= o;
+            return id;
+          }),
+        })),
+      })),
+    }));
+    return apiOk({ choices: slim, moves, ...body });
+  }
+  return apiOk({ choices, ...body });
 }
