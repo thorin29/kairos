@@ -1,5 +1,23 @@
 # Decisions
 
+## 2026-12 — Midnight drives and thinner drives (v0.876.2, app 0.643.0)
+
+- Unnamed spots in the middle of roads: a drive going at 11:59 PM. planDay
+  counts the day's newest place as a stop even if short (meant for "still
+  there"); the drive's last two fixes before midnight became a 6-second visit.
+  Now not when the newest fix is still at driving pace (≈ 8 mph+). Someone who
+  just pulled in has slowed, so arrivals still count.
+- Owner asked how Google and Life360 keep maps smooth without a fix every
+  5 s. Kairos already had their two main pieces: fast fixes only while
+  someone has Family map open (live), and the dot gliding between fixes. The
+  gap was a drive nobody watches: the app sent every 5 s fix (≈ 700 an hour).
+  App 0.643 keeps only what shapes the path, like Google's timeline: a 20°
+  turn, 400 m, 30 s, or anything under ≈ 7 mph (slowing, lights, arriving).
+  On a sample suburban drive that's a third of the fixes; on a highway less.
+  Live and SOS still send every fix. Stored history isn't rewritten.
+- Home's circle (98 ft) was smaller than indoor drift (182 and 225 ft seen):
+  owner is setting it to 200 ft in Admin. No code change.
+
 ## 2026-12 — Game days and lighter days don't bend a program (v0.876.0)
 
 - Owner: Swap legs on a 5/3/1 leg day removed the squat, so its + set (the

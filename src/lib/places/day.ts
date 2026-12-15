@@ -229,6 +229,13 @@ function walkingSlowly(cluster: DayPoint[], known: KnownPlace[]): boolean {
   return sharp.filter((p) => (p.speed ?? 0) >= WALK_SPEED_MPS).length >= sharp.length * WALK_SHARE;
 }
 
+/** Still moving at driving pace when last heard (v0.876.2): the newest fix
+ *  past ≈ 8 mph. Someone who just pulled in has slowed by then. */
+function atSpeed(cluster: DayPoint[]): boolean {
+  const last = cluster[cluster.length - 1];
+  return last.speed != null && last.speed >= DRIVE_AVG_MPS;
+}
+
 export function planDay(
   points: DayPoint[],
   dayStart: Date,
@@ -254,7 +261,9 @@ export function planDay(
     // The newest place someone is still at counts as a stop even if short.
     const isStop =
       (span >= STOP_MIN_MS && !walkingSlowly(cluster, known)) ||
-      (lastOfDay && cluster.length >= 2 && items.length > 0 && span > 0) ||
+      // Not a drive cut off by midnight (v0.876.2): still moving at speed in the
+      // day's last seconds made a stop in the middle of the road.
+      (lastOfDay && cluster.length >= 2 && items.length > 0 && span > 0 && !atSpeed(cluster)) ||
       // A quick stop at a zone or known place (a drop-off), but not just
       // driving through it: at least a minute, two reports, nobody speeding.
       (span >= KNOWN_STOP_MS &&
