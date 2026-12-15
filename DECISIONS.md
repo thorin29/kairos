@@ -1,5 +1,23 @@
 # Decisions
 
+## 2026-12 — A drive past midnight is one drive (v0.876.5)
+
+- Owner: driving home across midnight, yesterday ended "Last seen 11:59 PM"
+  in the road with the line unfinished, and today began with a 1-minute drive
+  from the road. He wants one coherent drive on the day it started, ending
+  at the destination; today should start at home.
+- loadDay: when the last fix before a day's end (within 10 min) was at
+  driving pace, `spillAfter` reads up to 2 h past midnight and finds the
+  first real stop (5 minutes, no "now", so a red light isn't one). The day
+  before takes the fixes through that stop's first minutes (at least two
+  there, so it ends on a stop); its arrival stop is `arrivedNextDay`
+  ("Arrived 12:01 AM") and isn't a visit for that day. The next day drops
+  its fixes before the arrival and starts from it. No stop within 2 h: left
+  as before.
+- Migration 199 clears the last 14 days' PlaceSnapshot rows so the visits
+  timer writes them again (hand-moved visits stay), removing mid-road spots
+  like the Dec 14 one; a spot left with no visits is cleaned up as usual.
+
 ## 2026-12 — Medium business place type (v0.876.4)
 
 - Owner wanted a type between Shop or restaurant (200 ft) and Grocery store

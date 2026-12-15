@@ -4,7 +4,7 @@ import { getSetting } from "@/lib/settings";
 import { householdTz } from "@/lib/dates";
 import { PLACES_LOOKUP_KEY } from "@/lib/places/config";
 import { dayEnd, dayStart } from "@/lib/places/day-bounds";
-import { MPS_TO_MPH, planDay, smoothPath, totalsOf, type DayPoint, type KnownPlace, type Leg } from "@/lib/places/day";
+import { DRIVE_AVG_MPS, MPS_TO_MPH, planDay, smoothPath, totalsOf, type DayPoint, type KnownPlace, type Leg } from "@/lib/places/day";
 import { snappedDrive } from "@/lib/places/roads";
 import { placeFor } from "@/lib/places/live";
 import { zoneCenters, zoneNear } from "@/lib/places/zones";
@@ -35,6 +35,44 @@ const SELECT = { at: true, lat: true, lng: true, accuracyM: true, speed: true, z
 
 /** Saved addresses and the family's named spots (everyone's and this
  *  person's own), so a quick stop there still shows. */
+/** How long past midnight a drive may run into the next day (v0.876.5). */
+const SPILL_MS = 2 * 60 * 60_000;
+/** The arrival's first minutes (past a stop's 5), so the day ends on a stop there. */
+const ARRIVAL_MS = 6 * 60_000;
+
+/**
+ * A drive still going at midnight (v0.876.5). The owner's view: a drive home
+ * that crosses midnight is one drive, on the day it started, ending where it
+ * ended; the next day starts there. So when the last fix before `end` was at
+ * driving pace, the fixes after it up to the first stop (and that stop's
+ * first minutes) belong to the day before. Null when not driving at midnight,
+ * or no stop came within two hours.
+ */
+async function spillAfter(userId: string, end: Date, known: KnownPlace[]): Promise<{ points: DayPoint[]; arrival: Date } | null> {
+  const last = (await prisma.locationPoint.findFirst({
+    where: { userId, at: { lt: end, gte: new Date(end.getTime() - 10 * 60_000) } },
+    orderBy: { at: "desc" },
+    select: SELECT,
+  })) as DayPoint | null;
+  if (!last || last.speed == null || last.speed < DRIVE_AVG_MPS) return null;
+  const tail = (await prisma.locationPoint.findMany({
+    where: { userId, at: { gte: end, lt: new Date(end.getTime() + SPILL_MS) } },
+    orderBy: { at: "asc" },
+    take: 2_000,
+    select: SELECT,
+  })) as DayPoint[];
+  if (tail.length === 0) return null;
+  // No `now`: a stop needs its full 5 minutes, so a red light isn't the end.
+  const stop = planDay(tail, end, last, known).items.find((i) => i.kind === "stop" && !("lastSeen" in i && i.lastSeen));
+  if (!stop) return null;
+  // Through the arrival's first minutes (and at least three fixes there, as
+  // a parked phone reports slowly), so the day ends on a stop, not "last seen".
+  const s0 = stop.start.getTime();
+  const there = tail.filter((p) => p.at.getTime() >= s0 && p.at.getTime() <= stop.end.getTime());
+  const until = Math.max(s0 + ARRIVAL_MS, there[Math.min(3, there.length - 1)]?.at.getTime() ?? s0);
+  return { points: tail.filter((p) => p.at.getTime() <= until), arrival: stop.start };
+}
+
 async function knownPlaces(userId: string): Promise<KnownPlace[]> {
   const [saved, named] = await Promise.all([
     prisma.savedAddress.findMany({ where: { status: "APPROVED", lat: { not: null } }, select: { lat: true, lng: true } }) as Promise<
@@ -96,7 +134,8 @@ export async function loadDay(
   const start = dayStart(dateISO, tz);
   const end = dayEnd(dateISO, tz);
 
-  const [points, before, key] = await Promise.all([
+  const known = await knownPlaces(userId);
+  const [dayPoints, dayBefore, key, spillIn, spillOut] = await Promise.all([
     prisma.locationPoint.findMany({
       where: { userId, at: { gte: start, lt: end } },
       orderBy: { at: "asc" },
@@ -109,7 +148,18 @@ export async function loadDay(
       select: SELECT,
     }) as Promise<DayPoint | null>,
     getSetting(PLACES_LOOKUP_KEY),
+    // A drive from the day before that ran past midnight (v0.876.5): this
+    // day starts where it ended.
+    spillAfter(userId, start, known),
+    // This day's drive still going at midnight: it ends where it ended.
+    end.getTime() <= Date.now() ? spillAfter(userId, end, known) : Promise.resolve(null),
   ]);
+  const arrivedAt = spillIn?.arrival.getTime() ?? null;
+  const points = [
+    ...(arrivedAt == null ? dayPoints : dayPoints.filter((p) => p.at.getTime() >= arrivedAt)),
+    ...(spillOut?.points ?? []),
+  ];
+  const before = arrivedAt == null ? dayBefore : (spillIn!.points.filter((p) => p.at.getTime() < arrivedAt).at(-1) ?? dayBefore);
 
   const editRows = (await prisma.placesStopEdit.findMany({
     where: { userId, at: { gte: start, lt: end } },
@@ -133,7 +183,6 @@ export async function loadDay(
         ? [{ id: e.id, kind: "add", at: e.at, lat: e.lat, lng: e.lng, name: e.name, address: e.address }]
         : [],
   );
-  const known = await knownPlaces(userId);
   const now = Date.now();
   const edited = applyEdits(planDay(points, start, before, known, now), edits);
   const plan = edited.plan;
@@ -172,6 +221,7 @@ export async function loadDay(
         editId: added?.editId ?? null,
         zone,
         ...("lastSeen" in it && it.lastSeen ? { lastSeen: true } : {}),
+        ...(it.start.getTime() >= end.getTime() ? { arrivedNextDay: true } : {}),
         ...(added || (zone ?? "").toLowerCase() === "home" ? {} : stopTrail(points, it.start, it.end, { lat: it.lat, lng: it.lng })),
       });
       continue;

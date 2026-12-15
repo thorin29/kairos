@@ -172,7 +172,8 @@ async function confirmedByGoogle(p: Pt, spotId: string, userId: string): Promise
 /** Write one person's finished day as visits (again, if it was written). */
 export async function snapshotDay(userId: string, dayISO: string): Promise<number> {
   const day = await loadDay(userId, dayISO, { names: false, snap: false });
-  const stops = day.items.filter((i): i is DayStopItem => i.kind === "stop" && !i.lastSeen);
+  // A past-midnight arrival (v0.876.5) is the next day's visit.
+  const stops = day.items.filter((i): i is DayStopItem => i.kind === "stop" && !i.lastSeen && !i.arrivedNextDay);
   const dayCol = toDateColumn(dayISO);
   const pinned = (await prisma.placeVisit.findMany({
     where: { userId, day: dayCol, pinned: true },

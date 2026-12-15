@@ -14,6 +14,9 @@ export type DayStopItem = {
   /** Set when the family added this stop (v0.769); removing it deletes the edit. */
   editId?: string | null;
   /** The phone went quiet here mid-trip (v0.777): last seen, not a visit. */
+  /** v0.876.5: where a drive still going at midnight ended, after midnight
+   *  (the next day starts here). Shown as "Arrived 12:01 AM". */
+  arrivedNextDay?: boolean;
   lastSeen?: boolean;
   /** The Home Assistant zone it was in (v0.795), for the visit records. */
   zone?: string | null;

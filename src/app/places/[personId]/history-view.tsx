@@ -557,7 +557,9 @@ export function HistoryView({
                           ? `${time(it.start)} · added`
                           : it.lastSeen
                             ? `Last seen ${time(it.start)}`
-                            : `${time(it.start)} – ${idx === day.items.length - 1 && day.date === today ? "now" : time(it.end)} · ${minutes(it.start, it.end)}`}
+                            : it.arrivedNextDay
+                              ? `Arrived ${time(it.start)}`
+                              : `${time(it.start)} – ${idx === day.items.length - 1 && day.date === today ? "now" : time(it.end)} · ${minutes(it.start, it.end)}`}
                       </span>
                       {it.trail && !isSel && <span className="block text-xs text-muted">Tap to see moves here</span>}
                     </span>

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.876.4";
+export const APP_VERSION = "0.876.5";
 
 export const MIGRATIONS = [
   "0_init",
@@ -211,11 +211,19 @@ export const MIGRATIONS = [
   "196_program_picks_max_test",
   "197_drop_max_test_week",
   "198_program_next_plan",
+  "199_redo_recent_visits",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.876.5",
+    summary: [
+      "A drive still going at midnight is one drive: it stays on the day it started and ends where you arrived (\u201cArrived 12:01 AM\u201d), and the next day starts there instead of in the road.",
+      "The last two weeks of visits are written again with this, so spots it made mid-road go away on their own.",
+    ],
+  },
   {
     version: "0.876.4",
     summary: ["New place type: Medium business, 300 ft (between Shop or restaurant and Grocery store)."],

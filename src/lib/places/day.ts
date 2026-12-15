@@ -89,7 +89,7 @@ export type DayPlan = { items: (Stop | Leg)[] };
 export const STOP_MIN_MS = 5 * 60_000;
 /** Points fuzzier than this are left out of paths and stops. */
 export const MAX_ACCURACY_M = 250;
-const DRIVE_AVG_MPS = 3.5; // ≈ 8 mph
+export const DRIVE_AVG_MPS = 3.5; // ≈ 8 mph
 const DRIVE_TOP_MPS = 6; // ≈ 13 mph
 /** Only trust a speed worked out from two points when both are this sharp. */
 const SHARP_M = 50;
