@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.876.5";
+export const APP_VERSION = "0.876.6";
 
 export const MIGRATIONS = [
   "0_init",
@@ -217,6 +217,10 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.876.6",
+    summary: ["The weight calculator loads your plates the way people load a bar: the heaviest plates first, so a 45 put on for one set stays on for the next (165 is 45 + 10 + 5 a side, not 35 + 25)."],
+  },
   {
     version: "0.876.5",
     summary: [

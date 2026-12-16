@@ -147,35 +147,48 @@ export function maxLoad(barWeight: number, owned: readonly OwnedPlate[] | null):
 
 /**
  * The plates for `total` from what's owned (one id per pair, heaviest first):
- * the closest load at or under it, fewest plates. Bounded by each plate's
- * pairs; worked out in quarter pounds.
+ * the closest load at or under it, loaded as people load a bar (v0.876.6):
+ * the heaviest plates that still make the weight, then the rest. 60 a side is
+ * 45 + 10 + 5, not 35 + 25 (fewer plates, but a set that just had a 45 on
+ * would have it taken off again). Bounded by each plate's pairs; worked out
+ * in quarter pounds.
  */
 export function platesFromOwned(total: number, barWeight: number, owned: readonly OwnedPlate[]): string[] {
   const target = Math.floor(((total - barWeight) / 2) * 4 + 1e-6);
   if (target <= 0) return [];
-  const items: { id: string; u: number }[] = [];
-  for (const o of owned) for (let i = 0; i < o.pairs; i++) items.push({ id: o.id, u: Math.round(PLATE_BY_ID[o.id].weight * 4) });
-  // rows[k][u] = fewest of the first k plates making exactly u quarter pounds.
-  const INF = 1 << 20;
-  const rows: Int32Array[] = [new Int32Array(target + 1).fill(INF)];
-  rows[0][0] = 0;
-  items.forEach((it, k) => {
-    const prev = rows[k];
-    const row = Int32Array.from(prev);
-    for (let u = it.u; u <= target; u++) if (prev[u - it.u] + 1 < row[u]) row[u] = prev[u - it.u] + 1;
-    rows.push(row);
-  });
-  const last = rows[items.length];
-  let u = target;
-  while (u > 0 && last[u] >= INF) u--;
-  const out: string[] = [];
-  for (let k = items.length; k > 0 && u > 0; k--) {
-    if (rows[k][u] !== rows[k - 1][u]) {
-      out.push(items[k - 1].id);
-      u -= items[k - 1].u;
+  const groups = owned
+    .map((o) => ({ id: o.id, u: Math.round(PLATE_BY_ID[o.id].weight * 4), n: o.pairs }))
+    .filter((g) => g.u > 0 && g.n > 0)
+    .sort((a, b) => b.u - a.u || PLATE_BY_ID[b.id].diameterMm - PLATE_BY_ID[a.id].diameterMm);
+  // reach[g][u]: u quarter pounds can be made from groups g.. onward.
+  const reach: Uint8Array[] = Array.from({ length: groups.length + 1 }, () => new Uint8Array(target + 1));
+  reach[groups.length][0] = 1;
+  for (let g = groups.length - 1; g >= 0; g--) {
+    const { u: w, n } = groups[g];
+    const next = reach[g + 1];
+    const row = reach[g];
+    for (let u = 0; u <= target; u++) {
+      for (let c = 0; c <= n && c * w <= u; c++) {
+        if (next[u - c * w]) {
+          row[u] = 1;
+          break;
+        }
+      }
     }
   }
-  return out.sort((a, b) => PLATE_BY_ID[b].weight - PLATE_BY_ID[a].weight || PLATE_BY_ID[b].diameterMm - PLATE_BY_ID[a].diameterMm);
+  let rem = target;
+  while (rem > 0 && !reach[0][rem]) rem--;
+  const out: string[] = [];
+  groups.forEach((gr, g) => {
+    for (let c = Math.min(gr.n, Math.floor(rem / gr.u)); c >= 0; c--) {
+      if (reach[g + 1][rem - c * gr.u]) {
+        for (let i = 0; i < c; i++) out.push(gr.id);
+        rem -= c * gr.u;
+        break;
+      }
+    }
+  });
+  return out;
 }
 
 /** The plates for `total`: from what's owned when entered, else any. */

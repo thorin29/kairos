@@ -33,4 +33,19 @@ describe("plates on hand (v0.867)", () => {
     expect(ownedPlates([])).toBeNull();
     expect(loadableAtOrUnder(137, 45, null)).toBe(137);
   });
+
+  it("loads the heaviest plates first, so a 45 put on stays on (v0.876.6)", () => {
+    const own = [
+      { id: "b45", pairs: 1 },
+      { id: "b35", pairs: 1 },
+      { id: "b25", pairs: 1 },
+      { id: "s10", pairs: 1 },
+      { id: "s5", pairs: 1 },
+      { id: "s2_5", pairs: 1 },
+    ];
+    expect(platesFromOwned(130, 45, own)).toEqual(["b35", "s5", "s2_5"]);
+    expect(platesFromOwned(150, 45, own)).toEqual(["b45", "s5", "s2_5"]);
+    // Not 35 + 25, though that's fewer plates.
+    expect(platesFromOwned(165, 45, own)).toEqual(["b45", "s10", "s5"]);
+  });
 });

@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — Plates load heaviest first (v0.876.6, app 0.643.2)
+
+- Owner: sets of 130, 150, 165 loaded 35+5+2.5, then 45+5+2.5, then 35+25
+  a side: the 45 came off for a smaller plate. "No human loads a bar like
+  that": you build up to the big plate and add to it. platesFromOwned chose
+  the fewest plates; it now takes the heaviest plates that still make the
+  closest load (lexicographically largest), so 60 a side is 45+10+5. Same
+  total as before; only which plates. Web and app alike.
+
 ## 2026-12 — A drive past midnight is one drive (v0.876.5)
 
 - Owner: driving home across midnight, yesterday ended "Last seen 11:59 PM"
