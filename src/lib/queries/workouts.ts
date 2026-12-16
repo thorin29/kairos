@@ -1,5 +1,5 @@
 import "server-only";
-import { pauseOn, pauseText } from "@/lib/workouts/pause-run";
+import { pauseOn, pauseText, workoutPausesFor } from "@/lib/workouts/pause-run";
 import { swapsFor } from "@/lib/workouts/day-swap-run";
 import { planWeekday, type DaySwap } from "@/lib/workouts/day-swap";
 import { shownGroup } from "@/lib/workouts/involvement";
@@ -600,9 +600,13 @@ export async function loadWorkoutsBoard(todayISO: string): Promise<WorkoutsBoard
     const progBase = prog ? programByKey(prog.programKey) : null;
     const progDef = progBase ? withSeventh(progBase, seventhKindOf(prog?.seventhWeek)) : null;
     const tms = (prog?.trainingMaxes ?? {}) as Record<string, unknown>;
+    // Paused weeks held (v0.876.7).
+    const progHolds = prog
+      ? (await workoutPausesFor(person.id, fromDateColumn(prog.blockStartedOn))).map((x) => ({ from: x.from, to: x.to }))
+      : [];
     const programFor = (id: string): GraphSeries["program"] => {
       if (!prog || !progDef || typeof tms[id] !== "number") return null;
-      const week = programWeek(progDef, fromDateColumn(prog.blockStartedOn), todayISO);
+      const week = programWeek(progDef, fromDateColumn(prog.blockStartedOn), todayISO, progHolds);
       return { name: progDef.name, label: weekLabel(progDef, week), tm: tms[id] as number, since: fromDateColumn(prog.startedOn) };
     };
 

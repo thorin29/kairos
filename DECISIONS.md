@@ -1,5 +1,20 @@
 # Decisions
 
+## 2026-12 — Programs hold through pauses; pauses can be backdated (v0.876.7, app 0.643.3)
+
+- A 5/3/1 user was sick a week without pausing; the week rolled on by the
+  calendar and he wanted the missed week back. Program weeks were calendar
+  only (blockStartedOn), and pauses couldn't start in the past.
+- Now `programWeek`, `blocksDone` and `blockStartAfter` take the person's
+  pauses (`ActiveProgram.holds`: their own, a parent's, the household's).
+  Each pause holds whole weeks, rounded (4+ days = a week; a day or two off
+  doesn't split a 5/3/1 week); only pause days before the day in question
+  count, so a pause ahead doesn't move today. Nothing stored changes: remove
+  the pause and the weeks are as before. The next cycle starts after the held
+  weeks; the cycle check and Max test read the stretched block.
+- Pauses can start up to 30 days back ("Add pause"); the Pause page lists the
+  last 30 days' too, and Remove deletes one that's over.
+
 ## 2026-12 — Plates load heaviest first (v0.876.6, app 0.643.2)
 
 - Owner: sets of 130, 150, 165 loaded 35+5+2.5, then 45+5+2.5, then 35+25

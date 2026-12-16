@@ -825,17 +825,59 @@ export function defaultMovement<T extends { id: string; name: string; muscleGrou
 
 // --- weeks ----------------------------------------------------------------------
 
-/** Week of the block (1-based) a day falls in, from the block's start. */
-export function programWeek(program: Program, blockStartISO: string, dateISO: string): number {
-  const days = Math.floor((Date.parse(`${dateISO}T00:00:00Z`) - Date.parse(`${blockStartISO}T00:00:00Z`)) / 86_400_000);
-  const w = Math.floor(Math.max(0, days) / 7);
+/**
+ * A paused stretch (v0.876.7): a sick, injured or other pause, or a household
+ * one. A program's weeks hold through it, so the week you missed is the week
+ * you come back to.
+ */
+export type Hold = { from: string; to: string };
+
+const dayNum = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / 86_400_000);
+const isoOf = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Whole weeks held between a block's start and a day (not counting the day):
+ * each pause counts in whole weeks, rounded (4 days or more is a week; a day
+ * or two off is just missed days, as a week of 5/3/1 isn't split).
+ */
+export function heldWeeks(holds: readonly Hold[], blockStartISO: string, dateISO: string): number {
+  const s = dayNum(blockStartISO);
+  const before = dayNum(dateISO) - 1;
+  let n = 0;
+  for (const h of holds) {
+    const a = Math.max(dayNum(h.from), s);
+    const b = Math.min(dayNum(h.to), before);
+    if (b >= a) n += Math.round((b - a + 1) / 7);
+  }
+  return n;
+}
+
+function blockDays(blockStartISO: string, dateISO: string, holds: readonly Hold[]): number {
+  return Math.max(0, dayNum(dateISO) - dayNum(blockStartISO) - 7 * heldWeeks(holds, blockStartISO, dateISO));
+}
+
+/** Week of the block (1-based) a day falls in, from the block's start; paused
+ *  weeks held (v0.876.7). */
+export function programWeek(program: Program, blockStartISO: string, dateISO: string, holds: readonly Hold[] = []): number {
+  const w = Math.floor(blockDays(blockStartISO, dateISO, holds) / 7);
   return (w % program.weeks) + 1;
 }
 
 /** Whole blocks finished since the block started (the end-of-block card). */
-export function blocksDone(program: Program, blockStartISO: string, dateISO: string): number {
-  const days = Math.floor((Date.parse(`${dateISO}T00:00:00Z`) - Date.parse(`${blockStartISO}T00:00:00Z`)) / 86_400_000);
-  return Math.floor(Math.max(0, days) / 7 / program.weeks);
+export function blocksDone(program: Program, blockStartISO: string, dateISO: string, holds: readonly Hold[] = []): number {
+  return Math.floor(blockDays(blockStartISO, dateISO, holds) / 7 / program.weeks);
+}
+
+/** The first day after `n` whole blocks, paused weeks added (v0.876.7). */
+export function blockStartAfter(program: Program, blockStartISO: string, n: number, holds: readonly Hold[] = []): string {
+  const s = dayNum(blockStartISO);
+  let d = s + 7 * program.weeks * n;
+  for (let k = 0; k < 50; k++) {
+    const next = s + 7 * (program.weeks * n + heldWeeks(holds, blockStartISO, isoOf(d)));
+    if (next === d) break;
+    d = next;
+  }
+  return isoOf(d);
 }
 
 export type Intent = "LIGHT" | "TEST" | null;

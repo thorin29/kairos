@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.876.6";
+export const APP_VERSION = "0.876.7";
 
 export const MIGRATIONS = [
   "0_init",
@@ -217,6 +217,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.876.7",
+    summary: [
+      "A program's weeks hold through a pause: sick for a week, the week you missed is the week you come back to, and the cycle ends a week later. A pause of 4 days or more holds a week; a day or two off doesn't move it.",
+      "A pause can start up to 30 days back, for when you were sick last week and didn't pause. Past pauses are listed so they can be removed.",
+    ],
+  },
   {
     version: "0.876.6",
     summary: ["The weight calculator loads your plates the way people load a bar: the heaviest plates first, so a 45 put on for one set stays on for the next (165 is 45 + 10 + 5 a side, not 35 + 25)."],

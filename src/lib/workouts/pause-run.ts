@@ -1,8 +1,8 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { addDays, formatDueShort, fromDateColumn, toDateColumn } from "@/lib/dates";
-import { PAUSE_WORD, fitPause, isPauseReason, type PauseReason } from "@/lib/workouts/pause";
-export { PAUSE_REASONS, PAUSE_WORD, isPauseReason, okPauseRange, pausedDays, type PauseReason } from "@/lib/workouts/pause";
+import { PAUSE_BACK_DAYS, PAUSE_WORD, fitPause, isPauseReason, type PauseReason } from "@/lib/workouts/pause";
+export { PAUSE_BACK_DAYS, PAUSE_REASONS, PAUSE_WORD, isPauseReason, okPauseRange, pausedDays, type PauseReason } from "@/lib/workouts/pause";
 
 /**
  * Workout pauses (v0.678): a household pause (Admin → Pauses, a vacation)
@@ -48,6 +48,12 @@ export async function workoutPausesFor(userId: string, fromISO = "1970-01-01"): 
       return { kind: "personal" as const, id: p.id, label: PAUSE_WORD[reason], reason, from: fromDateColumn(p.startDate), to: fromDateColumn(p.endDate) };
     }),
   ].sort((a, b) => (a.from < b.from ? -1 : 1));
+}
+
+/** The pauses the Pause page lists (v0.876.7): now and ahead, and ones from
+ *  the last 30 days, so one added for last week can be seen and removed. */
+export function pausesToShow(userId: string, todayISO: string): Promise<WorkoutPauseInfo[]> {
+  return workoutPausesFor(userId, addDays(todayISO, -PAUSE_BACK_DAYS));
 }
 
 /** The pause a person's day falls in (their own first), or null. */
@@ -111,10 +117,13 @@ export async function startWorkoutPause(userId: string, reason: PauseReason, fro
 }
 
 /** End a person's pause now (today is a normal day again), or remove one
- *  that hasn't started. */
+ *  that hasn't started or (v0.876.7) is already over. */
 export async function endWorkoutPause(userId: string, id: string, todayISO: string): Promise<void> {
-  const p = (await prisma.workoutPause.findFirst({ where: { id, userId }, select: { startDate: true } })) as { startDate: Date } | null;
+  const p = (await prisma.workoutPause.findFirst({ where: { id, userId }, select: { startDate: true, endDate: true } })) as {
+    startDate: Date;
+    endDate: Date;
+  } | null;
   if (!p) return;
-  if (fromDateColumn(p.startDate) >= todayISO) await prisma.workoutPause.delete({ where: { id } });
+  if (fromDateColumn(p.startDate) >= todayISO || fromDateColumn(p.endDate) < todayISO) await prisma.workoutPause.delete({ where: { id } });
   else await prisma.workoutPause.update({ where: { id }, data: { endDate: toDateColumn(addDays(todayISO, -1)) } });
 }

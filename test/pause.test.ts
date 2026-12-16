@@ -13,10 +13,12 @@ describe("workout pauses (v0.678)", () => {
 });
 
 describe("planned pauses (v0.680)", () => {
-  it("takes a start from today on and an end on or after it", () => {
+  it("takes a start from 30 days back on (v0.876.7) and an end on or after it", () => {
     expect(okPauseRange("2026-11-20", "2026-11-27", "2026-11-12")).toEqual({ from: "2026-11-20", to: "2026-11-27" });
     expect(okPauseRange("2026-11-12", "2026-11-12", "2026-11-12")).toEqual({ from: "2026-11-12", to: "2026-11-12" });
-    expect(okPauseRange("2026-11-11", "2026-11-20", "2026-11-12")).toBeNull();
+    // Sick last week, added after.
+    expect(okPauseRange("2026-11-02", "2026-11-08", "2026-11-12")).toEqual({ from: "2026-11-02", to: "2026-11-08" });
+    expect(okPauseRange("2026-10-12", "2026-10-20", "2026-11-12")).toBeNull();
     expect(okPauseRange("2026-11-20", "2026-11-19", "2026-11-12")).toBeNull();
     expect(okPauseRange("2027-11-13", "2027-11-14", "2026-11-12")).toBeNull();
     // At most 180 days long.

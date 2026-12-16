@@ -27,7 +27,7 @@ const MONTH_FULL = ["January", "February", "March", "April", "May", "June", "Jul
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
 
 /**
- * A month you can page through (today up to a year on) for picking a pause's
+ * A month you can page through (30 days back up to a year on) for picking a pause's
  * range (v0.684): first tap the first day, second tap the last; a tap after
  * that starts again. The ends filled, the days between tinted, today ringed.
  */
@@ -43,7 +43,9 @@ function RangeCalendar({
   onTap: (iso: string) => void;
 }) {
   const [ym, setYm] = useState((from ?? todayISO).slice(0, 7));
-  const first = todayISO.slice(0, 7);
+  // From 30 days back (v0.876.7: "I was sick last week") to a year on.
+  const earliest = addDays(todayISO, -30);
+  const first = earliest.slice(0, 7);
   const last = addDays(todayISO, 365).slice(0, 7);
   const [y, m] = ym.split("-").map(Number);
   const shift = (n: number) => {
@@ -90,7 +92,7 @@ function RangeCalendar({
       <div className="grid grid-cols-7">
         {cells.map((iso, i) => {
           if (!iso) return <span key={i} className="h-10" />;
-          const off = iso < todayISO;
+          const off = iso < earliest;
           const end = iso === from || iso === to;
           const inRange = !!from && !!to && iso >= from && iso <= to && from !== to;
           return (
@@ -130,7 +132,7 @@ function usePauses(userId: string) {
 }
 
 const spanText = (p: WorkoutPauseInfo, todayISO: string) =>
-  p.from > todayISO ? `${dayText(p.from)} through ${dayText(p.to)}` : `Through ${dayText(p.to)}`;
+  p.from > todayISO || p.to < todayISO ? `${dayText(p.from)} through ${dayText(p.to)}` : `Through ${dayText(p.to)}`;
 
 /**
  * Pause on the Workouts menu (v0.678; v0.684 a button like Edit plan): under
@@ -138,7 +140,8 @@ const spanText = (p: WorkoutPauseInfo, todayISO: string) =>
  */
 export function WorkoutPauseButton({ userId, todayISO, onOpen }: { userId: string; todayISO: string; onOpen: () => void }) {
   const { pauses } = usePauses(userId);
-  const first = pauses?.[0];
+  // The one running or next (v0.876.7: past ones are listed too).
+  const first = pauses?.find((p) => p.to >= todayISO);
   const short = (iso: string) => `${MONTH[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
   const sub = first ? (first.from > todayISO ? `From ${short(first.from)}` : `Until ${short(first.to)}`) : undefined;
   return <ActionButton icon={PauseIcon} label="Pause" sub={sub} onClick={onOpen} />;
@@ -199,7 +202,7 @@ export function WorkoutPausePage({ userId, todayISO, onBack }: { userId: string;
                   onClick={() => save(() => endPersonalPause(userId, p.id))}
                   className="inline-flex h-9 shrink-0 items-center rounded-full border border-hairline bg-surface px-3.5 text-sm font-semibold hover:border-accent disabled:opacity-50"
                 >
-                  {p.from > todayISO ? "Remove" : "End"}
+                  {p.from > todayISO || p.to < todayISO ? "Remove" : "End"}
                 </button>
               )}
             </div>
@@ -238,7 +241,7 @@ export function WorkoutPausePage({ userId, todayISO, onBack }: { userId: string;
           }}
           className={`${PRIMARY_BTN} w-full`}
         >
-          {from && from > todayISO ? "Plan pause" : "Start pause"}
+          {from && from > todayISO ? "Plan pause" : to && to < todayISO ? "Add pause" : "Start pause"}
         </button>
       </div>
     </div>

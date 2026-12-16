@@ -1489,6 +1489,11 @@ Arms days: `POST /workouts/plan/core` and `POST /workouts/core-workouts` take
 `kind: "arms"`; `GET /workouts/core-workouts?kind=arms`; plan options add
 `armsWorkouts`; a plan entry's `core` adds `kind`.
 
+v0.876.7: `POST workouts/pause` takes a `from` up to 30 days back; the pause
+list (GET and POST replies) includes pauses that ended in the last 30 days;
+`{ end: id }` on a pause already over removes it. A program's week, cycle end
+and next cycle hold through pauses (whole weeks, 4+ days a week).
+
 v0.876.3: every response carries `Server-Timing: app;dur=<ms>`, the server's
 own time. `GET workouts/programs?compact=1` sends each movement once in
 `moves` ({id: {name, best, timed?, add?, about?}}) and each slot's choices as

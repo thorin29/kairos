@@ -67,6 +67,7 @@ import {
   endWorkoutPause,
   isPauseReason,
   okPauseRange,
+  pausesToShow,
   startWorkoutPause,
   workoutPausesFor,
   type WorkoutPauseInfo,
@@ -1685,7 +1686,7 @@ export async function saveMovementFeedback(input: {
 /** A person's workout pauses now and ahead (v0.678), household ones included. */
 export async function loadWorkoutPauses(userId: string): Promise<WorkoutPauseInfo[]> {
   await requireCanActFor(userId);
-  return workoutPausesFor(userId, todayISO());
+  return pausesToShow(userId, todayISO());
 }
 
 /** Pause a person's workouts from `fromISO` through `untilISO` (v0.678; any
@@ -1695,10 +1696,10 @@ export async function startPersonalPause(userId: string, reason: string, fromISO
   await requireCanActFor(userId);
   const today = todayISO();
   const range = okPauseRange(fromISO, untilISO, today);
-  if (!isPauseReason(reason) || !range) return workoutPausesFor(userId, today);
+  if (!isPauseReason(reason) || !range) return pausesToShow(userId, today);
   await startWorkoutPause(userId, reason, range.from, range.to);
   await generateWorkoutTasks();
-  return workoutPausesFor(userId, today);
+  return pausesToShow(userId, today);
 }
 
 /** End a person's pause now (v0.678). */
@@ -1707,7 +1708,7 @@ export async function endPersonalPause(userId: string, id: string): Promise<Work
   await requireCanActFor(userId);
   await endWorkoutPause(userId, id, todayISO());
   await generateWorkoutTasks();
-  return workoutPausesFor(userId, todayISO());
+  return pausesToShow(userId, todayISO());
 }
 
 /** Mark an area sore, or better (v0.675). Returns the spots now marked. */

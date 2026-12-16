@@ -53,6 +53,8 @@ import {
   waveCheck,
   type Program,
   type ProgramRole,
+  type Hold,
+  blockStartAfter,
 } from "@/lib/workouts/programs";
 
 type ProgramRow = {
@@ -75,6 +77,9 @@ export type ActiveProgram = {
   program: Program;
   startedOn: string;
   blockStartedOn: string;
+  /** v0.876.7: the person's pauses since the block started; its weeks hold
+   *  through them. */
+  holds: Hold[];
   days: number[];
   trainingMaxes: Record<string, number>;
   /** v0.748: the cycle (1 at the start) and what each main lift went up by
@@ -125,7 +130,20 @@ export async function loadActivePrograms(userId: string): Promise<ActiveProgram[
       startWeights: true,
     },
   })) as ProgramRow[];
-  return rows.map(toActive).filter((p): p is ActiveProgram => !!p);
+  return withHolds(userId, rows.map(toActive).filter((p): p is ActiveProgram => !!p));
+}
+
+/**
+ * The person's pauses (their own and the household's) on each program
+ * (v0.876.7), so its weeks hold through them: sick for a week, the week you
+ * missed is the week you come back to.
+ */
+async function withHolds(userId: string, progs: ActiveProgram[]): Promise<ActiveProgram[]> {
+  if (progs.length === 0) return progs;
+  const from = progs.map((p) => p.blockStartedOn).sort()[0];
+  const { workoutPausesFor } = await import("@/lib/workouts/pause-run");
+  const holds = (await workoutPausesFor(userId, from)).map((p) => ({ from: p.from, to: p.to }));
+  return progs.map((p) => ({ ...p, holds: holds.filter((h) => h.to >= p.blockStartedOn) }));
 }
 
 /** The person's first running program, if any. */
@@ -148,7 +166,8 @@ export async function loadActiveProgram(userId: string): Promise<ActiveProgram |
       startWeights: true,
     },
   })) as ProgramRow | null;
-  return row ? toActive(row) : null;
+  const p = row ? toActive(row) : null;
+  return p ? (await withHolds(userId, [p]))[0] : null;
 }
 
 function numbersOf(v: unknown): Record<string, number> {
@@ -173,6 +192,7 @@ function toActive(row: ProgramRow): ActiveProgram | null {
     program,
     startedOn: fromDateColumn(row.startedOn),
     blockStartedOn: fromDateColumn(row.blockStartedOn),
+    holds: [],
     days: row.days.split(",").map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6),
     trainingMaxes: tm,
     cycle: typeof row.cycle === "number" && row.cycle > 0 ? row.cycle : 1,
@@ -208,7 +228,8 @@ async function loadProgramOn(userId: string, dateISO: string): Promise<ActivePro
   const row = rows.find((r) =>
     r.status === "ACTIVE" ? true : r.endedOn != null && dateISO < fromDateColumn(r.endedOn),
   );
-  return row ? toActive(row) : null;
+  const p = row ? toActive(row) : null;
+  return p ? (await withHolds(userId, [p]))[0] : null;
 }
 
 /** What the day page and the Workouts page say about a person's program. */
@@ -297,7 +318,7 @@ export async function programInfosFor(userId: string, dateISO: string): Promise<
 }
 
 async function infoOf(userId: string, p: ActiveProgram, dateISO: string): Promise<ProgramInfo> {
-  const week = programWeek(p.program, p.blockStartedOn, dateISO);
+  const week = programWeek(p.program, p.blockStartedOn, dateISO, p.holds);
   const ids = Object.keys(p.trainingMaxes);
   const names = ids.length
     ? ((await prisma.poolExercise.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })) as {
@@ -306,7 +327,7 @@ async function infoOf(userId: string, p: ActiveProgram, dateISO: string): Promis
       }[])
     : [];
   const steps = ids.length ? await raiseSteps(userId, p.program) : {};
-  const ended = blocksDone(p.program, p.blockStartedOn, dateISO) > 0;
+  const ended = blocksDone(p.program, p.blockStartedOn, dateISO, p.holds) > 0;
   const results = p.program.maxTest ? await maxTestResults(userId, p) : [];
   // The Max test week (v0.869): done when it ends, or once every lift has its single.
   const blockDone = ended || (results.length > 0 && results.every((r) => r.best != null));
@@ -322,7 +343,7 @@ async function infoOf(userId: string, p: ActiveProgram, dateISO: string): Promis
     seventhAsk: p.program.seventhKind === "ask" && week === p.program.weeks && !blockDone,
     seventh: p.program.seventhKind ?? null,
     lastWeek: week === p.program.weeks && !blockDone && !p.program.maxTest,
-    endsOn: addDays(p.blockStartedOn, 7 * p.program.weeks * (blocksDone(p.program, p.blockStartedOn, dateISO) + (ended ? 0 : 1)) - 1),
+    endsOn: addDays(blockStartAfter(p.program, p.blockStartedOn, Math.max(1, blocksDone(p.program, p.blockStartedOn, dateISO, p.holds)), p.holds), -1),
     next: nextOf(p),
     maxes: ids.map((id) => ({
       poolExerciseId: id,
@@ -354,6 +375,8 @@ async function maxTestResults(
   }
   const ids = [...mains];
   if (ids.length === 0) return [];
+  // The test week, a paused week added (v0.876.7).
+  const maxTestEnd = blockStartAfter(p.program, p.blockStartedOn, 1, p.holds);
   const [names, allSets, steps] = await Promise.all([
     prisma.poolExercise.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }) as Promise<{ id: string; name: string }[]>,
     prisma.sessionSet.findMany({
@@ -361,14 +384,14 @@ async function maxTestResults(
         poolExerciseId: { in: ids },
         reps: { gte: 1 },
         weight: { gt: 0 },
-        session: { userId, isRest: false, date: { gte: toDateColumn(p.blockStartedOn), lt: toDateColumn(addDays(p.blockStartedOn, 7)) } },
+        session: { userId, isRest: false, date: { gte: toDateColumn(p.blockStartedOn), lt: toDateColumn(maxTestEnd) } },
       },
       select: { poolExerciseId: true, weight: true, session: { select: { date: true } } },
     }) as Promise<{ poolExerciseId: string | null; weight: number | null; session: { date: Date } }[]>,
     raiseSteps(userId, p.program),
   ]);
   // A single on a lighter day (v0.876) isn't a max.
-  const light = await lightDaysFor(userId, p.blockStartedOn, addDays(p.blockStartedOn, 7));
+  const light = await lightDaysFor(userId, p.blockStartedOn, maxTestEnd);
   const sets = allSets.filter((s) => !light.has(fromDateColumn(s.session.date)));
   return ids.map((id) => {
     const best = sets.filter((s) => s.poolExerciseId === id).reduce<number | null>((m, s) => (s.weight && (m == null || s.weight > m) ? s.weight : m), null);
@@ -414,7 +437,7 @@ async function cycleCheck(
 ): Promise<Pick<ProgramInfo, "check" | "harder">> {
   const ids = Object.keys(p.trainingMaxes);
   const start = p.blockStartedOn;
-  const end = addDays(start, 7 * p.program.weeks);
+  const end = blockStartAfter(p.program, start, 1, p.holds);
   const [roles, allSets, feel, light] = (await Promise.all([
     prisma.plannedExercise.findMany({
       where: { plannedWorkout: { userId }, programRole: { not: null }, poolExerciseId: { in: ids } },
@@ -448,13 +471,13 @@ async function cycleCheck(
     if (role?.scheme.kind === "LADDER") {
       const byWeek = new Map<number, number>();
       for (const x of mine) {
-        const w = programWeek(p.program, start, fromDateColumn(x.session.date));
+        const w = programWeek(p.program, start, fromDateColumn(x.session.date), p.holds);
         byWeek.set(w, (byWeek.get(w) ?? 0) + (x.reps ?? 0));
       }
       return { poolExerciseId: id, ...ladderCheck(step, ladderStepAfter(byWeek, p.program.weeks + 1, role.scheme.cap)) };
     }
     if (role?.scheme.kind === "WAVE") {
-      const week = mine.filter((x) => programWeek(p.program, start, fromDateColumn(x.session.date)) === heavy);
+      const week = mine.filter((x) => programWeek(p.program, start, fromDateColumn(x.session.date), p.holds) === heavy);
       const lastDay = week.reduce<string | null>((d, x) => {
         const iso = fromDateColumn(x.session.date);
         return !d || iso > d ? iso : d;
@@ -467,7 +490,7 @@ async function cycleCheck(
       );
       // v0.754: that day felt too hard for this lift holds it; fewer reps
       // than the + set asks for drops the max 10%.
-      if (!lastDay && allSets.some((x) => x.poolExerciseId === id && programWeek(p.program, start, fromDateColumn(x.session.date)) === heavy)) {
+      if (!lastDay && allSets.some((x) => x.poolExerciseId === id && programWeek(p.program, start, fromDateColumn(x.session.date), p.holds) === heavy)) {
         return { poolExerciseId: id, suggest: 0, reason: "Done on a lighter day" };
       }
       const tooHard = !!lastDay && feel.some((f) => f.slot === id && fromDateColumn(f.date) === lastDay && f.effort === "TOO_HARD");
@@ -508,7 +531,7 @@ async function raiseSteps(userId: string, program: Program): Promise<Record<stri
 export async function programIntentFor(userId: string, dateISO: string): Promise<"LIGHT" | "TEST" | null> {
   const p = await loadActiveProgram(userId);
   if (!p || dateISO < p.startedOn) return null;
-  return weekIntent(p.program, programWeek(p.program, p.blockStartedOn, dateISO));
+  return weekIntent(p.program, programWeek(p.program, p.blockStartedOn, dateISO, p.holds));
 }
 
 // --- the setup screen -------------------------------------------------------------
@@ -1453,8 +1476,8 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
       await writePlan(userId, kept.map((w) => ({ ...w, sortOrder: nextOrder(w.dayOfWeek) })));
     }
     // The next cycle moves on a block; set up again mid-cycle keeps the week.
-    const done = input.next ? blocksDone(running.program, running.blockStartedOn, today) : 0;
-    const blockStart = done >= 1 ? addDays(running.blockStartedOn, 7 * running.program.weeks * done) : running.blockStartedOn;
+    const done = input.next ? blocksDone(running.program, running.blockStartedOn, today, running.holds) : 0;
+    const blockStart = done >= 1 ? blockStartAfter(running.program, running.blockStartedOn, done, running.holds) : running.blockStartedOn;
     // A new cycle (v0.748): its number and what each lift went up by.
     const newMaxes: Record<string, number> = {
       ...Object.fromEntries(Object.entries(running.trainingMaxes).filter(([id]) => mainIds.has(id))),
@@ -1727,9 +1750,9 @@ export async function nextBlock(
   const p = programId ? ((await loadActivePrograms(userId)).find((a) => a.id === programId) ?? null) : await loadActiveProgram(userId);
   if (!p) return;
   const today = todayISO();
-  const done = blocksDone(p.program, p.blockStartedOn, today);
+  const done = blocksDone(p.program, p.blockStartedOn, today, p.holds);
   if (done < 1) return;
-  const start = addDays(p.blockStartedOn, 7 * p.program.weeks * done);
+  const start = blockStartAfter(p.program, p.blockStartedOn, done, p.holds);
   let maxes = p.trainingMaxes;
   if (raises) {
     maxes = Object.fromEntries(
@@ -1789,8 +1812,8 @@ export async function planNext(userId: string, programId: string | null, plan: N
   const p = (programId ? all.find((x) => x.id === programId) : all[0]) ?? null;
   if (!p || p.program.maxTest) return false;
   const today = todayISO();
-  const week = programWeek(p.program, p.blockStartedOn, today);
-  const done = blocksDone(p.program, p.blockStartedOn, today) > 0;
+  const week = programWeek(p.program, p.blockStartedOn, today, p.holds);
+  const done = blocksDone(p.program, p.blockStartedOn, today, p.holds) > 0;
   if (plan && !done && week !== p.program.weeks) return false;
   if (plan?.kind === "switch" && !programByKey(plan.input.key)) return false;
   const stored = plan?.kind === "switch" ? { kind: "switch", input: { ...plan.input, programId: p.id, next: false, add: false } } : plan;
@@ -1812,7 +1835,7 @@ export async function startPlannedPrograms(): Promise<void> {
   for (const r of rows) {
     const p = (await loadActivePrograms(r.userId)).find((x) => x.id === r.id);
     if (!p || p.nextPlan?.kind !== "switch") continue;
-    if (blocksDone(p.program, p.blockStartedOn, today) < 1) continue;
+    if (blocksDone(p.program, p.blockStartedOn, today, p.holds) < 1) continue;
     const res = await startProgram(r.userId, { ...p.nextPlan.input, programId: p.id });
     if (res !== "ok") {
       // A plan that can't start (a lift gone, say) is dropped; the person picks again.
@@ -1831,11 +1854,11 @@ export type ProgramPlanItem = { name: string; endsOn: string; state: "plan" | "d
 
 export async function programPlanItem(userId: string, today: string): Promise<ProgramPlanItem | null> {
   for (const p of await loadActivePrograms(userId)) {
-    const done = blocksDone(p.program, p.blockStartedOn, today);
-    const endsOn = addDays(p.blockStartedOn, 7 * p.program.weeks * (done > 0 ? done : 1) - 1);
+    const done = blocksDone(p.program, p.blockStartedOn, today, p.holds);
+    const endsOn = addDays(blockStartAfter(p.program, p.blockStartedOn, done > 0 ? done : 1, p.holds), -1);
     const n = p.nextPlan;
     if (done > 0 && n?.kind !== "switch") return { name: p.program.name, endsOn, state: "done", continuing: n?.kind === "continue" };
-    const last = done === 0 && programWeek(p.program, p.blockStartedOn, today) === p.program.weeks && !p.program.maxTest;
+    const last = done === 0 && programWeek(p.program, p.blockStartedOn, today, p.holds) === p.program.weeks && !p.program.maxTest;
     if (last && !n) return { name: p.program.name, endsOn, state: "plan", continuing: false };
   }
   return null;

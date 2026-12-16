@@ -7,14 +7,17 @@ export const PAUSE_WORD: Record<PauseReason, string> = { SICK: "Sick", HURT: "In
 
 /** How far ahead a pause can start, and how long one can run (v0.680). */
 export const PAUSE_START_DAYS = 365;
+/** v0.876.7: how far back one can start, for "I was sick last week". */
+export const PAUSE_BACK_DAYS = 30;
 export const PAUSE_MAX_DAYS = 180;
 
-/** A start and end a person may pick: start today or later (within a year),
+/** A start and end a person may pick: start up to 30 days back (v0.876.7) or
+ *  later (within a year),
  *  end on or after the start, at most 180 days long. Null when not. */
 export function okPauseRange(from: unknown, to: unknown, todayISO: string): { from: string; to: string } | null {
   const iso = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
   if (!iso(from) || !iso(to)) return null;
-  if (from < todayISO || from > addDays(todayISO, PAUSE_START_DAYS) || to < from) return null;
+  if (from < addDays(todayISO, -PAUSE_BACK_DAYS) || from > addDays(todayISO, PAUSE_START_DAYS) || to < from) return null;
   return { from, to: to > addDays(from, PAUSE_MAX_DAYS - 1) ? addDays(from, PAUSE_MAX_DAYS - 1) : to };
 }
 

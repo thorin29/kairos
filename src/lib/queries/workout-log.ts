@@ -28,6 +28,7 @@ import { setsSummary, topSet } from "@/lib/workouts/sets";
 import { lastTestsFor, testDaysFor } from "@/lib/workouts/test-history";
 import { repRecords, REP_BANDS, bandPoints, weeksInARow, type RepRecord } from "@/lib/workouts/records";
 import {
+  type Hold,
   parseScheme,
   programWeek,
   roundLoad,
@@ -1261,7 +1262,7 @@ export async function loadWorkoutProgress(
     if (!active || typeof tm !== "number") return null;
     return {
       name: active.program.name,
-      label: weekLabel(active.program, programWeek(active.program, active.blockStartedOn, todayISO)),
+      label: weekLabel(active.program, programWeek(active.program, active.blockStartedOn, todayISO, active.holds)),
       tm,
       since: active.startedOn,
     };
@@ -2357,7 +2358,8 @@ async function sameProgramWeekDate(
   const program: Program | null = fromProgram?.program ?? (handWave ? HAND_WAVE : null);
   const start = fromProgram?.blockStartedOn ?? handWave;
   if (!program || !start || program.weeks <= 1) return null;
-  const week = programWeek(program, start, dateISO);
+  const holds = fromProgram?.holds ?? [];
+  const week = programWeek(program, start, dateISO, holds);
   const rows = (await prisma.sessionSet.findMany({
     where: { poolExerciseId: movement, session: { userId, isRest: false, date: { lt: day, gte: toDateColumn(start) } } },
     orderBy: { session: { date: "desc" } },
@@ -2366,7 +2368,7 @@ async function sameProgramWeekDate(
   })) as { session: { date: Date } }[];
   for (const r of rows) {
     if (skip.has(fromDateColumn(r.session.date))) continue;
-    if (programWeek(program, start, fromDateColumn(r.session.date)) === week) return r.session.date;
+    if (programWeek(program, start, fromDateColumn(r.session.date), holds) === week) return r.session.date;
   }
   return null;
 }
@@ -2408,7 +2410,7 @@ export async function movementTarget(
   const handWave = !fromProgram && scheme.kind === "WAVE" && scheme.start ? scheme.start : null;
   const program: Program = fromProgram?.program ?? (handWave ? HAND_WAVE : { ...FREE_PROGRAM });
   const week = fromProgram
-    ? programWeek(program, fromProgram.blockStartedOn, dateISO)
+    ? programWeek(program, fromProgram.blockStartedOn, dateISO, fromProgram.holds)
     : handWave
       ? programWeek(program, handWave, dateISO)
       : 1;
@@ -2433,7 +2435,7 @@ export async function movementTarget(
   // Ladders hold back a week after a missed rep (v0.734).
   const ladderStep =
     scheme.kind === "LADDER" && fromProgram
-      ? await ladderStepFor(userId, movement, program, fromProgram.blockStartedOn, week, dateISO, scheme.cap)
+      ? await ladderStepFor(userId, movement, program, fromProgram.blockStartedOn, week, dateISO, scheme.cap, fromProgram.holds)
       : undefined;
   // The Max test week (v0.869): a tested lift works up to a heavy single
   // (NSCA, from the training max, else the best recent estimate); only its
@@ -2572,6 +2574,7 @@ async function ladderStepFor(
   week: number,
   before: string,
   cap?: number,
+  holds: readonly Hold[] = [],
 ): Promise<number> {
   if (week <= 1) return 0;
   const light = await lightDaysFor(userId, blockStartedOn, before);
@@ -2583,7 +2586,7 @@ async function ladderStepFor(
   for (const s of sets) {
     // A lighter day's reps don't count (v0.876).
     if (light.has(fromDateColumn(s.session.date))) continue;
-    const w = programWeek(program, blockStartedOn, fromDateColumn(s.session.date));
+    const w = programWeek(program, blockStartedOn, fromDateColumn(s.session.date), holds);
     if (w < week) byWeek.set(w, (byWeek.get(w) ?? 0) + (s.reps ?? 0));
   }
   return ladderStepAfter(byWeek, week, cap);
