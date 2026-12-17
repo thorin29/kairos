@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — Club work per side (v0.876.10)
+
+- One-club moves are counted a side: club mill, swipe, front raise and torch
+  press join worksEachSide. Shield cast and front swing stay with the CLUBS
+  scheme, two hands then one hand "a side" from week 3, so a two-hand week
+  isn't labelled per side.
+
 ## 2026-12 — Lunges, step-ups, dead bugs per side (v0.876.9)
 
 - Owner: lunges and step-ups are counted per leg; dead bugs per side. Added

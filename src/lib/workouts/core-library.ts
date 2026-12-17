@@ -485,12 +485,14 @@ export const switchesSides = (name: string) =>
  * rotational throw, a concentration curl. Its target says "each side"; its
  * sets aren't split by side the way `switchesSides` movements are. v0.876.8:
  * also a rotational slam, side bend, thoracic rotation, dead bug, lunges,
- * step-ups and the single-leg bridge and deadlift, whose reps are counted a
- * side (owner: lunges per leg), as they're usually written.
+ * step-ups, the single-leg bridge and deadlift, and one-club mills, swipes,
+ * raises and presses (v0.876.10), whose reps are counted a side (owner:
+ * lunges per leg), as they're usually written. The Clubs scheme's own
+ * moves (shield cast, front swing) say "a side" in their one-hand weeks.
  */
 export const worksEachSide = (name: string) =>
   !switchesSides(name) &&
-  /windmill|turkish get[- ]?up|pallof|rotational (throw|slam)|concentration curl|cossack|90\/90 hip lift-off|side bend|thoracic rotation|dead bug|\blunges?\b|step[- ]ups?\b|single[- ]leg (glute bridge|kettlebell deadlift|deadlift|rdl)/i.test(name);
+  /windmill|turkish get[- ]?up|pallof|rotational (throw|slam)|concentration curl|cossack|90\/90 hip lift-off|side bend|thoracic rotation|dead bug|club (mill|swipe|front raise|torch press)|\blunges?\b|step[- ]ups?\b|single[- ]leg (glute bridge|kettlebell deadlift|deadlift|rdl)/i.test(name);
 
 /** "3 × 8–12", "3 × 0:30–0:45", "1 × 1:10–3:45", "3 × 40 yd" (a carry). */
 export function coreMoveLabel(m: CoreMove): string {

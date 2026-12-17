@@ -237,7 +237,7 @@ const STRENGTH: Short[] = [
   // Steel clubs
   ["Club mill", "SHOULDERS", "MOBILITY", "clubs", "W", "Club behind the head, swing it around and down the front, then back over the other shoulder. Alternate sides."],
   ["Shield cast", "SHOULDERS", "MOBILITY", "clubs", "W", "Club upright at the chest, drop it behind one shoulder and bring it back round the other side to the chest."],
-  ["Club swipe", "CORE", "CORE", "clubs", "W", "Club at the shoulder, swing it across and down like an axe, turning the hips, then back up."],
+  ["Club swipe", "CORE", "CORE", "clubs", "W", "Club at the shoulder, swing it across and down like an axe, turning the hips, then back up. Both sides; the reps are for each side."],
   ["Club front raise", "SHOULDERS", "PUSH", "clubs", "W", "Hold the club by the handle, raise it in front to shoulder height with a straight arm."],
   ["Club torch press", "SHOULDERS", "PUSH", "clubs", "W", "Club held upright like a torch at the shoulder, press it overhead keeping it vertical."],
   ["Club order squat", "LEGS", "SQUAT", "clubs", "W", "Hold the club upright at the chest with both hands and squat."],
