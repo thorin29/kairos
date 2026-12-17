@@ -86,3 +86,22 @@ export function zoneNear(centers: Map<string, ZoneCenter>, p: ZoneCenter): strin
   }
   return best?.zone ?? null;
 }
+
+/** Zone names seen in the last 60 days (0.878.0): one read an hour, shared by
+ *  notification settings, the zones editor and Family map settings, instead
+ *  of reading two months of location points on every call. */
+let recentZonesCache: { at: number; names: string[] } | null = null;
+const RECENT_ZONES_MS = 60 * 60_000;
+
+export async function recentZones(): Promise<string[]> {
+  const now = Date.now();
+  if (recentZonesCache && now - recentZonesCache.at < RECENT_ZONES_MS) return recentZonesCache.names;
+  const rows = (await prisma.locationPoint.findMany({
+    where: { zone: { not: null }, at: { gte: new Date(now - 60 * 24 * 60 * 60_000) } },
+    distinct: ["zone"],
+    select: { zone: true },
+  })) as { zone: string | null }[];
+  const names = rows.flatMap((r) => (r.zone ? [r.zone] : []));
+  recentZonesCache = { at: now, names };
+  return names;
+}

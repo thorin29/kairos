@@ -39,6 +39,22 @@ const base =
 const SYNC_MODELS = new Set(["Event", "EventParticipant", "Task", "SubscribedReminder", "RecurringTask"]);
 const SYNC_WRITES = new Set(["create", "createMany", "createManyAndReturn", "update", "updateMany", "updateManyAndReturn", "upsert", "delete", "deleteMany"]);
 
+/**
+ * Changed-row writes per model since the server started (0.878.0), so a
+ * costly read can be kept until something it reads from changes. On
+ * globalThis: the background timer and the pages may load this file
+ * separately, and both must count into the same place.
+ */
+const writeCounts: Map<string, number> = ((globalThis as unknown as { __kairosWrites?: Map<string, number> }).__kairosWrites ??=
+  new Map<string, number>());
+
+/** The total writes to these models so far: equal twice means nothing changed in between. */
+export function writesTo(models: readonly string[]): number {
+  let n = 0;
+  for (const m of models) n += writeCounts.get(m) ?? 0;
+  return n;
+}
+
 /** Whether a write changed anything: a batch's count or returned rows; single-row writes always. */
 function changedRows(result: unknown): boolean {
   if (Array.isArray(result)) return result.length > 0;
@@ -70,8 +86,11 @@ export const prisma = base.$extends({
         // nothing), so each load pinged every phone, whose refresh loaded the
         // dashboard again: a ping every ~20 s, forever, and phones fetching
         // in bursts of 100+ requests.
-        if (SYNC_MODELS.has(model) && SYNC_WRITES.has(operation) && changedRows(result)) {
-          void import("@/lib/push").then((m) => m.syncSoon(`${model}.${operation}`)).catch(() => undefined);
+        if (SYNC_WRITES.has(operation) && changedRows(result)) {
+          writeCounts.set(model, (writeCounts.get(model) ?? 0) + 1);
+          if (SYNC_MODELS.has(model)) {
+            void import("@/lib/push").then((m) => m.syncSoon(`${model}.${operation}`)).catch(() => undefined);
+          }
         }
         return result;
       },

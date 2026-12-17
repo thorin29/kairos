@@ -70,6 +70,9 @@ function occurrenceDates(
  * unfinished ones that no longer match (template edited/deactivated), and never
  * touch completed tasks or history.
  */
+/** The day the completed-history prune last ran (0.878.0). */
+let prunedOn: string | null = null;
+
 export async function generateRecurringTasks(
   fromISO: string = todayISO(),
   days: number = HORIZON_DAYS,
@@ -160,8 +163,11 @@ export async function generateRecurringTasks(
   }
 
   // Keep recurring history light: retain only the most recent completed
-  // occurrences per template, pruning older completed ones. Runs alongside the
-  // usual reconcile so history doesn't grow without bound.
+  // occurrences per template, pruning older completed ones. Once a day per
+  // server run (0.878.0): it read every completed recurring task on every
+  // dashboard and home load.
+  if (prunedOn === todayISO()) return { created, removed };
+  prunedOn = todayISO();
   const COMPLETED_KEEP = 2;
   const history = await prisma.task.findMany({
     where: { generatedFrom: { startsWith: "rtask:" }, status: TaskStatus.COMPLETE },

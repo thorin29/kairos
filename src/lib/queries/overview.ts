@@ -1,5 +1,6 @@
 import { Category, TaskStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { lastDoneByChore } from "@/lib/chores/last-done";
 import { fromDateColumn, toDateColumn } from "@/lib/dates";
 import { isStale, loadStaleContext } from "@/lib/chores/stale";
 import {
@@ -54,7 +55,7 @@ export async function loadDay(dayISO: string): Promise<PersonSummary[]> {
       where: {
         OR: [
           { dueDate: day },
-          { dueDate: { lt: day }, status: TaskStatus.PENDING },
+          { dueDate: { lt: day }, status: TaskStatus.PENDING, expiredAt: null }, // misses that can't come back skip (0.878.0)
           // Window school work shows from its start date until it's done.
           {
             category: Category.SCHOOL,
@@ -219,7 +220,7 @@ export async function loadOpenTasks(
   const lastIsoByChore = new Map<string, string>();
 
   if (poolChoreIds.length > 0) {
-    const [elig, optOuts, done, activeUsers] = await Promise.all([
+    const [elig, optOuts, lastMs, activeUsers] = await Promise.all([
       prisma.poolEligibility.findMany({
         where: { choreId: { in: poolChoreIds } },
         select: { choreId: true, userId: true },
@@ -229,10 +230,8 @@ export async function loadOpenTasks(
         where: { choreId: { in: poolChoreIds } },
         select: { choreId: true, userId: true },
       }),
-      prisma.task.findMany({
-        where: { choreId: { in: poolChoreIds }, status: TaskStatus.COMPLETE },
-        select: { choreId: true, userId: true, completedAt: true, dueDate: true },
-      }),
+      // Each person's latest completion only (0.878.0), not every one ever.
+      lastDoneByChore(poolChoreIds),
       prisma.user.findMany({ where: { isActive: true }, select: { id: true } }),
     ]);
 
@@ -246,16 +245,6 @@ export async function loadOpenTasks(
     const optedOut = new Set(
       (optOuts as { choreId: string; userId: string }[]).map((o) => `${o.choreId}:${o.userId}`),
     );
-    // choreId -> userId -> most recent completion ms
-    const lastMs = new Map<string, Map<string, number>>();
-    for (const d of done) {
-      if (!d.choreId || !d.userId) continue;
-      const per = lastMs.get(d.choreId) ?? new Map<string, number>();
-      const ms = (d.completedAt ?? d.dueDate).getTime();
-      const cur = per.get(d.userId);
-      if (cur === undefined || ms > cur) per.set(d.userId, ms);
-      lastMs.set(d.choreId, per);
-    }
 
     if (userId) {
       const now = Date.now();
@@ -328,7 +317,7 @@ export async function loadPersonDay(userId: string, dayISO: string) {
       isOpen: false,
       OR: [
         { dueDate: day },
-        { dueDate: { lt: day }, status: TaskStatus.PENDING },
+        { dueDate: { lt: day }, status: TaskStatus.PENDING, expiredAt: null }, // misses that can't come back skip (0.878.0)
         {
           category: Category.SCHOOL,
           status: TaskStatus.PENDING,

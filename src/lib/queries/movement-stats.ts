@@ -1,4 +1,5 @@
 import "server-only";
+import { loadPersonSets, statSets } from "@/lib/queries/person-sets";
 import { prisma } from "@/lib/prisma";
 import { fromDateColumn } from "@/lib/dates";
 
@@ -40,19 +41,8 @@ export async function loadMovementStats(
   poolExerciseIds: string[],
 ): Promise<Record<string, MovementStats>> {
   if (poolExerciseIds.length === 0) return {};
-  const rows = (await prisma.sessionSet.findMany({
-    where: {
-      session: { userId },
-      poolExerciseId: { in: poolExerciseIds },
-      weight: { not: null },
-    },
-    select: {
-      poolExerciseId: true,
-      weight: true,
-      reps: true,
-      session: { select: { date: true, completedOn: true } },
-    },
-  })) as unknown as {
+  // From the person's shared set read (0.878.0).
+  const rows = statSets(await loadPersonSets(userId), poolExerciseIds) as unknown as {
     poolExerciseId: string | null;
     weight: number | null;
     reps: number | null;

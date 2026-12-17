@@ -6,7 +6,19 @@ import { eventDays, tripDays, type TripEvent } from "@/lib/workouts/backpacking-
 
 /** Backpacking trips from the calendar (v0.778): events of the Backpacking type. */
 
+/** A minute's cache (0.878.0): Family map asks on every refresh of every
+ *  open map, and trips change rarely. */
+let tripCache: { at: number; events: TripEvent[] } | null = null;
+const TRIP_CACHE_MS = 60_000;
+
 export async function tripEvents(): Promise<TripEvent[]> {
+  if (tripCache && Date.now() - tripCache.at < TRIP_CACHE_MS) return tripCache.events;
+  const events = await loadTripEvents();
+  tripCache = { at: Date.now(), events };
+  return events;
+}
+
+async function loadTripEvents(): Promise<TripEvent[]> {
   const rows = (await prisma.event.findMany({
     where: { eventType: { is: { backpacking: true } }, cancelled: false },
     select: {

@@ -386,6 +386,13 @@ out from them. Until v0.828 Home Assistant also posted points to an ingest
 route with a token; that route, the token and the person ↔ entity link are
 gone, and its old points (`source` null) are kept as history.
 
+Heavy reads (0.878.0): `writesTo(models)` in `src/lib/prisma.ts` counts
+changed-row writes per model; `loadProgression` and `loadPersonSets` keep
+their last answer until a model they read changes. `Task.expiredAt` marks
+misses that can't come back (`expireOldTasks`, daily from the timer); the busy
+reads skip them. One shared set read per person feeds the Exercise board,
+heat map, bodyweight charts, movement stats and comparisons.
+
 Late and stale points (0.877.0): points that arrive for a day already saved
 (`PlaceSnapshot`) delete that day's snapshot (`redoDaysFor`), and the timer
 saves it again. A day starts from the last point before midnight only if it's

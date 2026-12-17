@@ -23,7 +23,7 @@ export async function loadChoreMetrics(
   const days = weekDays(todayISO);
   const ctx = await loadStaleContext(todayISO);
 
-  const [week, pending] = await Promise.all([
+  const [week, pending, expired] = await Promise.all([
     prisma.task.findMany({
       where: {
         choreId: { not: null },
@@ -39,8 +39,20 @@ export async function loadChoreMetrics(
         choreId: { not: null },
         status: TaskStatus.PENDING,
         dueDate: { lt: toDateColumn(todayISO) },
+        expiredAt: null,
       },
       select: { userId: true, category: true, choreId: true, status: true, dueDate: true },
+    }),
+    // Misses already marked (0.878.0) are counted, not read one by one.
+    prisma.task.groupBy({
+      by: ["userId"],
+      where: {
+        choreId: { not: null },
+        status: TaskStatus.PENDING,
+        dueDate: { lt: toDateColumn(todayISO) },
+        expiredAt: { not: null },
+      },
+      _count: { _all: true },
     }),
   ]);
 
@@ -72,6 +84,7 @@ export async function loadChoreMetrics(
   for (const t of pending) {
     if (isStale(t, todayISO, ctx)) get(t.userId).missedAllTime += 1;
   }
+  for (const g of expired as { userId: string; _count: { _all: number } }[]) get(g.userId).missedAllTime += g._count._all;
 
   return [...byUser.values()];
 }

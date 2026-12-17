@@ -1960,6 +1960,26 @@ export type OverdueWorkoutDay = {
  *  adherence is keyed on it — so an overdue workout logged later carries the
  *  real day here, and charts and history should use this. */
 
+/**
+ * Each rep count's best set of a movement before a day (0.878.0): the
+ * heaviest, and the earliest day at that weight, which is all repRecords
+ * keeps. The database picks them instead of sending the movement's whole
+ * history.
+ */
+export async function bestByReps(
+  userId: string,
+  movement: string,
+  beforeISO: string,
+): Promise<{ weight: number; reps: number; session: { date: Date } }[]> {
+  const rows = (await prisma.$queryRaw`
+    SELECT DISTINCT ON (ss."reps") ss."reps" AS reps, ss."weight" AS weight, ws."date" AS date
+    FROM "SessionSet" ss JOIN "WorkoutSession" ws ON ws."id" = ss."sessionId"
+    WHERE ss."poolExerciseId" = ${movement} AND ss."weight" > 0 AND ss."reps" > 0
+      AND ws."userId" = ${userId} AND ws."isRest" = false AND ws."date" < ${beforeISO}::date
+    ORDER BY ss."reps", ss."weight" DESC, ws."date" ASC`) as { reps: number; weight: number; date: Date }[];
+  return rows.map((r) => ({ weight: Number(r.weight), reps: Number(r.reps), session: { date: r.date } }));
+}
+
 export async function loadOverdueWorkoutDays(
   userId: string,
   beforeISO: string,
@@ -1975,7 +1995,9 @@ export async function loadOverdueWorkoutDays(
         // workout. We decide overdue by whether the scheduled workout itself was
         // logged, below — not by the binary day task.
         status: { in: ["PENDING", "COMPLETE"] },
-        dueDate: { lt: toDateColumn(beforeISO) },
+        // Only the longest overdue window (6 days) can still be due (0.878.0);
+        // it used to read every past workout day ever.
+        dueDate: { lt: toDateColumn(beforeISO), gte: toDateColumn(addDays(beforeISO, -6)) },
       },
       orderBy: { dueDate: "asc" },
       select: { dueDate: true },
@@ -2194,15 +2216,7 @@ export async function loadMovementLog(
     last.effort = felt?.effort ?? null;
   }
   const [earlier, fb] = (await Promise.all([
-    prisma.sessionSet.findMany({
-      where: {
-        poolExerciseId: movement,
-        weight: { gt: 0 },
-        reps: { gt: 0 },
-        session: { userId, isRest: false, date: { lt: day } },
-      },
-      select: { weight: true, reps: true, session: { select: { date: true } } },
-    }),
+    bestByReps(userId, movement, dateISO),
     prisma.workoutFeedback.findUnique({
       where: { userId_date_slot: { userId, date: day, slot: slotId } },
       select: { effort: true, hurt: true },

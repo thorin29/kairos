@@ -4,6 +4,7 @@ import { swapsFor } from "@/lib/workouts/day-swap-run";
 import { planWeekday, type DaySwap } from "@/lib/workouts/day-swap";
 import { shownGroup } from "@/lib/workouts/involvement";
 import { REP_BANDS, bandPoints } from "@/lib/workouts/records";
+import { boardWeightSets, loadPersonSets } from "@/lib/queries/person-sets";
 import { prisma } from "@/lib/prisma";
 import { dayOfWeek, fromDateColumn, toDateColumn } from "@/lib/dates";
 import { getSetting } from "@/lib/settings";
@@ -266,6 +267,20 @@ async function loadWorkoutCardLines(
 }
 
 /** Each weekday's workout title for the home card and the day page (see `cardLines`). */
+/** Both of the below from one read of the plan (0.878.0). */
+export async function loadWorkoutLines(
+  userId: string,
+  dateISO?: string,
+): Promise<{ names: Map<number, string>; extras: Map<number, string[]> }> {
+  const names = new Map<number, string>();
+  const extras = new Map<number, string[]>();
+  for (const [day, l] of await loadWorkoutCardLines(userId, dateISO)) {
+    if (l.title) names.set(day, l.title);
+    if (l.extras.length) extras.set(day, l.extras);
+  }
+  return { names, extras };
+}
+
 export async function loadWorkoutPlanNames(userId: string, dateISO?: string): Promise<Map<number, string>> {
   const out = new Map<number, string>();
   for (const [day, l] of await loadWorkoutCardLines(userId, dateISO)) if (l.title) out.set(day, l.title);
@@ -308,9 +323,9 @@ export async function loadWorkoutsBoard(todayISO: string): Promise<WorkoutsBoard
     loadWeightUnits(),
   ]);
 
-  const cards: PersonWorkout[] = [];
-
-  for (const person of people) {
+  // Everyone at once (0.878.0), in the same order; it used to go one person
+  // after another.
+  const cards: PersonWorkout[] = await Promise.all(people.map(async (person): Promise<PersonWorkout> => {
     // A day swapped this week (v0.677) follows the other weekday's plan.
     const swaps = await swapsFor(person.id);
     const dow = planWeekday(swaps, todayISO);
@@ -327,23 +342,9 @@ export async function loadWorkoutsBoard(todayISO: string): Promise<WorkoutsBoard
         where: { userId: person.id },
         select: { exerciseId: true, dayOfWeek: true, isPaused: true, endDate: true },
       }),
-      prisma.sessionSet.findMany({
-        where: {
-          weight: { not: null },
-          poolExerciseId: { not: null },
-          session: { userId: person.id },
-          poolExercise: { category: "WEIGHTS" },
-        },
-        select: {
-          poolExerciseId: true,
-          weight: true,
-          reps: true,
-          seconds: true,
-          createdAt: true,
-          session: { select: { date: true, completedOn: true, intent: true } },
-          poolExercise: { select: { name: true, muscleGroup: true, equipment: true } },
-        },
-      }),
+      // The person's shared set read (0.878.0): the charts, heat map and
+      // stats below take theirs from the same one.
+      loadPersonSets(person.id).then(boardWeightSets),
       prisma.task.findFirst({
         where: { userId: person.id, category: "EXERCISE", dueDate: today },
         select: { status: true },
@@ -866,7 +867,7 @@ export async function loadWorkoutsBoard(todayISO: string): Promise<WorkoutsBoard
       planDays.push({ day: d, groups });
     }
 
-    cards.push({
+    return {
       swaps,
       user: {
         id: person.id,
@@ -901,8 +902,8 @@ export async function loadWorkoutsBoard(todayISO: string): Promise<WorkoutsBoard
       sectionOrder: await loadDayOrders(person.id),
       todayPlanned: personPaused ? [] : todayPlanned,
       reminders,
-    });
-  }
+    };
+  }));
 
   return {
     people: cards,
@@ -1431,21 +1432,11 @@ export async function loadMovementComparisons(): Promise<MovementComparison[]> {
       select: { id: true, name: true, displayName: true, color: true },
     }),
     getSetting(UNIT_SYSTEM_KEY),
-    prisma.sessionSet.findMany({
-      where: { poolExerciseId: { not: null } },
-      select: {
-        poolExerciseId: true,
-        weight: true,
-        reps: true,
-        distance: true,
-        meters: true,
-        seconds: true,
-        session: { select: { userId: true, date: true, completedOn: true } },
-        poolExercise: {
-          select: { name: true, category: true, muscleGroup: true },
-        },
-      },
-    }),
+    // Each active person's shared set read (0.878.0), the same ones the
+    // board uses; only active people were ever shown.
+    prisma.user
+      .findMany({ where: { isActive: true }, select: { id: true } })
+      .then(async (us) => (await Promise.all(us.map((u) => loadPersonSets(u.id)))).flat()),
     loadWeightUnits(),
   ]);
 

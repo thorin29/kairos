@@ -120,8 +120,8 @@ Kept here so they don't come back as open items.
 
 ## Versions
 
-- Web 0.877.2 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
-  202_sharing_off, all registered in `MIGRATIONS`.
+- Web 0.878.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
+  203_task_reads, all registered in `MIGRATIONS`.
 - App 0.643.8 (versionCode 762, CLIENT_BUILD 762).
 - ice-time 0.1.3.
 - Game-time collector 5.0.0.

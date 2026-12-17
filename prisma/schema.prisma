@@ -417,6 +417,10 @@ model Task {
   // School module detail (assignment/test type + subject), when category=SCHOOL.
   schoolWork SchoolWork?
 
+  /// A miss that can't come back (0.878.0, lib/tasks/expire.ts): busy reads
+  /// skip it. Still PENDING, so reports count it as missed.
+  expiredAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -428,6 +432,7 @@ model Task {
   @@index([userId, category, dueDate])
   @@index([choreId, dueDate])
   @@index([isOpen, dueDate])
+  @@index([status, completedAt])
   @@unique([userId, clientId])
 }
 
@@ -2295,6 +2300,7 @@ model LocationPoint {
   baroM     Float?
   createdAt DateTime @default(now())
 
+  @@index([at])
   @@unique([userId, at])
 }
 

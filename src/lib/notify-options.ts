@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { recentZones } from "@/lib/places/zones";
 import { placesEnabled } from "@/lib/places/live";
 
 /** What a person's phone needs to show their notification choices (v0.772). */
@@ -17,11 +18,7 @@ export async function notifyOptions(meId: string): Promise<{
       where: { user: { isActive: true } },
       select: { user: { select: { id: true, name: true, displayName: true, color: true, kind: true, sortOrder: true } } },
     }) as Promise<{ user: { id: string; name: string; displayName: string | null; color: string; kind: string; sortOrder: number } }[]>,
-    prisma.locationPoint.findMany({
-      where: { zone: { not: null }, at: { gte: new Date(Date.now() - 60 * 24 * 60 * 60_000) } },
-      distinct: ["zone"],
-      select: { zone: true },
-    }) as Promise<{ zone: string | null }[]>,
+    recentZones().then((names) => names.map((zone) => ({ zone }))) as Promise<{ zone: string | null }[]>,
     prisma.placeName.findMany({
       where: { name: { not: null } },
       orderBy: { name: "asc" },

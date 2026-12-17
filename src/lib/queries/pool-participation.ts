@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { lastDoneByChore } from "@/lib/chores/last-done";
 import { toDateColumn, weekDays } from "@/lib/dates";
 
 /** One person's involvement in a single up-for-grabs (pool) chore. */
@@ -44,24 +45,39 @@ export async function loadPoolParticipation(
   const userById = new Map(users.map((u) => [u.id, u] as const));
   const allUserIds = users.map((u) => u.id);
 
-  const rows = await prisma.task.findMany({
-    where: { status: "COMPLETE", choreId: { in: chores.map((c) => c.id) } },
-    select: { choreId: true, userId: true, completedAt: true, dueDate: true },
-  });
-
   const cutoffMs = Date.now() - windowDays * 24 * 60 * 60 * 1000;
+  const cutoff = new Date(cutoffMs);
+  const ids = chores.map((c) => c.id);
+  // The window's rows for the counts, and each person's latest ever from a
+  // grouped read (0.878.0), instead of every completed row ever.
+  const [rows, last] = await Promise.all([
+    prisma.task.findMany({
+      where: {
+        status: "COMPLETE",
+        choreId: { in: ids },
+        OR: [{ completedAt: { gte: cutoff } }, { completedAt: null, dueDate: { gte: cutoff } }],
+      },
+      select: { choreId: true, userId: true, completedAt: true, dueDate: true },
+    }),
+    lastDoneByChore(ids),
+  ]);
 
   // choreId -> userId -> { window count, all-time last-done ms }
   const stats = new Map<string, Map<string, { count: number; lastMs: number }>>();
+  for (const [choreId, per] of last) {
+    const perUser = new Map<string, { count: number; lastMs: number }>();
+    for (const [userId, ms] of per) perUser.set(userId, { count: 0, lastMs: ms });
+    stats.set(choreId, perUser);
+  }
   for (const r of rows) {
     if (!r.choreId || !r.userId) continue;
     // completedAt is the real event time; fall back to the due date for any
     // older row that predates completedAt being recorded.
     const ms = (r.completedAt ?? r.dueDate).getTime();
+    if (ms < cutoffMs) continue;
     const perUser = stats.get(r.choreId) ?? new Map();
-    const cur = perUser.get(r.userId) ?? { count: 0, lastMs: 0 };
-    if (ms >= cutoffMs) cur.count += 1; // window-scoped count
-    if (ms > cur.lastMs) cur.lastMs = ms; // all-time last-done
+    const cur = perUser.get(r.userId) ?? { count: 0, lastMs: ms };
+    cur.count += 1; // window-scoped count
     perUser.set(r.userId, cur);
     stats.set(r.choreId, perUser);
   }

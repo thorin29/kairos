@@ -1,6 +1,7 @@
 import "server-only";
 import * as mdi from "@mdi/js";
 import { prisma } from "@/lib/prisma";
+import { recentZones } from "@/lib/places/zones";
 import { defaultZoneColor, mdiName } from "@/lib/places/zone-colors";
 
 /** A zone's look on Family map (v0.779): colour, and its HA icon as an SVG path. */
@@ -53,9 +54,8 @@ export type AdminZone = {
 
 /** Every zone placed in Kairos or seen in the last 60 days, with its look. */
 export async function zonesForAdmin(): Promise<AdminZone[]> {
-  const since = new Date(Date.now() - 60 * 86_400_000);
   const [seen, rows] = (await Promise.all([
-    prisma.locationPoint.findMany({ where: { zone: { not: null }, at: { gte: since } }, distinct: ["zone"], select: { zone: true } }),
+    recentZones().then((names) => names.map((zone) => ({ zone }))),
     prisma.placesZone.findMany({
       select: { name: true, icon: true, color: true, lat: true, lng: true, radiusM: true, wifi: true, trackInside: true },
     }),

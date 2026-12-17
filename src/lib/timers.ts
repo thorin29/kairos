@@ -42,6 +42,13 @@ export function startTimers(): void {
       console.warn(`[timers] backpacking failed: ${(e as Error).message}`);
     }
     try {
+      // Misses that can't come back, once a day (0.878.0): the busy reads skip them.
+      const { expireOldTasks } = await import("@/lib/tasks/expire");
+      await expireOldTasks();
+    } catch (e) {
+      console.warn(`[timers] expire tasks failed: ${(e as Error).message}`);
+    }
+    try {
       // Places page (v0.795): write finished days as visits, a few per run.
       const { snapshotTick } = await import("@/lib/places/visits");
       await snapshotTick();

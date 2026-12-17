@@ -13,6 +13,7 @@ import { cardioKeyOf } from "@/lib/workouts/endurance-charts";
 import { soreSpotsFor } from "@/lib/workouts/sore-run";
 import { soreHeatGroups } from "@/lib/workouts/adjust";
 import { workoutPausesFor } from "@/lib/workouts/pause-run";
+import { heatSets, loadPersonSets } from "@/lib/queries/person-sets";
 import { prisma } from "@/lib/prisma";
 import { addDays, fromDateColumn, toDateColumn } from "@/lib/dates";
 import { pausedDays } from "@/lib/workouts/pause";
@@ -36,23 +37,8 @@ const ON_BODY = new Set(["CHEST", "BACK", "ARMS", "LEGS", "SHOULDERS", "CORE", "
  */
 export async function loadHeat(userId: string, todayISO: string, unit: string): Promise<HeatMap> {
   const [rows, feedback] = (await Promise.all([
-    prisma.sessionSet.findMany({
-      where: {
-        finished: true,
-        OR: [{ reps: { gt: 0 } }, { seconds: { gt: 0 } }],
-        poolExerciseId: { not: null },
-        session: { userId, isRest: false },
-      },
-      select: {
-        weight: true,
-        reps: true,
-        seconds: true,
-        poolExerciseId: true,
-        swappedFromId: true,
-        poolExercise: { select: { name: true, muscleGroup: true } },
-        session: { select: { date: true, completedOn: true, category: true, intent: true } },
-      },
-    }),
+    // From the person's shared set read (0.878.0).
+    loadPersonSets(userId).then(heatSets),
     prisma.workoutFeedback.findMany({
       where: { userId, effort: { not: null } },
       select: { date: true, slot: true, effort: true },

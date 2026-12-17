@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.877.2";
+export const APP_VERSION = "0.878.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -215,11 +215,22 @@ export const MIGRATIONS = [
   "200_russian_twist_weight",
   "201_push_ack",
   "202_sharing_off",
+  "203_task_reads",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.878.0",
+    summary: [
+      "Lighter database reads that stay fast as the years of history grow. Nothing on screen changes.",
+      "Levels and character sheets are worked out again only when something they count changes, not on every page load.",
+      "The Exercise page reads each person's logged sets once (it read them four or five times) and loads everyone at once.",
+      "Whose turn, rep records, overdue workouts, recurring-task tidying, the zone list and backpacking trips read only what they need.",
+      "Misses that can't come back are marked once a day, so the home page and the phones' dashboard skip them. They still count as missed.",
+    ],
+  },
   {
     version: "0.877.2",
     summary: [

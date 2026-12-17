@@ -14,8 +14,7 @@ import { SchoolTile } from "@/components/school-card";
 import { ChoresTile } from "@/components/chores-card";
 import { BibleTile } from "@/components/bible-tile";
 import {
-  loadWorkoutPlanNames,
-  loadWorkoutDayExtras,
+  loadWorkoutLines,
 } from "@/lib/queries/workouts";
 import { loadDayPlanProgress, loadOverdueWorkoutDates, workoutBlocksFor, workoutRestFor } from "@/lib/queries/workout-log";
 import { loadOpenBooks, loadReadingProgress } from "@/lib/queries/reading";
@@ -129,7 +128,8 @@ export default async function PersonPage({
 
   const tasks = await loadPersonDay(id, today);
   const upcomingTasks = await loadUpcomingTasks(id, today);
-  const workoutNames = await loadWorkoutPlanNames(id, today);
+  // Names and the extras line from one read of the plan (0.878.0).
+  const { names: workoutNames, extras: workoutExtrasByDay } = await loadWorkoutLines(id, today);
   const activePause = await loadActivePause(today);
   const [progress, monthTarget] = await Promise.all([loadPersonProgress(id), getMonthGoalDays()]);
   const getAhead = await loadGetAhead(id, today);
@@ -159,7 +159,7 @@ export default async function PersonPage({
     progressToday && progressToday.logged && !progressToday.done ? progressToday.remaining : [];
   // Two or more workouts today (v0.745): "1 of 2 workouts"; a skipped one counts.
   const blocksToday = restToday.rest === "planned" ? null : await workoutBlocksFor(id, today);
-  const dayExtras = blocksToday ? ((await loadWorkoutDayExtras(id, today)).get(planWeekday(swaps, today)) ?? []) : [];
+  const dayExtras = blocksToday ? (workoutExtrasByDay.get(planWeekday(swaps, today)) ?? []) : [];
   const restDayToday = !blocksToday && restToday.rest != null && !(restToday.rest === "skipped" && restToday.extraLogged);
   // "Start a workout program?" for someone with no plan and nothing logged lately.
   const showInvite = await inviteFor(id);
@@ -205,10 +205,11 @@ export default async function PersonPage({
     schedule: Awaited<ReturnType<typeof loadDaySchedule>>;
   } | null = null;
   if (onPersonalDevice) {
-    const [openTasks, alwaysOpen, roster, schedule] =
+    // The same chores loaded above (0.878.0), not read a second time.
+    const openTasks = choreOpenTasks;
+    const alwaysOpen = choreAlwaysOpen;
+    const [roster, schedule] =
       await Promise.all([
-        loadOpenTasks(today, id),
-        loadAlwaysOpenChores(today, id),
         prisma.user.findMany({
           where: { isActive: true },
           orderBy: { sortOrder: "asc" },

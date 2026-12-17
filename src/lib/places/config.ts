@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { recentZones } from "@/lib/places/zones";
 import { getSetting, setSetting, clearSetting } from "@/lib/settings";
 import { householdTz } from "@/lib/dates";
 import { dayStart, dayEnd } from "@/lib/places/day-bounds";
@@ -262,12 +263,7 @@ export async function loadPlacesAdmin(): Promise<PlacesAdmin> {
     placeName: { name: string | null } | null;
     savedAddress: { name: string } | null;
   }[];
-  const zoneRows = (await prisma.locationPoint.findMany({
-    where: { zone: { not: null }, at: { gte: new Date(Date.now() - 60 * 24 * 60 * 60_000) } },
-    distinct: ["zone"],
-    select: { zone: true },
-    take: 50,
-  })) as { zone: string | null }[];
+  const zoneRows = (await recentZones()).slice(0, 50).map((zone) => ({ zone })) as { zone: string | null }[];
   // Zones placed in Kairos (v0.819) count before anyone has been in them.
   const placed = (await prisma.placesZone.findMany({ where: { lat: { not: null } }, select: { name: true } })) as { name: string }[];
   const zones = [

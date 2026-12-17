@@ -1,6 +1,6 @@
 import "server-only";
 import { TaskStatus } from "@/generated/prisma/client";
-import { prisma } from "@/lib/prisma";
+import { prisma, writesTo } from "@/lib/prisma";
 import {
   fromDateColumn,
   startOfWeek,
@@ -8,7 +8,7 @@ import {
   toDateColumn,
   todayISO,
 } from "@/lib/dates";
-import { getScoringStart, getSeasonConfig } from "@/lib/settings";
+import { getScoringStart, getSeasonConfig, getWorkoutOverdueDays } from "@/lib/settings";
 import { resolveSeasonWindow } from "@/lib/season";
 import { bankedGrowthFloor, blendPalette, companionPhase, type CompanionPhase } from "@/lib/companions";
 import { taskEffort, groupForCategory } from "@/lib/scoring/weights";
@@ -24,7 +24,7 @@ import {
 } from "@/lib/companions-growth";
 import { CLEAN_DAY_STAGES, DEEPEN_GROWTH } from "@/lib/companions";
 import { readingXpForBook, bibleXpForChapters } from "@/lib/scoring/reading";
-import { loadBonuses } from "@/lib/queries/bonus";
+import { loadBonusWindows } from "@/lib/queries/bonus";
 import { isStale, loadStaleContext, type StaleInput } from "@/lib/chores/stale";
 import { computeStreaks, earnedMilestones, type DayClass } from "@/lib/scoring/streaks";
 import {
@@ -147,8 +147,33 @@ const EPOCH = "2000-01-01";
  * All of it counts from the scoring-start line, so a hard reset starts the
  * whole RPG over; a plain month rollover only refills the season tier.
  */
+/**
+ * The models the character sheet is worked out from (0.878.0): until one of
+ * them changes (or the day, or a setting it uses), the last answer is still
+ * right, so it isn't worked out again. Every person's page and the summary
+ * used to read every task since the scoring start on each load.
+ */
+const PROGRESSION_MODELS = ["Task", "Chore", "SchoolWork", "Book", "BibleRead", "WorkoutSession", "User", "Companion", "CompanionState"] as const;
+let progressionMemo: { key: string; at: number; rows: Promise<PersonProgress[]> } | null = null;
+/** A backstop: a write inside a transaction counts before it commits, so a
+ *  read in that moment could keep the old answer; never for more than this. */
+const PROGRESSION_MAX_MS = 60_000;
+
 export async function loadProgression(): Promise<PersonProgress[]> {
   await rollPausedPlans(); // paused classes never show as late (v0.702)
+  if (process.env.VITEST) return computeProgression();
+  const [startISO, seasonCfg, overdueDays] = await Promise.all([getScoringStart(), getSeasonConfig(), getWorkoutOverdueDays()]);
+  const key = JSON.stringify([writesTo(PROGRESSION_MODELS), todayISO(), startISO, seasonCfg, overdueDays]);
+  if (progressionMemo?.key === key && Date.now() - progressionMemo.at < PROGRESSION_MAX_MS) return progressionMemo.rows;
+  const rows = computeProgression();
+  progressionMemo = { key, at: Date.now(), rows };
+  rows.catch(() => {
+    if (progressionMemo?.rows === rows) progressionMemo = null;
+  });
+  return rows;
+}
+
+async function computeProgression(): Promise<PersonProgress[]> {
   const today = todayISO();
   const seasonCfg = await getSeasonConfig();
   const seasonWin = resolveSeasonWindow(seasonCfg, today);
@@ -156,7 +181,7 @@ export async function loadProgression(): Promise<PersonProgress[]> {
   const startISO = await getScoringStart();
   const dueFloor = startISO ? { gte: toDateColumn(startISO) } : {};
 
-  const [people, tasks, ctx, seasonBonus, lifetimeBonus, compStates, activeComps, books, chapterReads, sportSessions] = await Promise.all([
+  const [people, tasks, ctx, [seasonBonus, lifetimeBonus], compStates, activeComps, books, chapterReads, sportSessions] = await Promise.all([
     prisma.user.findMany({
       where: { isActive: true },
       orderBy: { sortOrder: "asc" },
@@ -181,8 +206,8 @@ export async function loadProgression(): Promise<PersonProgress[]> {
       },
     }),
     loadStaleContext(today),
-    loadBonuses(seasonStart, today),
-    loadBonuses(startISO ?? EPOCH, today),
+    // This season's and the lifetime's from one read (0.878.0).
+    loadBonusWindows([seasonStart, startISO ?? EPOCH], today),
     prisma.companionState.findMany(),
     prisma.companion.findMany({ where: { isActive: true } }),
     // Leisure reading feeds Scholar slightly (derived from the logs at read time).
@@ -195,12 +220,14 @@ export async function loadProgression(): Promise<PersonProgress[]> {
       },
     }),
     // Personal Bible reading feeds Wisdom slightly (one row per chapter read).
-    prisma.bibleRead.findMany({ where: { ownerId: { not: null } }, select: { ownerId: true } }),
+    // Counted by the database (0.878.0), not one row per chapter ever read.
+    prisma.bibleRead.groupBy({ by: ["ownerId"], where: { ownerId: { not: null } }, _count: { _all: true } }),
     // Confirmed team sport (a practice or game from the calendar, "Yes, I did
     // it") feeds Life: showing up for the team. The same confirmation also
     // completes the day's workout task (Strength) — that is the workout; this
     // is the team. One per event per day.
-    prisma.workoutSession.findMany({
+    prisma.workoutSession.groupBy({
+      by: ["userId"],
       where: {
         category: "SPORT",
         sourceEventId: { not: null },
@@ -208,7 +235,7 @@ export async function loadProgression(): Promise<PersonProgress[]> {
         isRest: false,
         date: { lte: toDateColumn(today), ...dueFloor },
       },
-      select: { userId: true },
+      _count: { _all: true },
     }),
   ]);
 
@@ -334,9 +361,9 @@ export async function loadProgression(): Promise<PersonProgress[]> {
   // Personal Bible reading lifts Wisdom a little, one per chapter read (each
   // read counts since v0.724, so reading a book again adds again).
   const chaptersByUser = new Map<string, number>();
-  for (const r of chapterReads as { ownerId: string | null }[]) {
+  for (const r of chapterReads as { ownerId: string | null; _count: { _all: number } }[]) {
     if (!r.ownerId) continue;
-    chaptersByUser.set(r.ownerId, (chaptersByUser.get(r.ownerId) ?? 0) + 1);
+    chaptersByUser.set(r.ownerId, (chaptersByUser.get(r.ownerId) ?? 0) + r._count._all);
   }
   for (const [userId, count] of chaptersByUser) {
     const a = acc.get(userId);
@@ -346,11 +373,11 @@ export async function loadProgression(): Promise<PersonProgress[]> {
     a.statXp.BIBLE += xp;
   }
 
-  for (const r of sportSessions as { userId: string }[]) {
+  for (const r of sportSessions as { userId: string; _count: { _all: number } }[]) {
     const a = acc.get(r.userId);
     if (!a) continue;
-    a.xp += SPORT_LIFE_XP;
-    a.statXp.TASK += SPORT_LIFE_XP;
+    a.xp += SPORT_LIFE_XP * r._count._all;
+    a.statXp.TASK += SPORT_LIFE_XP * r._count._all;
   }
 
   // The family baseline per stat, so class and color reflect what each person

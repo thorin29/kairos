@@ -1,4 +1,5 @@
 import "server-only";
+import { bodyweightSets, loadPersonSets } from "@/lib/queries/person-sets";
 import { prisma } from "@/lib/prisma";
 import { fromDateColumn } from "@/lib/dates";
 import { dayNumbers } from "@/lib/workouts/lift-stats";
@@ -29,23 +30,8 @@ export type BodyweightSeries = {
 };
 
 export async function bodyweightSeries(userId: string, skip: Set<string>): Promise<BodyweightSeries[]> {
-  const sets = (await prisma.sessionSet.findMany({
-    where: {
-      weight: null,
-      reps: { gt: 0 },
-      poolExerciseId: { not: null },
-      session: { userId, isRest: false },
-      poolExercise: { metric: "REPS", muscleGroup: { not: null, notIn: ["CORE"] } },
-    },
-    select: {
-      poolExerciseId: true,
-      reps: true,
-      seconds: true,
-      createdAt: true,
-      session: { select: { date: true, completedOn: true, intent: true } },
-      poolExercise: { select: { name: true, muscleGroup: true } },
-    },
-  })) as unknown as {
+  // From the person's shared set read (0.878.0).
+  const sets = bodyweightSets(await loadPersonSets(userId)) as unknown as {
     poolExerciseId: string;
     reps: number;
     seconds: number | null;

@@ -1,5 +1,36 @@
 # Decisions
 
+## 2026-12 — Outside review, area 6: heavy database reads (0.878.0)
+
+- Read-only reviewer; ten findings checked against the code; owner: do all in
+  one release. test/heavy-reads.test.ts (DB, runs in CI) checks each new read
+  against the old one on the same rows.
+- Changed-row writes are counted per model in lib/prisma.ts (`writesTo`, on
+  globalThis so the timer and pages share it). Progression and a person's
+  set history are kept until a model they read is written (and at most
+  60 s / 30 s: a write in a transaction counts before it commits). Raw SQL
+  writes aren't counted; the only ones touch family Bible reads, which
+  progression doesn't use. Tests (VITEST) always read fresh.
+- Progression still reads every task since the scoring start when it does
+  work it out: levels, streaks and the household baseline need the whole
+  history. Bonus windows share one read; Bible chapters and team sport are
+  counted by the database.
+- Task.expiredAt: set once a day for misses that can't come back (chore
+  superseded; workout past 6 days, the most the setting allows, so changing
+  the setting still works). Rows stay PENDING; reports count them. The busy
+  reads skip them; chore metrics count them with a groupBy.
+- The board's, heat map's, bodyweight charts', movement stats' and
+  comparisons' set reads became one per person (lib/queries/person-sets.ts)
+  with each slice filtered exactly as its query was. The phone progress view's
+  own weight-set read is kept: it also uses non-pool rows.
+- Rep records: DISTINCT ON in SQL (bestByReps). Overdue workouts: last 6 days
+  only (per-day plan loads stay sequential: they may write core days).
+  Stale context memo 30 s per day. Zone list cached 1 h. Trips cached 60 s.
+  Recurring prune once a day per process. LocationPoint(at) and
+  Task(status, completedAt) indexes.
+- Not changed: generateWorkoutTasks' past-pending stray cleanup (it deletes
+  strays at any age; bounding it would leave them).
+
 ## 2026-12 — Outside review, area 5: timers and polling (0.877.2, app 0.643.8)
 
 - Read-only reviewer; nine findings checked against the code; owner: fix all.

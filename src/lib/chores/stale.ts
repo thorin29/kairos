@@ -39,7 +39,26 @@ export type StaleContext = {
   workoutOverdueDays: number;
 };
 
-export async function loadStaleContext(
+/** Shared for 30 seconds per day (0.878.0): one page or dashboard call read
+ *  it two or three times. It only looks at days before today, so a chore
+ *  generated for today doesn't change it. */
+let staleMemo: { day: string; at: number; ctx: Promise<StaleContext> } | null = null;
+const STALE_MEMO_MS = 30_000;
+
+export function loadStaleContext(todayISO: string): Promise<StaleContext> {
+  // Tests change rows between reads; they always read fresh.
+  if (process.env.VITEST) return readStaleContext(todayISO);
+  const now = Date.now();
+  if (staleMemo && staleMemo.day === todayISO && now - staleMemo.at < STALE_MEMO_MS) return staleMemo.ctx;
+  const ctx = readStaleContext(todayISO);
+  staleMemo = { day: todayISO, at: now, ctx };
+  ctx.catch(() => {
+    if (staleMemo?.ctx === ctx) staleMemo = null;
+  });
+  return ctx;
+}
+
+async function readStaleContext(
   todayISO: string,
 ): Promise<StaleContext> {
   const [grouped, workoutOverdueDays] = await Promise.all([

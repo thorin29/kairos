@@ -7,7 +7,7 @@ import { planWeekday } from "@/lib/workouts/day-swap";
 import "server-only";
 import { Category, TaskStatus } from "@/generated/prisma/client";
 import { loadPersonDay } from "@/lib/queries/overview";
-import { loadWorkoutDayExtras, loadWorkoutPlanNames } from "@/lib/queries/workouts";
+import { loadWorkoutLines } from "@/lib/queries/workouts";
 import { sportLabels } from "@/lib/workouts/history-run";
 import { workoutBar, workoutCard as buildWorkoutCard, type WorkoutCard } from "@/lib/workouts/day-card";
 import { loadDayPlanProgress, loadOverdueWorkoutDates,
@@ -243,12 +243,12 @@ export async function loadApiDashboard(
     ? await Promise.all([loadSchoolProgress(userId), loadSchoolGetAhead(userId, today)])
     : [null, [] as Awaited<ReturnType<typeof loadSchoolGetAhead>>];
 
-  const [tasks, workoutNames, workoutExtras, daySchedule] = await Promise.all([
+  const [tasks, { names: workoutNames, extras: workoutExtras }, daySchedule] = await Promise.all([
     loadPersonDay(userId, dayISO),
     // That day's names as hockey changed Goalie splits (v0.849); other days
-    // read the same weekly names as before.
-    loadWorkoutPlanNames(userId, dayISO),
-    loadWorkoutDayExtras(userId, dayISO),
+    // read the same weekly names as before. Names and extras from one read
+    // of the plan (0.878.0).
+    loadWorkoutLines(userId, dayISO),
     loadDaySchedule(dayISO),
   ]);
   // The line under the home card's workout (v0.628): what else the day holds

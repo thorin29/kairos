@@ -19,19 +19,28 @@ export type PersonBonus = {
  * this week. Floored at the scoring-start line like everything else, so a
  * reset clears it too.
  */
-export async function loadBonuses(
-  fromISO: string,
-  toISO: string,
-): Promise<Map<string, PersonBonus>> {
+export async function loadBonuses(fromISO: string, toISO: string): Promise<Map<string, PersonBonus>> {
+  return (await loadBonusWindows([fromISO], toISO))[0];
+}
+
+/**
+ * Several windows ending on the same day from one read (0.878.0): the
+ * character sheet wants this season's and the lifetime's, and used to read
+ * every completed task twice. Each window's totals are exactly what
+ * loadBonuses gives for it.
+ */
+export async function loadBonusWindows(fromISOs: string[], toISO: string): Promise<Map<string, PersonBonus>[]> {
   const startISO = await getScoringStart();
-  const effectiveFrom = startISO && startISO > fromISO ? startISO : fromISO;
-  const out = new Map<string, PersonBonus>();
-  if (effectiveFrom > toISO) return out;
+  const froms = fromISOs.map((f) => (startISO && startISO > f ? startISO : f));
+  const outs = froms.map(() => new Map<string, PersonBonus>());
+  const live = froms.filter((f) => f <= toISO);
+  if (live.length === 0) return outs;
+  const earliest = live.reduce((a, b) => (a < b ? a : b));
 
   // completedAt is a timestamp; widen the UTC window by a day either side and
   // then filter on the household-local completion date so a late-evening
   // finish lands on the right day.
-  const lo = new Date(toDateColumn(effectiveFrom).getTime() - 86_400_000);
+  const lo = new Date(toDateColumn(earliest).getTime() - 86_400_000);
   const hi = new Date(toDateColumn(toISO).getTime() + 2 * 86_400_000);
 
   const rows = await prisma.task.findMany({
@@ -52,7 +61,7 @@ export async function loadBonuses(
   for (const t of rows) {
     if (!t.completedAt) continue;
     const completionISO = todayISO(t.completedAt);
-    if (completionISO < effectiveFrom || completionISO > toISO) continue;
+    if (completionISO > toISO) continue;
 
     const bonus = computeTaskBonus({
       effort: taskEffort({
@@ -67,20 +76,26 @@ export async function loadBonuses(
     });
     if (!bonus) continue;
 
-    const row = out.get(t.userId) ?? { total: 0, ahead: 0, prompt: 0 };
-    row.total += bonus.points;
-    if (bonus.kind === "ahead") row.ahead += bonus.points;
-    else row.prompt += bonus.points;
-    out.set(t.userId, row);
+    froms.forEach((from, k) => {
+      if (from > toISO || completionISO < from) return;
+      const out = outs[k];
+      const row = out.get(t.userId) ?? { total: 0, ahead: 0, prompt: 0 };
+      row.total += bonus.points;
+      if (bonus.kind === "ahead") row.ahead += bonus.points;
+      else row.prompt += bonus.points;
+      out.set(t.userId, row);
+    });
   }
 
   // Round once, at the end, so summed thirds don't show a long tail.
-  for (const [id, r] of out) {
-    out.set(id, {
-      total: roundBonus(r.total),
-      ahead: roundBonus(r.ahead),
-      prompt: roundBonus(r.prompt),
-    });
+  for (const out of outs) {
+    for (const [id, r] of out) {
+      out.set(id, {
+        total: roundBonus(r.total),
+        ahead: roundBonus(r.ahead),
+        prompt: roundBonus(r.prompt),
+      });
+    }
   }
-  return out;
+  return outs;
 }
