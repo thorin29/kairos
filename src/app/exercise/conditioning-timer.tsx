@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { clockText, cuesAt, resultFromTimer, timerAt, timerPlanFor, type Cue, type TimerPlan } from "@/lib/workouts/timer";
-import { TimerFace, useTimerCues, useTimerSettings, type TimerButton, type TimerState } from "./timer-kit";
+import { LEADS, clockText, cuesAt, resultFromTimer, timerAt, timerPlanFor, type Cue, type TimerPlan } from "@/lib/workouts/timer";
+import { SecondChips, TimerFace, useTimerCues, useTimerSettings, type TimerButton, type TimerState } from "./timer-kit";
 import type { ConditioningPlan } from "@/lib/workouts/conditioning-run";
 
 type Phase = "idle" | "lead" | "run" | "paused" | "done";
@@ -175,7 +175,7 @@ export function ConditioningTimer({
     () => custom ?? timerPlanFor(workout.type, workout.capSec, workout.movements.map((m) => m.name)),
     [workout, custom],
   );
-  const [settings] = useTimerSettings();
+  const [settings, setSettings] = useTimerSettings();
   const cues = useTimerCues(settings);
   const lead = settings.lead;
   const [phase, setPhase] = useState<Phase>("idle");
@@ -402,6 +402,15 @@ export function ConditioningTimer({
     >
       {(ink) => (
         <>
+          {/* The get-ready on the face, like every timer (v0.876.12). */}
+          {phase === "idle" && (
+            <div className="flex flex-col items-center">
+              <span className="text-sm" style={{ color: ink.soft }}>
+                Get ready
+              </span>
+              <SecondChips options={LEADS} value={settings.lead} ink={ink} onPick={(v) => setSettings({ lead: v })} />
+            </div>
+          )}
           {workout.movements.length > 0 && !showsList && (
             <div className="flex w-full flex-col gap-2 rounded-[14px] border px-3.5 py-3 text-left" style={{ borderColor: ink.line }}>
               {workout.movements.map((m, i) => (

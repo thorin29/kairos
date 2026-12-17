@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { clockText } from "@/lib/workouts/timer";
-import { TimerFace, useTimerCues, useTimerSettings, type TimerButton, type TimerState } from "./timer-kit";
+import { LEADS, clockText } from "@/lib/workouts/timer";
+import { SIDE_GAPS, SecondChips, TimerFace, useTimerCues, useTimerSettings, type TimerButton, type TimerState } from "./timer-kit";
 
 export { SIDE_GAPS } from "./timer-kit";
 
@@ -33,7 +33,7 @@ export function SidesTimer({
    *  time to switch between sets; numbered instead of Left/Right. */
   sides?: boolean;
 }) {
-  const [settings] = useTimerSettings();
+  const [settings, setSettings] = useTimerSettings();
   const cues = useTimerCues(settings);
   const gap = settings.sideGap;
   const lead = settings.lead;
@@ -135,7 +135,24 @@ export function SidesTimer({
       onBack={onClose}
     >
       {(ink) =>
-        times.length > 0 ? (
+        phase === "idle" ? (
+          // On the face, like every timer (v0.876.12): the get-ready, and
+          // the time to switch for a side-at-a-time hold.
+          <>
+            <span className="text-sm" style={{ color: ink.soft }}>
+              Get ready
+            </span>
+            <SecondChips options={LEADS} value={settings.lead} ink={ink} onPick={(v) => setSettings({ lead: v })} />
+            {sides && (
+              <>
+                <span className="mt-3 text-sm" style={{ color: ink.soft }}>
+                  Time to switch sides
+                </span>
+                <SecondChips options={SIDE_GAPS} value={gap} ink={ink} onPick={(v) => setSettings({ sideGap: v })} />
+              </>
+            )}
+          </>
+        ) : times.length > 0 ? (
           <p className="tabular text-sm" style={{ color: ink.soft }}>
             {times.map((t, i) => `${sideOf(i)} ${clockText(t)}`).join(" · ")}
           </p>

@@ -1764,7 +1764,9 @@ function CoreLogger({
           label="Timer"
           onClick={() => {
             const h = ordered().find((x) => x.openTimed() > 0);
-            if (h) setTiming({ h, sides: h.sides(), sets: h.openTimed(), name: h.name() });
+            // One set at a time (v0.876.12), as in the app: a side-at-a-time
+            // hold's pair, or one set; sets aren't run back to back.
+            if (h) setTiming({ h, sides: h.sides(), sets: h.sides() ? Math.min(2, h.openTimed()) : 1, name: h.name() });
           }}
           disabled={!timed || skipped}
         />

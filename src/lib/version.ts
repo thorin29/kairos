@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.876.11";
+export const APP_VERSION = "0.876.12";
 
 export const MIGRATIONS = [
   "0_init",
@@ -218,6 +218,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.876.12",
+    summary: [
+      "Every timer shows Get ready on its own screen before you start, like the warm-up timer; a hold done one side at a time also shows its time to switch sides.",
+      "A hold's Timer button times one set (or one side pair) at a time; sets aren't run back to back.",
+    ],
+  },
   {
     version: "0.876.11",
     summary: ["Russian twists take a weight, for a ball, plate or dumbbell held; leave it blank for bodyweight."],

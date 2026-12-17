@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-12 — Get ready on every timer's face (v0.876.12, app 0.643.4)
+
+- Owner: the wall sit's timer had no visible get-ready (his setting was
+  presumably 0s, buried in ⚙). "Every timer should look the same, not buried
+  in the settings. Get ready is standard"; switch time only on exercises set
+  up to switch sides; multiple sets aren't a get-ready for the next.
+- The hold (sides) timer and the conditioning timer now show Get ready chips
+  on the idle face, like the warm-up timer; the hold timer adds "Time to
+  switch sides" only for side-at-a-time holds. The web's bottom Timer times
+  one set (or a side pair) at a time, as the app already did.
+
 ## 2026-12 — Russian twists take a weight (v0.876.11)
 
 - Owner noticed Russian twists had no weight box (bodyweight REPS), though
