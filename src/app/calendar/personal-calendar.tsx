@@ -5,7 +5,7 @@ import {
   loadEventTypes,
   type GridEvent,
 } from "@/lib/queries/calendar";
-import { syncStaleCalendars } from "@/lib/calendar/sync";
+import { refreshCalendarsInBackground } from "@/lib/queries/calendar-page";
 import {
   addDays,
   addMonths,
@@ -135,7 +135,7 @@ export async function PersonalCalendar({
           ? addDays(date, n * 3)
           : addDays(date, n);
 
-  await syncStaleCalendars();
+  refreshCalendarsInBackground();
 
   const rawRange = await loadRange(days, shownPeople, prefs.showSchoolWork);
   const keep = (e: GridEvent) =>

@@ -106,19 +106,24 @@ export async function generatePoolChores(
     while (pausedDates.has(dueISO)) dueISO = addDays(dueISO, 1);
     if (dueISO > dayISO) continue;
 
-    await prisma.task.create({
-      data: {
-        userId: holder.id,
-        choreId: chore.id,
-        title: chore.title,
-        category: Category.CHORE,
-        dueDate: toDateColumn(dueISO),
-        sortOrder: chore.sortOrder,
-        isOpen: true,
-      },
+    // Two loads at once (midnight: every tab, the tablet, the phones) both
+    // decide it's due; the second skips instead of failing the page (0.877.1).
+    const made = await prisma.task.createMany({
+      data: [
+        {
+          userId: holder.id,
+          choreId: chore.id,
+          title: chore.title,
+          category: Category.CHORE,
+          dueDate: toDateColumn(dueISO),
+          sortOrder: chore.sortOrder,
+          isOpen: true,
+        },
+      ],
+      skipDuplicates: true,
     });
 
-    created += 1;
+    created += made.count;
   }
 
   return created;

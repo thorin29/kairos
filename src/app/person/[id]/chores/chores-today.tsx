@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { claimAndCompleteTask, releaseTask, toggleTask } from "@/lib/actions/tasks";
 import { completeAlwaysOpenChore } from "@/lib/actions/chores";
@@ -51,14 +51,23 @@ export function ChoresToday({
     });
 
   // Tick while an always-open chore is cooling down, then refresh when it's back.
-  const cooling = alwaysOpen.some((c) => c.readyAtMs && c.readyAtMs > nowMs);
+  // Keeps ticking a minute past "ready", so a refresh that came back early
+  // (clocks apart) is tried again below.
+  const cooling = alwaysOpen.some((c) => c.readyAtMs && c.readyAtMs > nowMs - 60_000);
   useEffect(() => {
     if (!cooling) return;
     const t = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(t);
   }, [cooling]);
+  // At most every 5 seconds (0.877.1): with this device's clock a little
+  // ahead of the server's, each refresh still came back "cooling" and asked
+  // again at once, reloading the page in a burst.
+  const lastRefresh = useRef(0);
   useEffect(() => {
-    if (alwaysOpen.some((c) => c.readyAtMs && c.readyAtMs <= nowMs)) router.refresh();
+    if (!alwaysOpen.some((c) => c.readyAtMs && c.readyAtMs <= nowMs)) return;
+    if (nowMs - lastRefresh.current < 5_000) return;
+    lastRefresh.current = nowMs;
+    router.refresh();
   }, [nowMs, alwaysOpen, router]);
   const backIn = (ms: number) => {
     const s = Math.max(0, Math.round((ms - nowMs) / 1000));

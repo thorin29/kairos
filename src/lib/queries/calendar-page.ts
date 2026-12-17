@@ -13,7 +13,9 @@ import { syncStaleCalendars } from "@/lib/calendar/sync";
 // background and the next load picks them up. Single-flight so a burst of
 // calendar loads can't stampede the external fetches.
 let icsRefreshInFlight = false;
-function refreshCalendarsInBackground(): void {
+/** Stale outside feeds refresh in the background, one pass at a time; the
+ *  page shows what's stored now (the web pages too, 0.877.1). */
+export function refreshCalendarsInBackground(): void {
   if (icsRefreshInFlight) return;
   icsRefreshInFlight = true;
   void syncStaleCalendars()

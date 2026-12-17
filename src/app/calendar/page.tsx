@@ -5,7 +5,7 @@ import {
   loadEventTypes,
   type GridEvent,
 } from "@/lib/queries/calendar";
-import { syncStaleCalendars } from "@/lib/calendar/sync";
+import { refreshCalendarsInBackground } from "@/lib/queries/calendar-page";
 import {
   addDays,
   addMonths,
@@ -116,7 +116,7 @@ export default async function CalendarPage({
         ? addDays(startOfWeek(date), n * 7)
         : addMonths(startOfMonth(date), n);
 
-  await syncStaleCalendars();
+  refreshCalendarsInBackground();
 
   // Every view respects the person/family filter. In the day view the filter
   // decides which person columns appear, so you can line two people up to

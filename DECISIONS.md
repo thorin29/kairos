@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12 — Outside review, area 4: page loads that write (0.877.1)
+
+- Read-only reviewer; five findings checked against the code; owner: fix all.
+- Pool chore create -> createMany skipDuplicates (unique key already there).
+- syncCoreDays rewrite: per-entry advisory lock, then re-read and skip if
+  another request already moved the day; createMany skipDuplicates as backup.
+- Saved-address geocoding: one pass at a time per process; a failed call is
+  not retried for an hour (in memory; a restart retries sooner, fine).
+- Calendar web pages use the API's background single-flight refresh instead of
+  awaiting every stale feed; the page shows stored events at once.
+- chores-today: refresh at most every 5 s, ticking a minute past "ready".
+
 ## 2026-12 — Outside review, area 3: location (0.877.0, app 0.643.7)
 
 - Read-only reviewer; seven findings checked against the code; owner: fix all.

@@ -65,14 +65,30 @@ async function purgeOld(now: number): Promise<void> {
   });
 }
 
+/** Saved addresses being looked up right now (0.877.1): one lookup at a
+ *  time, however many map refreshes ask. */
+let geocoding = false;
+/** A lookup that failed (no answer from Google): not tried again for an hour. */
+const geocodeFailedAt = new Map<string, number>();
+const RETRY_FAILED_MS = 60 * 60_000;
+
 /** Approved saved addresses with coordinates, geocoding a few missing ones. */
 async function savedWithCoords(key: string | null, now: number): Promise<Saved[]> {
   const rows = (await prisma.savedAddress.findMany({
     where: { status: "APPROVED" },
     select: { id: true, name: true, address: true, lat: true, lng: true, geocodedAt: true },
   })) as Saved[];
-  if (!key) return rows;
+  if (!key || geocoding) return rows;
+  geocoding = true;
+  try {
+    await geocodeSome(key, rows, now);
+  } finally {
+    geocoding = false;
+  }
+  return rows;
+}
 
+async function geocodeSome(key: string, rows: Saved[], now: number): Promise<void> {
   let budget = GEOCODE_PER_CALL;
   for (const r of rows) {
     if (budget === 0) break;
@@ -80,18 +96,24 @@ async function savedWithCoords(key: string | null, now: number): Promise<Saved[]
       r.lat == null
         ? !r.geocodedAt || now - r.geocodedAt.getTime() > RETRY_MISS_MS
         : !r.geocodedAt || now - r.geocodedAt.getTime() > KEEP_MS;
-    if (!needs || !(await canCall("geocode"))) continue;
+    if (!needs) continue;
+    const failed = geocodeFailedAt.get(r.id);
+    if (failed != null && now - failed < RETRY_FAILED_MS) continue;
+    if (!(await canCall("geocode"))) continue;
     budget--;
     await bump("geocode");
     const g = await forwardGeocode(key, r.address);
-    if (!g) continue; // call failed: try again next time
+    if (!g) {
+      geocodeFailedAt.set(r.id, now);
+      continue;
+    }
+    geocodeFailedAt.delete(r.id);
     const data = g.found
       ? { lat: g.lat, lng: g.lng, geocodedAt: new Date(now) }
       : { lat: null, lng: null, geocodedAt: new Date(now) };
     await prisma.savedAddress.update({ where: { id: r.id }, data });
     Object.assign(r, data);
   }
-  return rows;
 }
 
 function nearestSaved(p: Pt, rows: Saved[]): Saved | null {

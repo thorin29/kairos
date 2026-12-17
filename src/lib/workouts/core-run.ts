@@ -371,10 +371,17 @@ export async function syncCoreDays(userId?: string, today: string = todayISO()):
     const dayChanged = JSON.stringify(day) !== JSON.stringify(stored.day);
     if (same && !dayChanged && name === e.name) continue;
     await prisma.$transaction(async (tx) => {
+      // One rewrite at a time (0.877.1): the phone and a web page loading
+      // together both saw the old day; the second waits here, then finds it
+      // already done and leaves it.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`core:${e.id}`}))::text AS locked`;
+      const now = (await tx.plannedWorkout.findUnique({ where: { id: e.id }, select: { core: true } })) as { core: unknown } | null;
+      if (!now || now.core == null || JSON.stringify(cleanCoreDay(now.core, todayISO())) !== JSON.stringify(stored.day)) return;
       if (!same) {
         await tx.plannedExercise.deleteMany({ where: { plannedWorkoutId: e.id } });
         if (want.length)
           await tx.plannedExercise.createMany({
+            skipDuplicates: true,
             data: want.map((w, i) => ({
               plannedWorkoutId: e.id,
               poolExerciseId: w.poolExerciseId,
