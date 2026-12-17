@@ -1833,14 +1833,19 @@ export async function startPlannedPrograms(): Promise<void> {
   })) as { id: string; userId: string }[];
   const today = todayISO();
   for (const r of rows) {
-    const p = (await loadActivePrograms(r.userId)).find((x) => x.id === r.id);
-    if (!p || p.nextPlan?.kind !== "switch") continue;
-    if (blocksDone(p.program, p.blockStartedOn, today, p.holds) < 1) continue;
-    const res = await startProgram(r.userId, { ...p.nextPlan.input, programId: p.id });
-    if (res !== "ok") {
-      // A plan that can't start (a lift gone, say) is dropped; the person picks again.
-      await prisma.personProgram.update({ where: { id: p.id }, data: { nextPlan: Prisma.DbNull } });
-      console.warn(`[programs] planned start failed for ${r.userId}; cleared`);
+    // One that throws doesn't stop the rest (0.877.2).
+    try {
+      const p = (await loadActivePrograms(r.userId)).find((x) => x.id === r.id);
+      if (!p || p.nextPlan?.kind !== "switch") continue;
+      if (blocksDone(p.program, p.blockStartedOn, today, p.holds) < 1) continue;
+      const res = await startProgram(r.userId, { ...p.nextPlan.input, programId: p.id });
+      if (res !== "ok") {
+        // A plan that can't start (a lift gone, say) is dropped; the person picks again.
+        await prisma.personProgram.update({ where: { id: p.id }, data: { nextPlan: Prisma.DbNull } });
+        console.warn(`[programs] planned start failed for ${r.userId}; cleared`);
+      }
+    } catch (e) {
+      console.warn(`[programs] planned start threw for one person: ${(e as Error).message}`);
     }
   }
 }

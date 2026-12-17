@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12 — Outside review, area 5: timers and polling (0.877.2, app 0.643.8)
+
+- Read-only reviewer; nine findings checked against the code; owner: fix all.
+- timers.ts: the pingDue window advances only after a successful pass.
+- backpackingTick / startPlannedPrograms: per-person try/catch. The hike is
+  worked out only when the newest point changed (in-memory, per person/day).
+- snapshotTick: all history once a day (until a full pass completes), else
+  the last 14 days; tidy hourly.
+- morningChoreTurns: per-person sent list for the day (setting
+  notify.choreTurnSent); the day key is set after the loop.
+- Web: day-log Concept2 and the Places clock skip hidden tabs.
+
 ## 2026-12 — Outside review, area 4: page loads that write (0.877.1)
 
 - Read-only reviewer; five findings checked against the code; owner: fix all.

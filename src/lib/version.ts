@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.877.1";
+export const APP_VERSION = "0.877.2";
 
 export const MIGRATIONS = [
   "0_init",
@@ -220,6 +220,16 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.877.2",
+    summary: [
+      "Notifications held for quiet hours still get their buzz if one background pass fails.",
+      "One person's backpacking day or planned program that errors no longer stops everyone else's.",
+      "Morning \"your turn\" chore notifications carry on with the rest of the family after a restart partway through.",
+      "Lighter background work: a trip day's hike is worked out only when new points arrive, and visits look back two weeks (all history once a day).",
+      "The workout day's Concept2 check and Family map's clock pause in a hidden tab.",
+    ],
+  },
   {
     version: "0.877.1",
     summary: [

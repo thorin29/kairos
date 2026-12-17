@@ -274,35 +274,65 @@ export async function backpackingTick(): Promise<void> {
   }
   let logged = 0;
   for (const userId of people) {
-    const days = tripDays(events, userId, addDays(today, -BACK_DAYS), today);
-    if (days.length === 0) continue;
-    if (days.includes(today) && !(await dayRow(userId, today))) {
-      const hike = await hikeOn(userId, today);
-      if (hike.distanceM >= MIN_HIKE_M) {
-        await setDay(userId, today, "asked");
-        await notify(
-          [userId],
-          {
-            kind: "backpacking",
-            title: "Hiking today?",
-            body: `${(hike.distanceM / 1609.344).toFixed(1)} mi so far on your backpacking trip.`,
-            link: "/exercise",
-          },
-          { quiet: true },
-        );
-      }
-    }
-    for (const d of days) {
-      if (d >= today || logged >= 10) continue;
-      const row = await dayRow(userId, d);
-      if (row && (row.status === "logged" || row.status === "skip")) {
-        // A last day answered no still sends the trip's summary.
-        if (row.status === "skip") await maybeSummary(userId, days, d);
-        continue;
-      }
-      await logDay(userId, d);
-      await maybeSummary(userId, days, d);
-      logged++;
+    // One person's trouble doesn't hold up the rest (0.877.2).
+    try {
+      logged = await tickPerson(userId, events, today, logged);
+    } catch (e) {
+      console.warn(`[backpacking] ${today} failed for one person: ${(e as Error).message}`);
     }
   }
+}
+
+/** The newest point already worked out today, per person (0.877.2): the hike
+ *  is only worked out again when new points have come in. */
+const hikeCheckedAt = new Map<string, number>();
+
+async function tickPerson(userId: string, events: Parameters<typeof tripDays>[0], today: string, loggedIn: number): Promise<number> {
+  let logged = loggedIn;
+  const days = tripDays(events, userId, addDays(today, -BACK_DAYS), today);
+  if (days.length === 0) return logged;
+  if (days.includes(today) && !(await dayRow(userId, today)) && (await newPointsSince(userId, today))) {
+    const hike = await hikeOn(userId, today);
+    if (hike.distanceM >= MIN_HIKE_M) {
+      await setDay(userId, today, "asked");
+      await notify(
+        [userId],
+        {
+          kind: "backpacking",
+          title: "Hiking today?",
+          body: `${(hike.distanceM / 1609.344).toFixed(1)} mi so far on your backpacking trip.`,
+          link: "/exercise",
+        },
+        { quiet: true },
+      );
+    }
+  }
+  for (const d of days) {
+    if (d >= today || logged >= 10) continue;
+    const row = await dayRow(userId, d);
+    if (row && (row.status === "logged" || row.status === "skip")) {
+      // A last day answered no still sends the trip's summary.
+      if (row.status === "skip") await maybeSummary(userId, days, d);
+      continue;
+    }
+    await logDay(userId, d);
+    await maybeSummary(userId, days, d);
+    logged++;
+  }
+  return logged;
+}
+
+async function newPointsSince(userId: string, today: string): Promise<boolean> {
+  const newest = (await prisma.locationPoint.findFirst({
+    where: { userId },
+    orderBy: { at: "desc" },
+    select: { at: true },
+  })) as { at: Date } | null;
+  if (!newest) return false;
+  const key = `${userId}:${today}`;
+  const t = newest.at.getTime();
+  if (hikeCheckedAt.get(key) === t) return false;
+  if (hikeCheckedAt.size > 200) hikeCheckedAt.clear();
+  hikeCheckedAt.set(key, t);
+  return true;
 }

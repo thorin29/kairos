@@ -96,6 +96,7 @@ export async function tellFamilyWorkout(userIds: string[], byId: string | null, 
  */
 const CHORE_HOUR = 8;
 const CHORE_DAY_KEY = "notify.choreTurnDay";
+const CHORE_SENT_KEY = "notify.choreTurnSent";
 
 export async function morningChoreTurns(): Promise<void> {
   const { householdTz, todayISO } = await import("@/lib/dates");
@@ -106,11 +107,17 @@ export async function morningChoreTurns(): Promise<void> {
   const today = todayISO();
   const { getSetting, setSetting } = await import("@/lib/settings");
   if ((await getSetting(CHORE_DAY_KEY)) === today) return;
-  await setSetting(CHORE_DAY_KEY, today);
+  // Who's been told today (0.877.2): a restart or an error partway through
+  // carries on with the rest next time instead of skipping them.
+  const sentRaw = (await getSetting(CHORE_SENT_KEY)) ?? "";
+  const sent = new Set(sentRaw.startsWith(`${today}:`) ? sentRaw.slice(today.length + 1).split(",").filter(Boolean) : []);
 
   const { loadOpenTasks } = await import("@/lib/queries/overview");
   const users = (await prisma.user.findMany({ where: { isActive: true }, select: { id: true } })) as { id: string }[];
   for (const u of users) {
+    if (sent.has(u.id)) continue;
+    sent.add(u.id);
+    await setSetting(CHORE_SENT_KEY, `${today}:${[...sent].join(",")}`);
     if (!(await loadPrefs(u.id)).prefs.choreTurn) continue;
     const mine = (await loadOpenTasks(today, u.id)).filter((t) => t.isShared && t.furthestBehind);
     if (mine.length === 0) continue;
@@ -126,4 +133,5 @@ export async function morningChoreTurns(): Promise<void> {
       { quiet: true },
     );
   }
+  await setSetting(CHORE_DAY_KEY, today);
 }

@@ -15,7 +15,7 @@ export function startTimers(): void {
     if (running) return;
     running = true;
     const since = last;
-    last = new Date();
+    const tickAt = new Date();
     try {
       const { checkStale } = await import("@/lib/places/safety");
       await checkStale();
@@ -59,6 +59,9 @@ export function startTimers(): void {
     try {
       const { pingDue } = await import("@/lib/push");
       await pingDue(since);
+      // Moved on only once sent (0.877.2): a failed pass is tried again with
+      // the same window next time, so no held notification misses its buzz.
+      last = tickAt;
     } catch (e) {
       console.warn(`[timers] held notifications failed: ${(e as Error).message}`);
     }

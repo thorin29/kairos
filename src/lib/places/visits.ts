@@ -278,9 +278,21 @@ let lastError: { day: string; message: string; at: string } | null = null;
 export const visitError = () => lastError;
 
 /** The background timer's share: a few unwritten finished days per run. */
+/** The whole history is walked once a day; other runs look back two weeks,
+ *  which covers late points (taken up to 7 days back) re-opening a day
+ *  (0.877.2). Tidying is hourly. */
+let fullWalkOn: string | null = null;
+let tidiedAt = 0;
+const RECENT_DAYS = 14;
+
 export async function snapshotTick(): Promise<void> {
-  await tidy();
+  if (Date.now() - tidiedAt >= 60 * 60_000) {
+    await tidy();
+    tidiedAt = Date.now();
+  }
   const today = todayISO();
+  const full = fullWalkOn !== today;
+  const from = addDays(today, -RECENT_DAYS);
   const people = (await prisma.placesPerson.findMany({ select: { userId: true } })) as { userId: string }[];
   let budget = PER_TICK;
   for (const { userId } of people) {
@@ -291,12 +303,16 @@ export async function snapshotTick(): Promise<void> {
       select: { at: true },
     })) as { at: Date } | null;
     if (!first) continue;
+    const start = full || todayISO(first.at) > from ? todayISO(first.at) : from;
     const done = new Set(
-      ((await prisma.placeSnapshot.findMany({ where: { userId }, select: { day: true } })) as { day: Date }[]).map((r) =>
-        fromDateColumn(r.day),
-      ),
+      (
+        (await prisma.placeSnapshot.findMany({
+          where: { userId, day: { gte: toDateColumn(start) } },
+          select: { day: true },
+        })) as { day: Date }[]
+      ).map((r) => fromDateColumn(r.day)),
     );
-    for (let d = todayISO(first.at); d < today && budget > 0; d = addDays(d, 1)) {
+    for (let d = start; d < today && budget > 0; d = addDays(d, 1)) {
       if (done.has(d) || failed.has(`${userId}:${d}`)) continue;
       budget--;
       try {
@@ -308,6 +324,8 @@ export async function snapshotTick(): Promise<void> {
       }
     }
   }
+  // A full walk that finished (budget left over) isn't needed again today.
+  if (full && budget > 0) fullWalkOn = today;
 }
 
 /** A place was confirmed or changed: re-match the visits around it. */

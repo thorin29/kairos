@@ -362,7 +362,10 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
     const saved = readTracks();
     setTracksOn(saved);
     setTracksOpen(saved.length > 0);
-    const t = setInterval(() => setNow(Date.now()), POLL_MS);
+    // The "how long ago" clock, only while the tab is showing (0.877.2).
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") setNow(Date.now());
+    }, POLL_MS);
     return () => clearInterval(t);
   }, []);
 

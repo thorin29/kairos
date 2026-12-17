@@ -233,10 +233,22 @@ export function DayLog({
     },
     [userId, date],
   );
+  // Only while the tab is showing (0.877.2), and once on coming back if the
+  // last check is 15 minutes old.
   useEffect(() => {
+    let lastAt = Date.now();
     checkC2(false);
-    const t = setInterval(() => checkC2(false), 15 * 60_000);
-    return () => clearInterval(t);
+    const maybe = () => {
+      if (document.visibilityState !== "visible" || Date.now() - lastAt < 15 * 60_000) return;
+      lastAt = Date.now();
+      checkC2(false);
+    };
+    const t = setInterval(maybe, 60_000);
+    document.addEventListener("visibilitychange", maybe);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", maybe);
+    };
   }, [checkC2]);
   const undoC2 = (resultId: string) =>
     startTransition(async () => {
