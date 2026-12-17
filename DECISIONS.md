@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Lunges, step-ups, dead bugs per side (v0.876.9)
+
+- Owner: lunges and step-ups are counted per leg; dead bugs per side. Added
+  to worksEachSide (holds like the lateral lunge hold still switch sides by
+  set instead).
+
 ## 2026-12 — More "each side" movements (v0.876.8)
 
 - Owner saw Rotational slam as "3 × 8–10" with no side; worksEachSide (v0.834)

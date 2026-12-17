@@ -484,13 +484,13 @@ export const switchesSides = (name: string) =>
  * Turkish get-up done on one side then the other, a Pallof press, a
  * rotational throw, a concentration curl. Its target says "each side"; its
  * sets aren't split by side the way `switchesSides` movements are. v0.876.8:
- * also a rotational slam, side bend, thoracic rotation and the single-leg
- * bridge and deadlift, whose reps are counted a side as they're usually
- * written.
+ * also a rotational slam, side bend, thoracic rotation, dead bug, lunges,
+ * step-ups and the single-leg bridge and deadlift, whose reps are counted a
+ * side (owner: lunges per leg), as they're usually written.
  */
 export const worksEachSide = (name: string) =>
   !switchesSides(name) &&
-  /windmill|turkish get[- ]?up|pallof|rotational (throw|slam)|concentration curl|cossack|90\/90 hip lift-off|side bend|thoracic rotation|single[- ]leg (glute bridge|kettlebell deadlift|deadlift|rdl)/i.test(name);
+  /windmill|turkish get[- ]?up|pallof|rotational (throw|slam)|concentration curl|cossack|90\/90 hip lift-off|side bend|thoracic rotation|dead bug|\blunges?\b|step[- ]ups?\b|single[- ]leg (glute bridge|kettlebell deadlift|deadlift|rdl)/i.test(name);
 
 /** "3 × 8–12", "3 × 0:30–0:45", "1 × 1:10–3:45", "3 × 40 yd" (a carry). */
 export function coreMoveLabel(m: CoreMove): string {
