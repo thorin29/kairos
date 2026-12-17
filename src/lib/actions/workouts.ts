@@ -1814,10 +1814,20 @@ export async function startProgramFor(userId: string, input: StartProgramInput):
 }
 
 /** Plan what's next after a cycle (v0.875): continue, or clear the plan. */
-export async function planNextFor(userId: string, programId: string, kind: "continue" | "clear"): Promise<{ ok: boolean }> {
+export async function planNextFor(
+  userId: string,
+  programId: string,
+  kind: "continue" | "clear",
+  /** Next cycle's lift changes (0.879.0); none keeps them as they are. */
+  lifts?: { picks: Record<string, string>; schemes?: Record<string, string> },
+): Promise<{ ok: boolean }> {
   await requireInteractive();
   await requireCanActFor(userId);
-  const ok = await planNext(userId, programId, kind === "continue" ? { kind: "continue" } : null);
+  const ok = await planNext(
+    userId,
+    programId,
+    kind === "continue" ? (lifts && Object.keys(lifts.picks ?? {}).length ? { kind: "continue", lifts } : { kind: "continue" }) : null,
+  );
   refresh();
   return { ok };
 }

@@ -39,6 +39,7 @@ import {
   programByKey,
   programWeek,
   raisedMaxes,
+  parseScheme,
   schemeKey,
   trainingMaxFrom,
   weekIntent,
@@ -97,12 +98,39 @@ export type ActiveProgram = {
  * program again (raises still confirmed when the cycle ends), or another
  * program set up in full, which starts by itself the day after.
  */
-export type NextPlan = { kind: "continue" } | { kind: "switch"; input: StartProgramInput };
+export type NextPlan = { kind: "continue"; lifts?: NextLifts } | { kind: "switch"; input: StartProgramInput };
+
+/**
+ * Companion lifts changed for the next cycle (0.879.0), by slot
+ * ("<day index>:<role key>"): the movement (a pool id, or "lib:<key>" to add
+ * from the library), and its sets when changed from the slot's. Main lifts,
+ * days and training maxes stay. Put into the plan when the cycle ends.
+ */
+export type NextLifts = { picks: Record<string, string>; schemes?: Record<string, string> };
+
+const strMap = (v: unknown): Record<string, string> | null => {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const out: Record<string, string> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) if (typeof x === "string" && x) out[k] = x;
+  return out;
+};
+
+function nextLiftsOf(v: unknown): NextLifts | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as { picks?: unknown; schemes?: unknown };
+  const picks = strMap(o.picks);
+  if (!picks || Object.keys(picks).length === 0) return null;
+  const schemes = strMap(o.schemes);
+  return { picks, ...(schemes && Object.keys(schemes).length ? { schemes } : {}) };
+}
 
 function nextPlanOf(v: unknown): NextPlan | null {
   if (!v || typeof v !== "object") return null;
-  const o = v as { kind?: unknown; input?: unknown };
-  if (o.kind === "continue") return { kind: "continue" };
+  const o = v as { kind?: unknown; input?: unknown; lifts?: unknown };
+  if (o.kind === "continue") {
+    const lifts = nextLiftsOf(o.lifts);
+    return lifts ? { kind: "continue", lifts } : { kind: "continue" };
+  }
   if (o.kind === "switch" && o.input && typeof o.input === "object" && typeof (o.input as { key?: unknown }).key === "string") {
     return { kind: "switch", input: o.input as StartProgramInput };
   }
@@ -267,7 +295,7 @@ export type ProgramInfo = {
   endsOn?: string;
   /** v0.875: what's planned after this cycle: the same program again, or
    *  another (its name; it starts the day after `endsOn`). */
-  next?: { kind: "continue" | "switch"; key: string; name: string } | null;
+  next?: { kind: "continue" | "switch"; key: string; name: string; lifts?: NextLifts } | null;
   /** The Max test week program (v0.869): its first day, whether it's still
    *  under way, and each tested lift's best single so far with the training
    *  max it would make. `blockDone` once the week ends or every lift has one. */
@@ -1752,6 +1780,8 @@ export async function nextBlock(
   const today = todayISO();
   const done = blocksDone(p.program, p.blockStartedOn, today, p.holds);
   if (done < 1) return;
+  // Lifts changed for this cycle that the timer hasn't put in yet (0.879.0).
+  if (p.nextPlan?.kind === "continue" && p.nextPlan.lifts) await applyNextLifts(userId, p, p.nextPlan.lifts);
   const start = blockStartAfter(p.program, p.blockStartedOn, done, p.holds);
   let maxes = p.trainingMaxes;
   if (raises) {
@@ -1797,7 +1827,7 @@ export async function nextBlock(
 function nextOf(p: ActiveProgram): ProgramInfo["next"] {
   const n = p.nextPlan;
   if (!n) return null;
-  if (n.kind === "continue") return { kind: "continue", key: p.program.key, name: p.program.name };
+  if (n.kind === "continue") return { kind: "continue", key: p.program.key, name: p.program.name, ...(n.lifts ? { lifts: n.lifts } : {}) };
   const prog = programByKey(n.input.key);
   return prog ? { kind: "switch", key: prog.key, name: prog.name } : null;
 }
@@ -1816,9 +1846,89 @@ export async function planNext(userId: string, programId: string | null, plan: N
   const done = blocksDone(p.program, p.blockStartedOn, today, p.holds) > 0;
   if (plan && !done && week !== p.program.weeks) return false;
   if (plan?.kind === "switch" && !programByKey(plan.input.key)) return false;
+  if (plan?.kind === "continue" && plan.lifts) {
+    const lifts = await checkedLifts(userId, p, plan.lifts);
+    if (lifts === false) return false;
+    plan = lifts ? { kind: "continue", lifts } : { kind: "continue" };
+  }
   const stored = plan?.kind === "switch" ? { kind: "switch", input: { ...plan.input, programId: p.id, next: false, add: false } } : plan;
   await prisma.personProgram.update({ where: { id: p.id }, data: { nextPlan: (stored as Prisma.InputJsonValue | null) ?? Prisma.DbNull } });
   return true;
+}
+
+/**
+ * Next cycle's lift changes, checked (0.879.0): each slot a companion slot of
+ * this program that has a lift now, each movement one of that slot's own
+ * choices, sets that parse. Changes back to what's there now are dropped.
+ * False when something doesn't fit; null when nothing is left to change.
+ */
+async function checkedLifts(userId: string, p: ActiveProgram, lifts: NextLifts): Promise<NextLifts | null | false> {
+  const choice = (await loadProgramChoices(userId)).find((c) => c.key === p.program.key);
+  const setup = await currentSetup(userId, p);
+  if (!choice || !setup) return false;
+  const picks: Record<string, string> = {};
+  const schemes: Record<string, string> = {};
+  for (const [k, id] of Object.entries(lifts.picks)) {
+    const [di, key] = k.split(":");
+    const role = choice.days[Number(di)]?.roles.find((r) => r.key === key);
+    if (!role || role.main || !role.options.some((o) => o.id === id)) return false;
+    const now = setup.picks[k];
+    if (!now) return false;
+    const scheme = lifts.schemes?.[k];
+    if (scheme !== undefined && !parseScheme(scheme)) return false;
+    if (id !== now) picks[k] = id;
+    if (scheme !== undefined && scheme !== (setup.schemes[k] ?? role.scheme)) {
+      schemes[k] = scheme;
+      if (!picks[k]) picks[k] = id; // sets changed on the same lift
+    }
+  }
+  if (Object.keys(picks).length === 0) return null;
+  return { picks, ...(Object.keys(schemes).length ? { schemes } : {}) };
+}
+
+/**
+ * Put next cycle's lift changes into the plan (0.879.0): each slot's planned
+ * lift on that program day becomes the new one, with its own sets if they
+ * were changed (else the slot's sets as planned). A lift already on that day
+ * can't be there twice, so that slot stays as it was. Library lifts join the
+ * pool first. Returns how many changed.
+ */
+async function applyNextLifts(userId: string, p: ActiveProgram, lifts: NextLifts): Promise<number> {
+  const today = todayISO();
+  const libKeys = [...new Set(Object.values(lifts.picks).filter((v) => v.startsWith("lib:")).map((v) => v.slice(4)))];
+  const byLib = new Map<string, string>();
+  if (libKeys.length) {
+    await applyLibrary(libKeys);
+    const rows = (await prisma.poolExercise.findMany({
+      where: { libraryKey: { in: libKeys }, ownerId: null },
+      select: { id: true, libraryKey: true },
+    })) as { id: string; libraryKey: string | null }[];
+    for (const r of rows) byLib.set(`lib:${r.libraryKey}`, r.id);
+  }
+  let changed = 0;
+  for (const [k, raw] of Object.entries(lifts.picks)) {
+    const [di, role] = k.split(":");
+    const dow = p.days[Number(di)];
+    const id = raw.startsWith("lib:") ? byLib.get(raw) : raw;
+    if (dow === undefined || !id) continue;
+    const row = (await prisma.plannedExercise.findFirst({
+      where: { programRole: role, plannedWorkout: { userId, dayOfWeek: dow, OR: [{ programId: p.id }, { programId: null }] } },
+      select: { id: true, plannedWorkoutId: true, poolExerciseId: true },
+    })) as { id: string; plannedWorkoutId: string; poolExerciseId: string } | null;
+    if (!row) continue;
+    const scheme = lifts.schemes?.[k];
+    if (row.poolExerciseId !== id) {
+      const taken = await prisma.plannedExercise.findFirst({ where: { plannedWorkoutId: row.plannedWorkoutId, poolExerciseId: id }, select: { id: true } });
+      if (taken) continue;
+    }
+    await prisma.plannedExercise.update({
+      where: { id: row.id },
+      data: { poolExerciseId: id, ...(scheme !== undefined ? { scheme: cleanPlanScheme(scheme, today) } : {}) },
+    });
+    changed++;
+  }
+  if (changed) await generateWorkoutTasks();
+  return changed;
 }
 
 /**
@@ -1836,8 +1946,17 @@ export async function startPlannedPrograms(): Promise<void> {
     // One that throws doesn't stop the rest (0.877.2).
     try {
       const p = (await loadActivePrograms(r.userId)).find((x) => x.id === r.id);
-      if (!p || p.nextPlan?.kind !== "switch") continue;
+      if (!p || !p.nextPlan) continue;
       if (blocksDone(p.program, p.blockStartedOn, today, p.holds) < 1) continue;
+      // Continuing with changed lifts (0.879.0): they go into the plan the day
+      // the cycle ends, raises or not; the plan stays "continue".
+      if (p.nextPlan.kind === "continue") {
+        if (p.nextPlan.lifts) {
+          await applyNextLifts(r.userId, p, p.nextPlan.lifts);
+          await prisma.personProgram.update({ where: { id: p.id }, data: { nextPlan: { kind: "continue" } } });
+        }
+        continue;
+      }
       const res = await startProgram(r.userId, { ...p.nextPlan.input, programId: p.id });
       if (res !== "ok") {
         // A plan that can't start (a lift gone, say) is dropped; the person picks again.

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.878.0";
+export const APP_VERSION = "0.879.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -221,6 +221,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.879.0",
+    summary: [
+      "Plan what's next: Change lifts, under Continue, picks next cycle's companion lifts and their sets, with the same choices as the setup. Main lifts, days and training maxes stay.",
+      "The changes go into the plan when the cycle ends. The program card shows how many lifts change.",
+    ],
+  },
   {
     version: "0.878.0",
     summary: [

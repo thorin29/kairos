@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12 — Next cycle's lifts (0.879.0, app 0.644.0)
+
+- Owner asked to swap companion lifts at a cycle's end without a new setup.
+  NextPlan "continue" carries `lifts` ({ picks, schemes? } by "<day>:<slot>").
+- planNext checks each: a companion slot with a lift now, a movement from
+  that slot's own options (loadProgramChoices), sets that parse; changes back
+  to what's there are dropped.
+- Applied when the cycle ends: startPlannedPrograms (the timer) puts them in
+  the plan the day after the last day and leaves plain "continue" for the
+  raises; nextBlock applies them too if the timer hasn't. Each slot's planned
+  row (programRole on that weekday) gets the new movement; its sets change
+  only if picked. A movement already on that day leaves the slot as it was.
+  Library picks join the pool first.
+
 ## 2026-12 — Outside review, area 6: heavy database reads (0.878.0)
 
 - Read-only reviewer; ten findings checked against the code; owner: do all in

@@ -94,6 +94,12 @@ function dayDate(iso: string): string {
 }
 
 /** The day after `iso` (v0.875). */
+/** " · 2 lifts changed" for next cycle's lift changes (0.879.0), else "". */
+function liftsNote(lifts: { picks: Record<string, string> } | undefined): string {
+  const n = Object.keys(lifts?.picks ?? {}).length;
+  return n ? ` \u00b7 ${n} ${n === 1 ? "lift" : "lifts"} changed` : "";
+}
+
 function dayAfter(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
@@ -156,6 +162,8 @@ export function ProgramCard({
   // the cycle ends (the setup's Start reads "Plan it").
   const [planOpen, setPlanOpen] = useState(false);
   const [planning, setPlanning] = useState(false);
+  // Next cycle's lifts (0.879.0), from Plan what's next.
+  const [liftsOpen, setLiftsOpen] = useState(false);
   const [pending, start] = useTransition();
 
   const reload = () =>
@@ -465,7 +473,7 @@ export function ProgramCard({
           <div className="flex items-baseline justify-between gap-3 rounded-xl border border-hairline p-3">
             <span className="min-w-0 text-sm">
               <span className="font-semibold">
-                {`Next: ${a.next.kind === "continue" ? `cycle ${a.cycle + 1}` : a.next.name}`}
+                {`Next: ${a.next.kind === "continue" ? `cycle ${a.cycle + 1}${liftsNote(a.next.lifts)}` : a.next.name}`}
               </span>
               <span className="text-muted">{` \u00b7 from ${dayDate(dayAfter(a.endsOn))}`}</span>
             </span>
@@ -662,6 +670,36 @@ export function ProgramCard({
               setPlanning(true);
               setChoosing(true);
             }}
+            onLifts={
+              data.setup && data.choices.some((c) => c.key === a.key && c.days.some((d) => d.roles.some((r) => !r.main)))
+                ? () => {
+                    setPlanOpen(false);
+                    setLiftsOpen(true);
+                  }
+                : undefined
+            }
+          />
+        )}
+        {liftsOpen && a.endsOn && data.setup && (
+          <NextLifts
+            active={a}
+            choice={data.choices.find((c) => c.key === a.key)}
+            setup={data.setup}
+            busy={pending}
+            onBack={() => {
+              setLiftsOpen(false);
+              setPlanOpen(true);
+            }}
+            onClose={() => setLiftsOpen(false)}
+            onSave={(lifts) =>
+              start(async () => {
+                const r = await planNextFor(userId, a.id, "continue", lifts);
+                if (r.ok) {
+                  setLiftsOpen(false);
+                  done();
+                }
+              })
+            }
           />
         )}
         {cycleOpen && a.blockDone && (
@@ -1281,6 +1319,7 @@ function PlanNext({
   onDeload,
   onMaxTestWeek,
   onSwitch,
+  onLifts,
 }: {
   active: ProgramInfo;
   busy: boolean;
@@ -1290,9 +1329,12 @@ function PlanNext({
   onDeload: () => void;
   onMaxTestWeek: () => void;
   onSwitch: () => void;
+  /** Next cycle's companion lifts (0.879.0); unset when the program has none. */
+  onLifts?: () => void;
 }) {
   const ends = active.endsOn ?? "";
   const n = active.next;
+  const changed = n?.kind === "continue" ? Object.keys(n.lifts?.picks ?? {}).length : 0;
   return (
     <Modal small title={`After ${active.name}`} onClose={onClose}>
       <p className="text-sm text-muted">{`Ends ${dayDate(ends)}. What you pick starts ${dayDate(dayAfter(ends))}.`}</p>
@@ -1304,6 +1346,14 @@ function PlanNext({
           sub="Raises are confirmed when this cycle ends"
           onClick={onContinue}
         />
+        {onLifts && (
+          <p className="-mt-1 px-1 text-xs text-muted">
+            {changed > 0 ? `${changed} ${changed === 1 ? "lift" : "lifts"} changed · ` : ""}
+            <button type="button" disabled={busy} onClick={onLifts} className="font-semibold text-accent hover:underline">
+              Change lifts
+            </button>
+          </p>
+        )}
         <PlanOption
           busy={busy}
           on={n?.key === "max-test"}
@@ -1331,6 +1381,115 @@ function PlanNext({
             Clear the plan
           </button>
         )}
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * Next cycle's companion lifts (0.879.0): each companion slot with the same
+ * choices as the setup, main lifts shown but fixed. Saved as the plan to
+ * continue; they go into the plan when this cycle ends.
+ */
+function NextLifts({
+  active,
+  choice,
+  setup,
+  busy,
+  onBack,
+  onClose,
+  onSave,
+}: {
+  active: ProgramInfo;
+  choice: ProgramChoice | undefined;
+  setup: CurrentSetup;
+  busy: boolean;
+  onBack: () => void;
+  onClose: () => void;
+  onSave: (lifts: { picks: Record<string, string>; schemes?: Record<string, string> } | undefined) => void;
+}) {
+  const had = active.next?.kind === "continue" ? active.next.lifts : undefined;
+  const [picks, setPicks] = useState<Record<string, string>>(had?.picks ?? {});
+  const [schemes, setSchemes] = useState<Record<string, string>>(had?.schemes ?? {});
+  if (!choice) return null;
+  const starts = active.endsOn ? dayDate(dayAfter(active.endsOn)) : "";
+  const name = (r: ProgramChoice["days"][number]["roles"][number], id: string | null) =>
+    (id && r.options.find((o) => o.id === id)?.name) || "";
+  const changed = Object.keys(picks).filter((k) => picks[k] !== setup.picks[k] || schemes[k] !== undefined);
+  return (
+    <Modal title={`Lifts for cycle ${active.cycle + 1}`} onClose={onClose} onBack={onBack}>
+      <div className="space-y-5">
+        <p className="text-sm text-muted">{`Main lifts and training maxes stay. Changes start ${starts}.`}</p>
+        {choice.days
+          .map((d, i) => [d, i] as const)
+          .filter(([, i]) => setup.days[i] !== undefined)
+          .sort((a, b) => setup.days[a[1]] - setup.days[b[1]] || a[1] - b[1])
+          .map(([d, i]) => {
+            const mains = d.roles.filter((r) => r.main && setup.picks[`${i}:${r.key}`]);
+            const companions = d.roles.filter((r) => !r.main && setup.picks[`${i}:${r.key}`]);
+            if (companions.length === 0) return null;
+            return (
+              <div key={`${d.name}-${i}`} className="space-y-2">
+                <p className="text-sm font-semibold">
+                  {d.name} · {WEEKDAYS[setup.days[i]]}
+                </p>
+                {mains.map((r) => (
+                  <p key={r.key} className="text-sm text-muted">
+                    {`Main: ${name(r, setup.picks[`${i}:${r.key}`])}`}
+                  </p>
+                ))}
+                {companions.map((r) => {
+                  const k = `${i}:${r.key}`;
+                  const now = setup.picks[k] as string;
+                  const value = picks[k] ?? now;
+                  const isChanged = changed.includes(k);
+                  return (
+                    <CompanionRow
+                      key={k}
+                      label={isChanged ? `${r.label} · changed` : r.label}
+                      options={r.options}
+                      value={value}
+                      scheme={schemes[k] ?? setup.schemes[k] ?? r.scheme}
+                      onPick={(id) =>
+                        setPicks((p) => {
+                          const n = { ...p };
+                          if (!id || (id === now && schemes[k] === undefined)) delete n[k];
+                          else n[k] = id;
+                          return n;
+                        })
+                      }
+                      onScheme={(sc) => {
+                        setSchemes((x) => {
+                          const n = { ...x };
+                          if (sc === (setup.schemes[k] ?? r.scheme)) delete n[k];
+                          else n[k] = sc;
+                          return n;
+                        });
+                        setPicks((p) => (p[k] ? p : { ...p, [k]: value }));
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            );
+          })}
+        <div className="flex gap-2">
+          <button type="button" disabled={busy} onClick={() => onSave(undefined)} className={`${QUIET} flex-1 justify-center`}>
+            Keep as is
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              const keep = Object.fromEntries(Object.entries(picks).filter(([k]) => changed.includes(k)));
+              const sc = Object.fromEntries(Object.entries(schemes).filter(([k]) => keep[k]));
+              onSave(Object.keys(keep).length ? { picks: keep, ...(Object.keys(sc).length ? { schemes: sc } : {}) } : undefined);
+            }}
+            className={`${PRIMARY} flex-1 justify-center`}
+          >
+            {`Save for cycle ${active.cycle + 1}`}
+          </button>
+        </div>
       </div>
     </Modal>
   );
@@ -1895,7 +2054,8 @@ function CompanionRow({
   scheme: string;
   onPick: (id: string) => void;
   onScheme: (s: string) => void;
-  onRemove: () => void;
+  /** Unset (next cycle's lifts, 0.879.0): a slot can't be left out there. */
+  onRemove?: () => void;
 }) {
   const schemeOptions = COMPANION_SCHEMES.some((c) => c.key === scheme)
     ? COMPANION_SCHEMES
@@ -1937,14 +2097,16 @@ function CompanionRow({
             ))}
           </select>
         )}
-        <button
-          type="button"
-          aria-label={`Remove ${label}`}
-          onClick={onRemove}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-ground hover:text-ink"
-        >
-          ✕
-        </button>
+        {onRemove && (
+          <button
+            type="button"
+            aria-label={`Remove ${label}`}
+            onClick={onRemove}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-ground hover:text-ink"
+          >
+            ✕
+          </button>
+        )}
       </div>
     </div>
   );

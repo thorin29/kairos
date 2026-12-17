@@ -1518,9 +1518,13 @@ is saved to start by itself once that program's cycle ends (in its last week
 or after; 400 otherwise). Continue or clear:
 ```
 POST /api/v1/workouts/programs/plan
-request: { "programId"?, "kind": "continue" | "clear" }
+request: { "programId"?, "kind": "continue" | "clear", lifts? }
 200: { "kind" }   404 before the cycle's last week
 ```
+0.879.0: with "continue", `lifts` = { picks: { "<day index>:<slot key>": id },
+schemes?: { same keys: sets } } changes next cycle's companion lifts (a pool
+id, or "lib:<key>" from the slot's options). 404 when one doesn't fit its
+slot. `next.lifts` returns them; they go into the plan when the cycle ends.
 The dashboard adds `programPlan` ({name, endsOn, state: "plan" | "done",
 continuing}) for Action items, counted in `actionCount`.
 
