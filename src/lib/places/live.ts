@@ -123,6 +123,7 @@ async function wakeSharers(userIds: string[]): Promise<void> {
 export async function loadLive(opts: { wake?: boolean } = {}): Promise<LiveData> {
   const tracked = (await prisma.placesPerson.findMany({
     select: {
+      sharingOffAt: true,
       user: {
         select: {
           id: true,
@@ -137,6 +138,7 @@ export async function loadLive(opts: { wake?: boolean } = {}): Promise<LiveData>
       },
     },
   })) as {
+    sharingOffAt: Date | null;
     user: {
       id: string;
       name: string;
@@ -148,11 +150,12 @@ export async function loadLive(opts: { wake?: boolean } = {}): Promise<LiveData>
       sortOrder: number;
     };
   }[];
+  const offAt = new Map(tracked.filter((t) => t.sharingOffAt).map((t) => [t.user.id, t.sharingOffAt as Date]));
   const users = tracked
     .map((t) => t.user)
     .filter((u) => u.isActive)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
-  if (opts.wake) void wakeSharers(users.map((u) => u.id)).catch(() => undefined);
+  if (opts.wake) void wakeSharers(users.filter((u) => !offAt.has(u.id)).map((u) => u.id)).catch(() => undefined);
 
   const now = Date.now();
   const [centers, onTrip] = await Promise.all([zoneCenters(), onTripToday(users.map((u) => u.id))]);
@@ -211,6 +214,12 @@ export async function loadLive(opts: { wake?: boolean } = {}): Promise<LiveData>
     const pres = presenceOf(rows);
     if (!pres) return { waiting: base };
     const latest = rows[0];
+    // Sharing switched off (0.877.0): their last spot, greyed, never "moving".
+    const off = offAt.get(u.id);
+    if (off) {
+      pres.moving = false;
+      if (!pres.since) pres.since = latest.at;
+    }
     // A phone that went quiet while moving (a slow-updating phone, a dead
     // battery) isn't still going 51 mph: after 10 minutes it's "last seen"
     // there, not driving (v0.776).
@@ -258,7 +267,8 @@ export async function loadLive(opts: { wake?: boolean } = {}): Promise<LiveData>
         motion: pres.moving ? (appMotion(latest.activity) ?? motionOf(rows)) : null,
         moving: pres.moving,
         since: pres.since ? pres.since.toISOString() : null,
-        stale: now - latest.at.getTime() > STALE_MS,
+        stale: !off && now - latest.at.getTime() > STALE_MS,
+        ...(off ? { sharingOff: off.toISOString() } : {}),
         place,
         ...(onTrip.has(u.id) ? { backpacking: true } : {}),
         look,

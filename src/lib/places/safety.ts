@@ -177,6 +177,11 @@ export async function checkStale(): Promise<void> {
  * told again.
  */
 export async function sharingChanged(userId: string, on: boolean, reason: "off" | "permission"): Promise<void> {
+  // Everyone's map card shows it (0.877.0), adults' too; the first time stays.
+  await prisma.placesPerson.updateMany({
+    where: on ? { userId } : { userId, sharingOffAt: null },
+    data: { sharingOffAt: on ? null : new Date() },
+  });
   const who = await childName(userId);
   if (!who?.child) return;
   const list = (await parents()).filter((p) => p.id !== userId);

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { checkDrives } from "@/lib/places/drives";
 import { prisma } from "@/lib/prisma";
+import { redoDaysFor } from "@/lib/places/visits";
 import { apiOk, apiError } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
 import { parseAppPoints } from "@/lib/places/app-points";
@@ -60,6 +61,18 @@ export async function POST(req: NextRequest) {
     newest = { ...p, zone };
   }
 
+  // Sending again well after sharing was switched off: it's back on, even if
+  // the phone's "on" never arrived (0.877.0).
+  await prisma.placesPerson.updateMany({
+    where: { userId, sharingOffAt: { lt: new Date(newest.at.getTime() - 10 * 60_000) } },
+    data: { sharingOffAt: null },
+  });
+  // Late points for a day already saved: it's saved again (0.877.0).
+  try {
+    await redoDaysFor(userId, points.map((p) => p.at));
+  } catch (e) {
+    console.warn(`[places] redo days failed: ${(e as Error).message}`);
+  }
   // Never fails the upload.
   try {
     await checkPlaces(userId, newest);

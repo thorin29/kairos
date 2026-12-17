@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { redoDaysFor } from "@/lib/places/visits";
 import { apiOk, apiError } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
 import { parsePhonePoints } from "@/lib/places/phone-points";
@@ -30,6 +31,12 @@ export async function POST(req: NextRequest) {
       update: values,
     });
     stored++;
+  }
+  // Late points for a day already saved: it's saved again (0.877.0).
+  try {
+    await redoDaysFor(userId, points.map((p) => p.at));
+  } catch (e) {
+    console.warn(`[places] redo days failed: ${(e as Error).message}`);
   }
   return apiOk({ stored });
 }

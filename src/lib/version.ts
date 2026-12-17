@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.876.13";
+export const APP_VERSION = "0.877.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -214,11 +214,22 @@ export const MIGRATIONS = [
   "199_redo_recent_visits",
   "200_russian_twist_weight",
   "201_push_ack",
+  "202_sharing_off",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.877.0",
+    summary: [
+      "Family map: someone who switches off Share my location shows greyed out at their last spot, with \"Sharing off since …\", instead of looking current. Anyone, not just kids.",
+      "An SOS that starts on a weak signal alerts the family once, not once per retry.",
+      "A day's visits are saved again when its points arrive late (a phone that was offline, or sends in batches), so the evening isn't missing.",
+      "A phone that was off for days no longer starts its next day with a made-up stop since 12:00 AM or a drive from where it was.",
+      "Very busy days (a drive followed live, an all-day hike) keep their end: older points are thinned instead of the newest being cut.",
+    ],
+  },
   {
     version: "0.876.13",
     summary: [

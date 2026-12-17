@@ -238,6 +238,18 @@ export async function snapshotDay(userId: string, dayISO: string): Promise<numbe
 }
 
 /** After a correction: write that day again if it's finished; today waits. */
+/**
+ * Points arrived for days already saved (a phone that was offline, or sends
+ * in batches, 0.877.0): forget those days so the timer saves them again with
+ * everything.
+ */
+export async function redoDaysFor(userId: string, ats: Date[]): Promise<void> {
+  const today = todayISO();
+  const days = [...new Set(ats.map((a) => todayISO(a)).filter((d) => d < today))];
+  if (days.length === 0) return;
+  await prisma.placeSnapshot.deleteMany({ where: { userId, day: { in: days.map(toDateColumn) } } });
+}
+
 export async function resnapshotAt(userId: string, at: Date): Promise<void> {
   const iso = todayISO(at);
   if (iso >= todayISO()) return;

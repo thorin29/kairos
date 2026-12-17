@@ -104,7 +104,7 @@ function Movement({ p, className = "h-4 w-4" }: { p: LivePerson; className?: str
  */
 function Face({ p }: { p: LivePerson }) {
   return (
-    <div className={`relative -mb-[27px] ${p.stale ? "opacity-60" : ""}`}>
+    <div className={`relative -mb-[27px] ${p.sharingOff ? "opacity-50 grayscale" : p.stale ? "opacity-60" : ""}`}>
       <div className="rounded-full bg-white p-[3px] shadow-md">
         <Avatar name={p.name} color={p.color} avatarPath={p.avatarPath} avatarPosition={p.avatarPosition} size="md" />
       </div>
@@ -1054,12 +1054,17 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
               <div
                 key={p.id}
                 className={`rounded-2xl border transition-colors ${
-                  p.stale ? "border-amber-200 bg-amber-50" : "border-hairline bg-surface hover:border-accent"
+                  p.sharingOff
+                    ? "border-hairline bg-gray-100 text-muted"
+                    : p.stale
+                      ? "border-amber-200 bg-amber-50"
+                      : "border-hairline bg-surface hover:border-accent"
                 }`}
                 // A light tint of where they are (v0.779): the zone's colour,
-                // coral when in no zone. A stale phone stays amber.
+                // coral when in no zone. A stale phone stays amber; sharing
+                // off is grey (0.877.0).
                 style={{
-                  ...(!p.stale && p.look ? { backgroundColor: `${p.look.color}1F`, borderColor: `${p.look.color}55` } : {}),
+                  ...(!p.stale && !p.sharingOff && p.look ? { backgroundColor: `${p.look.color}1F`, borderColor: `${p.look.color}55` } : {}),
                   ...(isSel ? { borderColor: p.color, boxShadow: `0 0 0 1px ${p.color}` } : {}),
                 }}
               >
@@ -1076,7 +1081,7 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
                           </span>
                         )}
                       </span>
-                      {now != null && !p.moving && p.since && (
+                      {now != null && !p.moving && p.since && !p.sharingOff && (
                         <span className="shrink-0 text-xs text-muted">{span(p.since, t)}</span>
                       )}
                     </span>
@@ -1100,7 +1105,11 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
                     )}
                     {now != null && (
                       <span className={`block font-mono text-xs ${p.stale ? "text-amber-800" : "text-muted"}`}>
-                        {p.stale ? `No update ${ago(p.at, t)}` : `Updated ${ago(p.at, t)} · ${clock(p.at, t)}`}
+                        {p.sharingOff
+                          ? `Sharing off since ${clock(p.sharingOff, t)}`
+                          : p.stale
+                            ? `No update ${ago(p.at, t)}`
+                            : `Updated ${ago(p.at, t)} · ${clock(p.at, t)}`}
                         {p.battery != null && (
                           <>
                             {" · "}

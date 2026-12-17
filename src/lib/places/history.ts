@@ -1,4 +1,5 @@
 import "server-only";
+import { thinDay } from "@/lib/places/thin-day";
 import { prisma } from "@/lib/prisma";
 import { getSetting } from "@/lib/settings";
 import { householdTz } from "@/lib/dates";
@@ -24,7 +25,12 @@ import { rodeTogether, type TogetherPt } from "@/lib/places/together";
  * nothing.
  */
 
+/** Points drawn for one day; past this the older ones are thinned (0.877.0). */
 const MAX_POINTS = 6_000;
+/** The hard read limit behind that (5 s fixes all day from two sources). */
+const READ_POINTS = 40_000;
+/** A point before midnight older than this doesn't start the day (0.877.0). */
+const BEFORE_MAX_MS = 12 * 60 * 60_000;
 /** On a backpacking day, a stop this long outside any zone is camp (v0.778). */
 const CAMP_MS = 2 * 60 * 60_000;
 /** A drive this recent may still be going; it's drawn raw until it settles. */
@@ -103,12 +109,14 @@ async function markRiders(userId: string, items: DayItem[], points: DayPoint[], 
   const tracks = await Promise.all(
     others.map(
       (o) =>
-        prisma.locationPoint.findMany({
-          where: { userId: o.user.id, at: { gte: start, lt: end } },
-          orderBy: { at: "asc" },
-          take: MAX_POINTS,
-          select: { at: true, lat: true, lng: true, speed: true, accuracyM: true },
-        }) as Promise<TogetherPt[]>,
+        prisma.locationPoint
+          .findMany({
+            where: { userId: o.user.id, at: { gte: start, lt: end } },
+            orderBy: { at: "asc" },
+            take: READ_POINTS,
+            select: { at: true, lat: true, lng: true, speed: true, accuracyM: true },
+          })
+          .then((r) => thinDay(r as TogetherPt[], MAX_POINTS)),
     ),
   );
   for (const it of drives) {
@@ -136,12 +144,14 @@ export async function loadDay(
 
   const known = await knownPlaces(userId);
   const [dayPoints, dayBefore, key, spillIn, spillOut] = await Promise.all([
-    prisma.locationPoint.findMany({
-      where: { userId, at: { gte: start, lt: end } },
-      orderBy: { at: "asc" },
-      take: MAX_POINTS,
-      select: SELECT,
-    }) as Promise<DayPoint[]>,
+    prisma.locationPoint
+      .findMany({
+        where: { userId, at: { gte: start, lt: end } },
+        orderBy: { at: "asc" },
+        take: READ_POINTS,
+        select: SELECT,
+      })
+      .then((r) => thinDay(r as DayPoint[], MAX_POINTS)),
     prisma.locationPoint.findFirst({
       where: { userId, at: { lt: start } },
       orderBy: { at: "desc" },
@@ -159,7 +169,11 @@ export async function loadDay(
     ...(arrivedAt == null ? dayPoints : dayPoints.filter((p) => p.at.getTime() >= arrivedAt)),
     ...(spillOut?.points ?? []),
   ];
-  const before = arrivedAt == null ? dayBefore : (spillIn!.points.filter((p) => p.at.getTime() < arrivedAt).at(-1) ?? dayBefore);
+  // The day starts from the last point before midnight only if it's recent
+  // (0.877.0): a phone that was off for days didn't sit there since 12:00 AM,
+  // or drive from there.
+  const recentBefore = dayBefore && start.getTime() - dayBefore.at.getTime() <= BEFORE_MAX_MS ? dayBefore : null;
+  const before = arrivedAt == null ? recentBefore : (spillIn!.points.filter((p) => p.at.getTime() < arrivedAt).at(-1) ?? recentBefore);
 
   const editRows = (await prisma.placesStopEdit.findMany({
     where: { userId, at: { gte: start, lt: end } },
@@ -338,7 +352,7 @@ export async function loadDay(
     removed,
     date: dateISO,
     items: shown,
-    lastSeen: before ? { lat: before.lat, lng: before.lng } : null,
+    lastSeen: before ? { lat: before.lat, lng: before.lng } : dayBefore ? { lat: dayBefore.lat, lng: dayBefore.lng } : null,
     totals: {
       miles: Math.round((t.distanceM / 1609.344) * 10) / 10,
       driveMin: Math.round(t.driveMs / 60_000),

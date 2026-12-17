@@ -386,6 +386,16 @@ out from them. Until v0.828 Home Assistant also posted points to an ingest
 route with a token; that route, the token and the person ↔ entity link are
 gone, and its old points (`source` null) are kept as history.
 
+Late and stale points (0.877.0): points that arrive for a day already saved
+(`PlaceSnapshot`) delete that day's snapshot (`redoDaysFor`), and the timer
+saves it again. A day starts from the last point before midnight only if it's
+under 12 hours old. A day over 6,000 points keeps its last two hours whole and
+thins the rest evenly in time (`thinDay`). Switching Share my location off
+sets `PlacesPerson.sharingOffAt` for anyone (`sharingChanged`); the map greys
+that person and skips waking their phone; it clears when switched on, or when
+points come in more than 10 minutes later. `startSos` takes a per-person
+advisory lock so overlapping starts make one SOS and one alert.
+
 The Places page (v0.757) draws one Google map per visit and only moves markers
 on its 30-second refreshes. Place names resolve server-side
 (`src/lib/places/resolve.ts`): saved address → cached Google answer

@@ -26,6 +26,9 @@ export type LivePerson = {
   /** ISO: arrived where they are (null while moving). */
   since: string | null;
   stale: boolean;
+  /** ISO: Share my location switched off on their phone (0.877.0). The spot
+   *  is where they were then, shown greyed. */
+  sharingOff?: string;
   place: PlaceLabel | null;
   /** On a backpacking trip today (v0.778). */
   backpacking?: boolean;

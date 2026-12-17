@@ -60,16 +60,28 @@ export async function startSos(
   userId: string,
   b: { silent: boolean; battery: number | null; floors: number | null; climbM: number | null },
 ): Promise<{ id: string; until: number | null }> {
-  const open = await openSos(userId);
-  if (open) {
-    await updateSos(userId, b);
-    return { id: open.id, until: open.until?.getTime() ?? null };
-  }
+  // One open SOS per person, even when the phone's first asks overlap on a
+  // weak signal (0.877.0): they queue on a lock, and the later ones find it.
   const until = new Date(Date.now() + HOUR);
-  const row = (await prisma.sosEvent.create({
-    data: { userId, silent: b.silent, until, battery: b.battery, floors: b.floors, climbM: b.climbM },
-    select: { id: true },
-  })) as { id: string };
+  const made = (await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`sos:${userId}`}))::text AS locked`;
+    const open = (await tx.sosEvent.findFirst({
+      where: { userId, endedAt: null },
+      orderBy: { startedAt: "desc" },
+      select: { id: true, until: true },
+    })) as { id: string; until: Date | null } | null;
+    if (open) return { open };
+    const row = (await tx.sosEvent.create({
+      data: { userId, silent: b.silent, until, battery: b.battery, floors: b.floors, climbM: b.climbM },
+      select: { id: true },
+    })) as { id: string };
+    return { row };
+  })) as { open?: { id: string; until: Date | null }; row?: { id: string } };
+  if (made.open) {
+    await updateSos(userId, b);
+    return { id: made.open.id, until: made.open.until?.getTime() ?? null };
+  }
+  const row = made.row!;
   const name = await nameOf(userId);
   const facts = [b.battery != null ? `Battery ${b.battery}%` : null, clock(new Date())].filter(Boolean).join(" · ");
   await notify(await sosRecipients(userId), {

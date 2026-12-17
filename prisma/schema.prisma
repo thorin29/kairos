@@ -2257,6 +2257,8 @@ model ClassPlanUnit {
 model PlacesPerson {
   userId    String   @id
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Share my location switched off on their phone (0.877.0); null while on.
+  sharingOffAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

@@ -1,5 +1,20 @@
 # Decisions
 
+## 2026-12 — Outside review, area 3: location (0.877.0, app 0.643.7)
+
+- Read-only reviewer; seven findings checked against the code; owner: fix all.
+- SOS start: app sends one at a time; server creates under a per-person
+  advisory lock (no new table or index needed).
+- Late points delete the day's snapshot rather than rebuilding inline, so a
+  batch upload stays fast; the 5-minute timer rebuilds.
+- `before` older than 12 h is ignored for planning, still used for "last seen".
+- Busy days: read up to 40,000, thin to 6,000 by time, last 2 h untouched.
+- Sharing off (owner chose: keep the spot, greyed, "Sharing off since …") is
+  recorded for adults too; the parent alert stays child-only. Points arriving
+  10+ min after the off time clear it in case the "on" was lost.
+- App: on/off reports go through WorkManager (network, retries ~a day); a 403
+  "not on Family map" turns sharing off on the phone without telling the family.
+
 ## 2026-12 — Outside review, area 1: sync and pushes (v0.876.13, app 0.643.5)
 
 - A read-only reviewer (fresh agent) went over sync/push; findings checked

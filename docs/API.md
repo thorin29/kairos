@@ -2175,7 +2175,8 @@ same `loadLive` the web Places page uses. Everyone sees everyone.
     "motion": null,                      // while moving: drive (≥10 mph) | walk (<5) | move (v0.759)
     "moving": false,                     // two far-apart reports within 15 min, or raw speed ≥ 3
     "since": "2026-11-23T14:02:00.000Z", // arrived here (null while moving)
-    "stale": false,                      // no report for 12 h
+    "stale": false,                      // no report for 12 h (false while sharing is off)
+    // "sharingOff": "2026-11-23T15:40:00.000Z", // 0.877.0: Share my location switched off then; spot greyed, never moving
     "place": { "name": "Target", "address": "1200 Main St, Springfield", "kind": "place" }
     // kind: saved (a saved address) | place (Google business) | address | unknown; null while moving
   }],
