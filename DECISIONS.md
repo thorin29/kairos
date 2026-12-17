@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — More "each side" movements (v0.876.8)
+
+- Owner saw Rotational slam as "3 × 8–10" with no side; worksEachSide (v0.834)
+  only knew windmills, get-ups, Pallof, rotational throws and a few more.
+  Added: rotational slam, side bend, thoracic rotation, single-leg glute
+  bridge and single-leg (kettlebell) deadlift, all usually written per side.
+  Lunges, step-ups and dead bugs were left as they are until the owner says
+  how he counts them (past logs read differently if they change).
+
 ## 2026-12 — Programs hold through pauses; pauses can be backdated (v0.876.7, app 0.643.3)
 
 - A 5/3/1 user was sick a week without pausing; the week rolled on by the

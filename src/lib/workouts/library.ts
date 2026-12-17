@@ -271,7 +271,7 @@ const STRENGTH: Short[] = [
   ["Chest pass", "CHEST", "PUSH", "med_balls", "W", "Ball at the chest, push it hard to a partner or a wall and catch it back."],
   ["Rotational throw", "CORE", "CORE", "med_balls", "W", "Side-on to a wall, turn away, then throw the ball into the wall with a fast turn of the hips. Both sides."],
   ["Sit-up throw", "CORE", "CORE", "med_balls", "W", "Sit-up holding the ball overhead, throw it to a partner or a wall at the top, catch and go down."],
-  ["Rotational slam", "CORE", "CORE", "slam_ball", "W", "Lift the ball over one shoulder and slam it down outside the opposite foot. Alternate sides."],
+  ["Rotational slam", "CORE", "CORE", "slam_ball", "W", "Lift the ball over one shoulder and slam it down outside the opposite foot. Alternate sides; the reps are for each side."],
   // Pull-up bar
   ["Dead hang", "BACK", "PULL", "pullup_bar", "T", "Hang from the bar with straight arms and active shoulders. Log the time.", ["pull-up", 1]],
   ["Scapular pull-up", "BACK", "PULL", "pullup_bar", "R", "From a hang, pull the shoulders down and back without bending the arms, then relax.", ["pull-up", 2]],

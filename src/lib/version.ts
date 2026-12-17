@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.876.7";
+export const APP_VERSION = "0.876.8";
 
 export const MIGRATIONS = [
   "0_init",
@@ -217,6 +217,10 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.876.8",
+    summary: ["Rotational slam, side bend, thoracic rotation and single-leg bridges and deadlifts say \u201ceach side\u201d on their targets, like rotational throws and Pallof presses."],
+  },
   {
     version: "0.876.7",
     summary: [
