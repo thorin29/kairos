@@ -67,7 +67,10 @@ export async function clearPausedTasks(dayISO: string): Promise<number> {
       category: { in: PAUSABLE_CATEGORIES },
       dueDate: { in: dates },
       // Only sweep generated rows — a hand-added task keeps its place.
-      OR: [{ generatedFrom: { not: null } }, { choreId: { not: null } }],
+      // Not recurring tasks (v0.876.13): those need doing regardless (the
+      // dog's vitamin), and sweeping them fought the recurring generator,
+      // which put them back on the next phone load.
+      OR: [{ generatedFrom: { not: null }, NOT: { generatedFrom: { startsWith: "rtask:" } } }, { choreId: { not: null } }],
     },
   });
   return res.count + (await clearPersonPausedTasks(dayISO));
@@ -93,7 +96,7 @@ async function clearPersonPausedTasks(dayISO: string): Promise<number> {
         status: TaskStatus.PENDING,
         category: { in: PAUSABLE_CATEGORIES },
         dueDate: { gte: toDateColumn(s), lte: toDateColumn(e) },
-        OR: [{ generatedFrom: { not: null } }, { choreId: { not: null } }],
+        OR: [{ generatedFrom: { not: null }, NOT: { generatedFrom: { startsWith: "rtask:" } } }, { choreId: { not: null } }],
       },
     });
     n += res.count;

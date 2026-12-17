@@ -2516,6 +2516,9 @@ model PushMessage {
   // Held until this time (the person's quiet hours, v0.772); null = now.
   deliverAfter DateTime?
   deliveredAt DateTime?
+  /// v0.876.13: the phone has shown it. Handed over but not shown within 2
+  /// minutes (connection dropped, worker killed): handed over again.
+  ackedAt     DateTime?
 
   @@index([userId, deliveredAt])
 }

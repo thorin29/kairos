@@ -115,7 +115,12 @@ async function wakeSharers(userIds: string[]): Promise<void> {
   await pingLive(wake);
 }
 
-export async function loadLive(): Promise<LiveData> {
+/**
+ * Everyone's current position. `wake` (v0.876.13): someone is looking at the
+ * map right now, so the sharing phones go live. It used to wake them on every
+ * load, so a map left open on a tablet kept every phone's GPS on all day.
+ */
+export async function loadLive(opts: { wake?: boolean } = {}): Promise<LiveData> {
   const tracked = (await prisma.placesPerson.findMany({
     select: {
       user: {
@@ -147,7 +152,7 @@ export async function loadLive(): Promise<LiveData> {
     .map((t) => t.user)
     .filter((u) => u.isActive)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
-  void wakeSharers(users.map((u) => u.id)).catch(() => undefined);
+  if (opts.wake) void wakeSharers(users.map((u) => u.id)).catch(() => undefined);
 
   const now = Date.now();
   const [centers, onTrip] = await Promise.all([zoneCenters(), onTripToday(users.map((u) => u.id))]);

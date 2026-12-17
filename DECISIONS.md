@@ -1,5 +1,27 @@
 # Decisions
 
+## 2026-12 — Outside review, area 1: sync and pushes (v0.876.13, app 0.643.5)
+
+- A read-only reviewer (fresh agent) went over sync/push; findings checked
+  against the code; owner chose fix for all but one, changed below.
+- Family map: `loadLive({ wake })`. Only an open/touched map (10 min) or
+  following wakes the phones; GETs otherwise don't push (the one exception to
+  "GETs never push" is now "only while watched").
+- Pauses vs recurring tasks: owner: recurring tasks "don't care about pauses,
+  like give the dog his vitamin". So the pause sweep skips `rtask:` rows
+  (instead of teaching the recurring maker about pauses); ends the
+  delete/recreate ping-pong.
+- Inbox: `PushMessage.ackedAt` (migration 201). `?acks=1` hands over again
+  what isn't confirmed (POST) within 2 min, for a day; old apps unchanged.
+  pingDue starts 6 h back on server start.
+- FCM: forget a token only on 404 or a 400 about the registration token;
+  `collapse_key` on sync/live. syncSoon: at most 20 an hour, then one per
+  10 min with a [sync] warning.
+- App: inbox shown then confirmed, up to 4 pages; a ping during a check gets
+  one follow-up check; tomorrow's dashboard only on periodic/midnight runs; a
+  write refused 403 five passes running is dropped; a sign-in-refused queue is
+  retried every 5 min, not every 15 s.
+
 ## 2026-12 — Get ready on every timer's face (v0.876.12, app 0.643.4)
 
 - Owner: the wall sit's timer had no visible get-ready (his setting was

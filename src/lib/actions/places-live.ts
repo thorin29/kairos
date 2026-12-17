@@ -15,8 +15,8 @@ import type { DayData } from "@/lib/places/history-types";
  * The Places page's server actions. Behind the web sign-in (proxy.ts) like
  * every server action; everyone in the house sees everyone (owner's choice).
  */
-export async function refreshPlacesLive(): Promise<LiveData> {
-  return loadLive();
+export async function refreshPlacesLive(wake = false): Promise<LiveData> {
+  return loadLive({ wake });
 }
 
 /** Counted once per map the browser opens — Google bills per map load.

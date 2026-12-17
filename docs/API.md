@@ -1489,6 +1489,11 @@ Arms days: `POST /workouts/plan/core` and `POST /workouts/core-workouts` take
 `kind: "arms"`; `GET /workouts/core-workouts?kind=arms`; plan options add
 `armsWorkouts`; a plan entry's `core` adds `kind`.
 
+v0.876.13: `GET push/inbox?acks=1` hands over again, after 2 minutes, any
+notification not confirmed with `POST push/inbox {ids}`. `GET places/live`
+and `places/view/live` take `?wake=1` to wake sharing phones (only while
+someone is looking).
+
 v0.876.7: `POST workouts/pause` takes a `from` up to 30 days back; the pause
 list (GET and POST replies) includes pauses that ended in the last 30 days;
 `{ end: id }` on a pause already over removes it. A program's week, cycle end

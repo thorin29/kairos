@@ -79,9 +79,9 @@ async function getJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-export async function liveNow(embed: boolean): Promise<LiveData> {
-  if (!embed) return refreshPlacesLive();
-  const data = await getJson<LiveData & { state: string }>("/api/v1/places/view/live");
+export async function liveNow(embed: boolean, wake = false): Promise<LiveData> {
+  if (!embed) return refreshPlacesLive(wake);
+  const data = await getJson<LiveData & { state: string }>(`/api/v1/places/view/live${wake ? "?wake=1" : ""}`);
   if (data.state !== "ok") throw new Error("Places is off");
   return data;
 }

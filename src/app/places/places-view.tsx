@@ -30,6 +30,10 @@ const POLL_MS = 30_000;
 /** Following someone (v0.822): refresh every 10 s, which is how often a
  *  phone that's live sends. */
 const FOLLOW_POLL_MS = 10_000;
+/** How long after the map is opened or touched it keeps phones live
+ *  (v0.876.13). A map left open on a tablet stops waking them after this;
+ *  positions still refresh at each phone's normal pace. */
+const WATCH_MS = 10 * 60_000;
 const GLIDE_MS = 900;
 /** Hidden this long, the map fits everyone again on return (v0.870.1). */
 const REFIT_AFTER_MS = 60_000;
@@ -374,13 +378,30 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
     }
   }, [embed]);
 
+  // Someone is looking (v0.876.13): opened, shown again, or touched lately.
+  const touchedAt = useRef(Date.now());
+  useEffect(() => {
+    const touch = () => {
+      touchedAt.current = Date.now();
+    };
+    const opts = { passive: true, capture: true } as const;
+    window.addEventListener("pointerdown", touch, opts);
+    window.addEventListener("wheel", touch, opts);
+    window.addEventListener("keydown", touch, opts);
+    return () => {
+      window.removeEventListener("pointerdown", touch, opts);
+      window.removeEventListener("wheel", touch, opts);
+      window.removeEventListener("keydown", touch, opts);
+    };
+  }, []);
+
   // Live refresh while visible; straight away when the tab comes back.
   useEffect(() => {
     let alive = true;
     const pull = async () => {
       if (document.visibilityState !== "visible") return;
       try {
-        const next = await liveNow(embed);
+        const next = await liveNow(embed, following || Date.now() - touchedAt.current < WATCH_MS);
         if (alive) {
           setData(next);
           setNow(Date.now());
@@ -400,6 +421,7 @@ export function PlacesView({ mapKey, mapId, initial }: { mapKey: string; mapId: 
       // Back after a while (reopening Family map in the app): fit everyone
       // again once the fresh positions land, unless following someone.
       if (!following && hiddenAt > 0 && Date.now() - hiddenAt >= REFIT_AFTER_MS) fitted.current = false;
+      touchedAt.current = Date.now();
       void pull();
     };
     document.addEventListener("visibilitychange", onVis);

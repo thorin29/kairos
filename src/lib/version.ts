@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.876.12";
+export const APP_VERSION = "0.876.13";
 
 export const MIGRATIONS = [
   "0_init",
@@ -213,11 +213,21 @@ export const MIGRATIONS = [
   "198_program_next_plan",
   "199_redo_recent_visits",
   "200_russian_twist_weight",
+  "201_push_ack",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.876.13",
+    summary: [
+      "Family map wakes the phones only while someone is looking: for 10 minutes after it's opened or touched (or while following someone). A map left open on a tablet no longer keeps everyone's GPS on all day.",
+      "Recurring tasks stay on paused days (the dog's vitamin still needs doing); the pause sweep no longer removes them, which also ends a back-and-forth that pinged every phone.",
+      "Notifications aren't lost on a dropped connection: the app confirms what it showed, and anything not confirmed comes again after 2 minutes. Held ones that came due while the server was down still go out.",
+      "A push error only forgets a phone when Google says the phone's registration is gone; waiting refresh pings collapse into one for a sleeping phone; refresh pings are capped at 20 an hour.",
+    ],
+  },
   {
     version: "0.876.12",
     summary: [

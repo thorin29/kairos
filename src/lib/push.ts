@@ -179,16 +179,28 @@ let syncTimer: ReturnType<typeof setTimeout> | null = null;
 // v0.873: what set the ping off ("Task.update ×2"), for the [sync] log line
 // and Admin → Health, so a loop shows the moment it starts.
 const syncTriggers = new Map<string, number>();
+// A ceiling, not only spacing (v0.876.13): past 20 pings in an hour, the
+// next waits until 10 minutes after the last. A new loop then costs six
+// refreshes an hour instead of 180, and the log says what kept firing.
+const SYNC_PER_HOUR = 20;
+const SYNC_CAPPED_GAP_MS = 10 * 60_000;
+const syncSent: number[] = [];
 export function syncSoon(trigger?: string): void {
   if (trigger) syncTriggers.set(trigger, (syncTriggers.get(trigger) ?? 0) + 1);
   if (syncTimer) return;
+  const now = Date.now();
+  while (syncSent.length > 0 && syncSent[0] < now - 3_600_000) syncSent.shift();
+  const capped = syncSent.length >= SYNC_PER_HOUR;
+  const wait = capped ? Math.max(20_000, syncSent[syncSent.length - 1] + SYNC_CAPPED_GAP_MS - now) : 20_000;
   syncTimer = setTimeout(() => {
     syncTimer = null;
     const triggers = [...syncTriggers.entries()].map(([k, n]) => `${k} ×${n}`).join(", ");
     syncTriggers.clear();
+    syncSent.push(Date.now());
+    if (capped) console.warn(`[sync] over ${SYNC_PER_HOUR} an hour; slowed to one per 10 min (${triggers})`);
     void import("@/lib/health").then((h) => h.recordSync(triggers)).catch(() => undefined);
     void pingDevices(null, "sync", "NORMAL").catch(() => undefined);
-  }, 20_000);
+  }, wait);
   syncTimer.unref?.();
 }
 
@@ -242,14 +254,25 @@ async function pingDevices(
           message: {
             token: d.pushToken,
             data: { k: kind, ...extra },
-            android: { priority, ttl: kind === "live" ? "60s" : kind === "alarm" ? "300s" : "3600s" },
+            android: {
+              priority,
+              ttl: kind === "live" ? "60s" : kind === "alarm" ? "300s" : "3600s",
+              // A dozing phone gets one waiting "refresh" or "go live", not
+              // every one sent while it slept (v0.876.13).
+              ...(kind === "sync" || kind === "live" ? { collapse_key: kind } : {}),
+            },
           },
         }),
         signal: AbortSignal.timeout(8_000),
         cache: "no-store",
       });
-      if (res.status === 404 || res.status === 400) {
-        // Token no longer valid (app removed or re-registered): forget it.
+      // Forget the token only when Google says it's the token (v0.876.13):
+      // 404 UNREGISTERED, or a 400 about the registration token. Any other
+      // 400 is our request, and wiping every phone's token for it silently
+      // stopped pushes until each app was reopened.
+      const tokenGone =
+        res.status === 404 || (res.status === 400 && /registration token|UNREGISTERED/i.test(await res.text().catch(() => "")));
+      if (tokenGone) {
         await prisma.device.update({ where: { id: d.id }, data: { pushToken: null, pushTokenAt: null } });
       } else if (!res.ok) {
         console.warn(`[push] FCM send failed: HTTP ${res.status}`);
@@ -291,6 +314,12 @@ export async function notify(
   await pingPeople(ids.filter((id) => !held.has(id)));
 }
 
+/** The phone showed these (v0.876.13). */
+export async function ackInbox(userId: string, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await prisma.pushMessage.updateMany({ where: { userId, id: { in: ids.slice(0, 200) }, ackedAt: null }, data: { ackedAt: new Date() } });
+}
+
 /** Ping people whose held notifications are now due (the background timer). */
 export async function pingDue(since: Date): Promise<void> {
   const rows = (await prisma.pushMessage.findMany({
@@ -303,9 +332,20 @@ export async function pingDue(since: Date): Promise<void> {
 
 let lastPurge = 0;
 
-/** A person's undelivered notifications, marked delivered as they're handed over. */
+/** How long a handed-over notification waits for the phone to say it showed
+ *  it before it's handed over again (v0.876.13). */
+const ACK_WAIT_MS = 2 * 60_000;
+
+/**
+ * A person's undelivered notifications, marked delivered as they're handed
+ * over. v0.876.13 (`acks`: an app that confirms what it showed): ones handed
+ * over in the last day but not confirmed within 2 minutes come again, so a
+ * dropped connection doesn't lose them. Without it (older apps), handing over
+ * counts as shown, as before.
+ */
 export async function takeInbox(
   userId: string,
+  acks = false,
 ): Promise<
   {
     id: string;
@@ -322,8 +362,22 @@ export async function takeInbox(
     lastPurge = now;
     await prisma.pushMessage.deleteMany({ where: { deliveredAt: { lt: new Date(now - 7 * 24 * 60 * 60_000) } } });
   }
+  const due = { OR: [{ deliverAfter: null }, { deliverAfter: { lte: new Date(now) } }] };
   const rows = (await prisma.pushMessage.findMany({
-    where: { userId, deliveredAt: null, OR: [{ deliverAfter: null }, { deliverAfter: { lte: new Date(now) } }] },
+    where: acks
+      ? {
+          userId,
+          AND: [
+            due,
+            {
+              OR: [
+                { deliveredAt: null },
+                { ackedAt: null, deliveredAt: { lt: new Date(now - ACK_WAIT_MS), gt: new Date(now - 86_400_000) } },
+              ],
+            },
+          ],
+        }
+      : { userId, deliveredAt: null, ...due },
     orderBy: { createdAt: "asc" },
     take: 50,
     select: { id: true, kind: true, title: true, body: true, link: true, createdAt: true, aboutUserId: true },
@@ -331,7 +385,7 @@ export async function takeInbox(
   if (rows.length > 0) {
     await prisma.pushMessage.updateMany({
       where: { id: { in: rows.map((r) => r.id) } },
-      data: { deliveredAt: new Date(now) },
+      data: acks ? { deliveredAt: new Date(now) } : { deliveredAt: new Date(now), ackedAt: new Date(now) },
     });
   }
   // Whom each is about (v0.859), for the picture on it.

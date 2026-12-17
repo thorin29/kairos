@@ -57,7 +57,8 @@ const wrap = (embed: boolean, node: React.ReactNode) => (embed ? <EmbedProvider>
 export async function renderPlaces(embed: boolean) {
   const [cfg, tracked] = await Promise.all([mapConfig(), prisma.placesPerson.count()]);
   if (!cfg || tracked === 0) return <NotSetUp embed={embed} />;
-  const live = await loadLive();
+  // Opening the map is looking at it: the phones go live.
+  const live = await loadLive({ wake: true });
   return wrap(embed, <PlacesView mapKey={cfg.mapKey} mapId={cfg.mapId} initial={live} />);
 }
 

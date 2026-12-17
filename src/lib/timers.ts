@@ -7,7 +7,9 @@ let started = false;
 export function startTimers(): void {
   if (started) return;
   started = true;
-  let last = new Date();
+  // Six hours back on start (v0.876.13): notifications held for quiet hours
+  // that came due while the server was down still get their ping.
+  let last = new Date(Date.now() - 6 * 3_600_000);
   let running = false;
   const tick = async () => {
     if (running) return;

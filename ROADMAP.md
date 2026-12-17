@@ -120,9 +120,9 @@ Kept here so they don't come back as open items.
 
 ## Versions
 
-- Web 0.876.12 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
-  200_russian_twist_weight, all registered in `MIGRATIONS`.
-- App 0.643.4 (versionCode 758, CLIENT_BUILD 758).
+- Web 0.876.13 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
+  201_push_ack, all registered in `MIGRATIONS`.
+- App 0.643.5 (versionCode 759, CLIENT_BUILD 759).
 - ice-time 0.1.3.
 - Game-time collector 5.0.0.
 
