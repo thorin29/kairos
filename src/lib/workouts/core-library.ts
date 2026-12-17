@@ -107,7 +107,7 @@ export const CORE_LIBRARY: readonly CoreWorkout[] = [
     ["Rotational slam", "WEIGHT", 3, 8, 10],
     ["Ball slam", "WEIGHT", 3, 10, 15],
     ["Club swipe", "WEIGHT", 3, 8, 10],
-    ["Russian twist", "REPS", 3, 20, 30],
+    ["Russian twist", "WEIGHT", 3, 20, 30],
   ]),
   lib("mcgill", "McGill Big 3", 10, "No equipment", [
     ["McGill curl-up", "REPS", 3, 5, 6],

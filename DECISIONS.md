@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Russian twists take a weight (v0.876.11)
+
+- Owner noticed Russian twists had no weight box (bodyweight REPS), though
+  they're often done holding a ball, plate or dumbbell (and sit in the Slam
+  ball and clubs workout). Library metric WEIGHT, the core move WEIGHT;
+  migration 200 resets the pool movement's REPS and plan entries' REPS to
+  weight. Weight stays optional: blank is bodyweight. Past sets unchanged.
+
 ## 2026-12 — Club work per side (v0.876.10)
 
 - One-club moves are counted a side: club mill, swipe, front raise and torch

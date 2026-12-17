@@ -309,7 +309,7 @@ const STRENGTH: Short[] = [
   ["Hollow hold", "CORE", "CORE", "", "T", "On your back, press the low back down, lift the shoulders and legs a few inches and hold."],
   ["L-sit", "CORE", "CORE", "", "T", "Hands on the floor, parallel bars or chairs, lift the body and hold the legs straight out."],
   ["Sit-up", "CORE", "CORE", "", "R", "On your back, knees bent, sit all the way up, lower with control."],
-  ["Russian twist", "CORE", "CORE", "", "R", "Sit leaning back with feet up, turn side to side touching the floor beside the hips. Each touch is a rep."],
+  ["Russian twist", "CORE", "CORE", "", "W", "Sit leaning back with feet up, turn side to side touching the floor beside the hips. Each touch is a rep. Hold a ball, plate or dumbbell to make it harder; leave the weight blank without one."],
   ["Dead bug", "CORE", "CORE", "", "R", "On your back, arms and knees up. Lower the opposite arm and leg toward the floor, back flat, switch."],
   ["Bird dog", "CORE", "CORE", "", "R", "On hands and knees, reach the opposite arm and leg out long, hold a second, switch."],
   ["Crunch", "CORE", "CORE", "", "R", "On your back, knees bent, hands by the ears. Curl the shoulders off the floor, pause, lower."],
