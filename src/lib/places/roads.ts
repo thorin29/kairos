@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { metres } from "@/lib/places/geo";
 import { snapLooksRight, type DayPoint } from "@/lib/places/day";
 import { bump, canCall } from "@/lib/places/usage";
-import { decodePolyline, isSparse, routeLooksRight, waypointRuns } from "@/lib/places/route-check";
+import { MAX_INTERMEDIATES, decodePolyline, isSparse, routeLooksRight, waypointRuns } from "@/lib/places/route-check";
 
 /**
  * Finished drives drawn along roads. Drives with frequent reports are snapped
@@ -104,6 +104,33 @@ async function routeRun(key: string, pts: DayPoint[]): Promise<[number, number][
   }
 }
 
+/** Waypoints this far apart when a stretch is asked again (0.879.5). */
+const FINER_SPACING_M = 150;
+
+/** One stretch routed through its points FINER_SPACING_M apart, in calls of
+ *  at most 10 intermediates. null = couldn't ask; [] = no road. */
+async function finerRoute(key: string, stretch: DayPoint[]): Promise<[number, number][] | null> {
+  const kept = [0];
+  for (let i = 1; i < stretch.length - 1; i++) {
+    if (metres(stretch[kept[kept.length - 1]], stretch[i]) >= FINER_SPACING_M) kept.push(i);
+  }
+  kept.push(stretch.length - 1);
+  const out: [number, number][] = [];
+  for (let s = 0; s < kept.length - 1; s += MAX_INTERMEDIATES + 1) {
+    const idx = kept.slice(s, s + MAX_INTERMEDIATES + 2);
+    if (!(await canCall("routes"))) return null;
+    await bump("routes");
+    const got = await routeRun(
+      key,
+      idx.map((i) => stretch[i]),
+    );
+    if (got == null) return null;
+    if (got.length < 2) return [];
+    out.push(...(out.length > 0 ? got.slice(1) : got));
+  }
+  return out;
+}
+
 /** Sparse drive via Routes. null = couldn't ask (limit, failure): don't cache. */
 async function routedDrive(key: string, pts: DayPoint[]): Promise<TrackPath | null> {
   const runs = waypointRuns(pts);
@@ -121,8 +148,20 @@ async function routedDrive(key: string, pts: DayPoint[]): Promise<TrackPath | nu
     // stretch is drawn as recorded without losing the roads either side.
     const stretch = pts.slice(run[0], run[run.length - 1] + 1);
     const secs = (stretch[stretch.length - 1].at.getTime() - stretch[0].at.getTime()) / 1000;
-    const ok = got.length >= 2 && routeLooksRight(stretch, got, secs);
-    const part: [number, number][] = ok ? got : stretch.map((p) => [p.lat, p.lng]);
+    let ok = got.length >= 2 && routeLooksRight(stretch, got, secs);
+    let part: [number, number][] = ok ? got : stretch.map((p) => [p.lat, p.lng]);
+    // A stretch that didn't fit (0.879.5), usually the neighbourhood at either
+    // end, where waypoints a kilometre apart let the route take another
+    // street: asked again through its own points, closer together, before
+    // it's drawn as straight lines through houses.
+    if (!ok && stretch.length >= 3) {
+      const finer = await finerRoute(key, stretch);
+      if (finer === null) return null;
+      if (finer.length >= 2 && routeLooksRight(stretch, finer, secs)) {
+        ok = true;
+        part = finer;
+      }
+    }
     if (ok) anyRoad = true;
     path.push(...(path.length > 0 ? part.slice(1) : part));
   }
@@ -144,6 +183,16 @@ async function roadSnapped(key: string, pts: DayPoint[]): Promise<TrackPath | nu
     offsets.push(...got.offsets);
   }
   return snapLooksRight(offsets) && path.length >= 2 ? { path, snapped: true } : raw(pts);
+}
+
+/** Fixes worse than this are left out of a drive's road question when the
+ *  drive has sharper ones around them (0.879.5). */
+export const FUZZY_FIX_M = 25;
+
+export function sharpFixes(pts: DayPoint[]): DayPoint[] {
+  if (pts.length <= 2) return pts;
+  const mid = pts.slice(1, -1).filter((p) => p.accuracyM == null || p.accuracyM <= FUZZY_FIX_M);
+  return mid.length >= 1 ? [pts[0], ...mid, pts[pts.length - 1]] : pts;
 }
 
 let lastPurge = 0;
@@ -172,7 +221,11 @@ export async function snappedDrive(
   }
   if (!key) return raw(pts);
 
-  const result = isSparse(pts) ? await routedDrive(key, pts) : await roadSnapped(key, pts);
+  // Fuzzy fixes (a phone on Wi-Fi or cell location, jumping 50–75 m every
+  // few seconds in a neighbourhood) pull the road answer off and fail the
+  // fit (0.879.5): left out of the question, the ends kept.
+  const clean = sharpFixes(pts);
+  const result = isSparse(clean) ? await routedDrive(key, clean) : await roadSnapped(key, clean);
   if (!result) return raw(pts);
   await prisma.snappedPath.upsert({
     where: { userId_startAt_endAt: { userId, startAt, endAt } },

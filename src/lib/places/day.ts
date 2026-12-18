@@ -289,8 +289,7 @@ export function planDay(
       if (trip.length > 0) {
         // The trip runs from the last stop's final point to this stop's first.
         const prevStop = items[items.length - 1];
-        const lead =
-          prevStop && prevStop.kind === "stop" ? [{ ...trip[0], ...centroidPoint(prevStop) }] : [];
+        const lead = prevStop && prevStop.kind === "stop" ? [leadPoint(prevStop, trip[0])] : [];
         const legPts = [...lead, ...trip, cluster[0]];
         if (legPts.length >= 2) items.push(legOf(legPts));
         trip = [];
@@ -303,7 +302,10 @@ export function planDay(
           items.push(legOf([{ ...cluster[0], lat: prevStop.lat, lng: prevStop.lng, at: prevStop.end, speed: null }, cluster[0]]));
         }
       }
-      const c = centroid(cluster);
+      // Where they rested, not the drive in (0.879.5): the street points of
+      // pulling in pulled the middle across the road.
+      const resting = cluster.filter((p) => !onTheMove(p));
+      const c = centroid(resting.length > 0 ? resting : cluster);
       items.push({
         kind: "stop",
         start: cluster[0].at,
@@ -320,7 +322,7 @@ export function planDay(
   }
   if (trip.length > 0) {
     const prevStop = items[items.length - 1];
-    const lead = prevStop && prevStop.kind === "stop" ? [{ ...trip[0], ...centroidPoint(prevStop) }] : [];
+    const lead = prevStop && prevStop.kind === "stop" ? [leadPoint(prevStop, trip[0])] : [];
     const legPts = [...lead, ...trip];
     if (legPts.length >= 2) items.push(legOf(legPts));
     // Nothing heard for a while: the trip is over, ending where the phone was
@@ -405,8 +407,28 @@ export function smoothPath(path: [number, number][], passes = 2): [number, numbe
   return p;
 }
 
-function centroidPoint(s: Stop): { lat: number; lng: number; at: Date } {
-  return { lat: s.lat, lng: s.lng, at: s.end };
+/** Leaving a stop: about this fast for the first stretch out (≈ 18 mph). */
+const PULL_AWAY_MPS = 8;
+/** A gap this long before the first moving point means the phone was resting
+ *  (one point every 30 min at home) when they left. */
+const DEPART_GAP_MS = 3 * 60_000;
+
+/**
+ * The trip's first point, at the stop it left (0.879.5). A phone resting at
+ * home sends a point every 30 minutes, so the stop's last point can be long
+ * before they left: the drive started at it, ran 41 minutes when it took 22,
+ * and its first stretch had no time to fit a road. When the first moving
+ * point comes much later, they left about as long before it as the distance
+ * takes at a pull-away pace, and the stop runs until then.
+ */
+function leadPoint(s: Stop, first: DayPoint): DayPoint {
+  let at = s.end.getTime();
+  const firstAt = first.at.getTime();
+  if (firstAt - at > DEPART_GAP_MS) {
+    at = Math.max(at, firstAt - (metres(s, first) / PULL_AWAY_MPS) * 1000);
+    s.end = new Date(at);
+  }
+  return { ...first, lat: s.lat, lng: s.lng, at: new Date(at), speed: null, accuracyM: null, activity: null, zone: s.zone };
 }
 
 export type DayTotals = { distanceM: number; driveMs: number; topMps: number | null; stops: number };

@@ -1,5 +1,22 @@
 # Decisions
 
+## 2026-12 — Drives on roads near home (0.879.5)
+
+- Owner's drive data: both evening drives were "sparse" (fixes 400–530 m
+  apart at speed) so they went to routedDrive, which marks the drive snapped
+  if any stretch routed and draws failed stretches raw: straight lines
+  through houses. The arrival stretch had fixes of 25–46 m accuracy jumping
+  50–75 m every 5 s (map open), which fail the fit.
+- sharpFixes: interior fixes worse than 25 m are left out of the Roads/Routes
+  question (ends kept; replay and distance still use every point).
+- finerRoute: a failed stretch is asked again through its own points 150 m
+  apart before falling back to raw.
+- leadPoint: a resting phone checks in every 30 min, so the trip started at
+  the last check-in (a 22-minute drive showed 41). When the first moving point
+  is 3+ min after the stop's last, departure = that point minus distance at
+  8 m/s, and the stop ends then. The stop's spot is the resting points' middle.
+- Migration 205 drops cached road paths and rewrites two weeks of visits.
+
 ## 2026-12 — Arriving home is Home (0.879.4)
 
 - Owner's data (four spots over a week): each stop's points were mostly the

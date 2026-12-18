@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.879.4";
+export const APP_VERSION = "0.879.5";
 
 export const MIGRATIONS = [
   "0_init",
@@ -217,11 +217,20 @@ export const MIGRATIONS = [
   "202_sharing_off",
   "203_task_reads",
   "204_redo_spot_days",
+  "205_reroute_drives",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.879.5",
+    summary: [
+      "Family map: a drive from home starts when you left, not at the phone's last half-hourly check-in, so it no longer shows 41 minutes for a 22-minute drive.",
+      "Drives stay on the roads near home: a stretch that didn't fit is asked again with closer waypoints instead of being drawn as straight lines through houses, and fuzzy fixes are left out of the question.",
+      "A stop's spot is where the phone rested, not the drive in.",
+    ],
+  },
   {
     version: "0.879.4",
     summary: [

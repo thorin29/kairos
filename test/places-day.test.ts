@@ -199,3 +199,30 @@ describe("arriving home (0.879.4)", () => {
     expect(stops.at(-1)?.kind === "stop" && stops.at(-1)?.zone).toBe("Home");
   });
 });
+
+describe("leaving a resting phone (0.879.5)", () => {
+  const pt = (m: number, min: number, act: string, zone: string | null = null, speed: number | null = null): DayPoint => ({
+    ...p(m, min, speed, 8),
+    activity: act,
+    zone,
+  });
+  it("starts the drive when they left, not at the last half-hourly point", () => {
+    // Resting at home, a point every 30 min; the last at 60, the first moving
+    // point at 80 min, 160 m out: they left about 20 seconds before it.
+    const pts = [
+      pt(0, 0, "still", "Home", 0),
+      pt(0, 30, "still", "Home", 0),
+      pt(0, 60, "still", "Home", 0),
+      ...[160, 600, 1200, 2000, 3000].map((m, k) => pt(m, 80 + k * 0.5, "driving", null, 15)),
+      ...[3000, 3002, 3001, 3000].map((m, k) => pt(m, 85 + k * 5, "still", null, 0)),
+    ];
+    const items = planDay(pts, at(0)).items;
+    const drive = items.find((i) => i.kind === "drive");
+    const home = items[0];
+    expect(drive).toBeTruthy();
+    const startMin = (drive!.start.getTime() - at(0).getTime()) / 60_000;
+    expect(startMin).toBeGreaterThan(79.5);
+    expect(startMin).toBeLessThan(80);
+    expect(home.kind === "stop" && home.end.getTime()).toBe(drive!.start.getTime());
+  });
+});
