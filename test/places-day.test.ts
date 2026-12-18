@@ -177,3 +177,25 @@ describe("a phone that went quiet mid-trip", () => {
     expect(items.map((i) => i.kind)).toEqual(["stop", "drive"]);
   });
 });
+
+describe("arriving home (0.879.4)", () => {
+  // A real household's shape: the drive in leaves points on the street 70–110 m
+  // out, then the phone rests at home on Wi-Fi (tagged Home, every 30 min).
+  const pt = (m: number, min: number, act: string, zone: string | null = null, speed: number | null = null): DayPoint => ({
+    ...p(m, min, speed, 8),
+    activity: act,
+    zone,
+  });
+  it("is Home even when the drive-in points outnumber the resting ones", () => {
+    const pts = [
+      pt(3000, 0, "driving", null, 15),
+      pt(1500, 2, "driving", null, 14),
+      ...[110, 100, 95, 90, 85, 80, 78, 75, 72].map((m, k) => pt(m, 4 + k * 0.3, "driving")),
+      pt(70, 7.2, "riding"),
+      pt(71, 8, "still"),
+      ...[0, 0, 0, 0, 0, 0].map((m, k) => pt(m, 10 + k * 30, "still", "Home", 0)),
+    ];
+    const stops = planDay(pts, at(0)).items.filter((i) => i.kind === "stop");
+    expect(stops.at(-1)?.kind === "stop" && stops.at(-1)?.zone).toBe("Home");
+  });
+});

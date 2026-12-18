@@ -65,13 +65,28 @@ export type Stop = {
   lastSeen?: boolean;
 };
 
+/** About 7 mph: faster than anyone walks around a house. */
+const MOVING_MPS = 3;
+/** A point sent while the car was still moving: arriving, parking. */
+const onTheMove = (p: DayPoint) => p.activity === "driving" || p.activity === "riding" || (p.speed ?? 0) >= MOVING_MPS;
+
+/**
+ * The zone most of a stop's resting points were in (0.879.4). A stop takes
+ * in the last stretch of the drive that ended it: pulling onto the street,
+ * the driveway. Those points are out on the road and never in Home, and they
+ * outvoted the few the phone sends once it's resting at home (asleep on
+ * Wi-Fi, it sends one every 30 minutes). So the points sent while moving
+ * don't vote when there are resting ones.
+ */
 function mainZone(points: DayPoint[]): string | null {
+  const resting = points.filter((p) => !onTheMove(p));
+  const voters = resting.length > 0 ? resting : points;
   const count = new Map<string, number>();
-  for (const p of points) if (p.zone) count.set(p.zone, (count.get(p.zone) ?? 0) + 1);
+  for (const p of voters) if (p.zone) count.set(p.zone, (count.get(p.zone) ?? 0) + 1);
   let best: string | null = null;
   let n = 0;
   for (const [z, c] of count) if (c > n) [best, n] = [z, c];
-  return best && n * 2 >= points.length ? best : null;
+  return best && n * 2 >= voters.length ? best : null;
 }
 
 export type Leg = {

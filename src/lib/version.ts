@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.879.3";
+export const APP_VERSION = "0.879.4";
 
 export const MIGRATIONS = [
   "0_init",
@@ -216,11 +216,19 @@ export const MIGRATIONS = [
   "201_push_ack",
   "202_sharing_off",
   "203_task_reads",
+  "204_redo_spot_days",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.879.4",
+    summary: [
+      "Family map: arriving home is Home. A stop's zone is decided by the points sent while resting there, not by the drive-in points out on the street, which outnumbered them and left unnamed spots across the street.",
+      "Days with unnamed spots are written again once, so those at home become Home.",
+    ],
+  },
   {
     version: "0.879.3",
     summary: [

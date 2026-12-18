@@ -1,5 +1,18 @@
 # Decisions
 
+## 2026-12 — Arriving home is Home (0.879.4)
+
+- Owner's data (four spots over a week): each stop's points were mostly the
+  drive in (driving/riding, 68–127 m out on the street) plus a few resting
+  points tagged Home by Wi-Fi (the resting phone sends the zone's centre every
+  30 min). mainZone needs half the points, so the drive-in points outvoted
+  Home; the centroid landed across the street, past zoneNear, and became a
+  spot. Home's pin and size were right (pin on the house, 23 m, Wi-Fi set).
+- mainZone now counts only resting points (not driving/riding, under 3 m/s)
+  when a stop has any. Migration 204 rewrites days with unpinned spot visits.
+- 0.879.3's premise (a big Home) was wrong for this household; its zoneNear
+  radius and place-edge slack stay, they're right on their own.
+
 ## 2026-12 — Unnamed spots inside zones (0.879.3)
 
 - Owner: unnamed spots kept appearing inside the (enlarged) Home zone, and
