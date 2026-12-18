@@ -14,7 +14,8 @@ const WINDOW_DAYS = 60;
 const MIN_POINTS = 5;
 const REFRESH_MS = 60 * 60_000;
 
-export type ZoneCenter = { lat: number; lng: number };
+/** radiusM: a zone placed in Admin has its own size (0.879.3). */
+export type ZoneCenter = { lat: number; lng: number; radiusM?: number };
 
 let cache: { at: number; centers: Map<string, ZoneCenter> } | null = null;
 
@@ -36,7 +37,7 @@ export async function zoneCenters(): Promise<Map<string, ZoneCenter>> {
     if (r.n >= MIN_POINTS) centers.set(r.zone, { lat: Number(r.lat), lng: Number(r.lng) });
   }
   // A zone placed in Admin (v0.819) is where it says.
-  for (const z of await fenceZones()) centers.set(z.name, { lat: z.lat, lng: z.lng });
+  for (const z of await fenceZones()) centers.set(z.name, { lat: z.lat, lng: z.lng, radiusM: z.radiusM });
   cache = { at: now, centers };
   return centers;
 }
@@ -82,7 +83,11 @@ export function zoneNear(centers: Map<string, ZoneCenter>, p: ZoneCenter): strin
   let best: { zone: string; d: number } | null = null;
   for (const [zone, c] of centers) {
     const d = metres(p, c);
-    if (d <= ZONE_NEAR_M && (!best || d < best.d)) best = { zone, d };
+    // Within the zone's own size when it has one (0.879.3): a stop across the
+    // street, inside a Home made bigger, was an unnamed spot because only
+    // 50 m from the middle counted when the phone hadn't said "Home".
+    const reach = Math.max(ZONE_NEAR_M, c.radiusM ?? 0);
+    if (d <= reach && (!best || d < best.d)) best = { zone, d };
   }
   return best?.zone ?? null;
 }

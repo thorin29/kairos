@@ -37,3 +37,14 @@ describe("pickPlace (v0.795)", () => {
     expect(pickPlace([g1, g2], at(14))).toEqual({ placeNameId: "a", altPlaceNameId: null });
   });
 });
+
+describe("just past a confirmed place's edge (0.879.3)", () => {
+  it("counts a stop a little outside when nothing else covers it", () => {
+    // 60 m reach: slack is 15 m, so 70 m out is the place, 80 m isn't.
+    expect(pickPlace([place("a", 0, 60)], at(70)).placeNameId).toBe("a");
+    expect(pickPlace([place("a", 0, 60)], at(80)).placeNameId).toBeNull();
+  });
+  it("never beats a place whose circle covers the stop", () => {
+    expect(pickPlace([place("a", 0, 60), place("b", 110, 60)], at(65)).placeNameId).toBe("b");
+  });
+});

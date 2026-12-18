@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12 — Unnamed spots inside zones (0.879.3)
+
+- Owner: unnamed spots kept appearing inside the (enlarged) Home zone, and
+  near confirmed places. Cause: a stop whose points weren't tagged with the
+  zone was matched by `zoneNear` at a fixed 50 m from the centre, whatever the
+  zone's size; enlarging Home only re-tagged points with fixes of 150 m or
+  better. `ZoneCenter.radiusM` (Admin zones) now sets zoneNear's reach.
+- pickPlace: when no confirmed circle covers a stop, one within its edge plus
+  a quarter of its reach (max 20 m) does.
+- redoCoveredSpots (hourly, with tidy): unpinned spot visits that zoneNear or
+  pickPlace now covers, at the visit's own point (the same test the writing
+  uses, so no day is redone forever), get their day written again; the empty
+  spot is tidied. Forces a full walk so older days are rebuilt.
+
 ## 2026-12 — Family map day picker (0.879.1)
 
 - TopDate hides on /places. DateField takes `trigger` (your own button),

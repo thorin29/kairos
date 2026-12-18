@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { zoneCenters, zoneNear } from "@/lib/places/zones";
 import { addDays, fromDateColumn, toDateColumn, todayISO } from "@/lib/dates";
 import { boxAround, metres, shortAddress, type Pt } from "@/lib/places/geo";
 import { loadDay } from "@/lib/places/history";
@@ -66,12 +67,19 @@ async function namesNear(p: Pt, userId: string): Promise<NameRow[]> {
   })) as NameRow[];
 }
 
+/** A stop's middle wanders a little: just past a confirmed place's edge still
+ *  counts when no other place is closer (0.879.3). A quarter of its reach,
+ *  at most 20 m. */
+export const EDGE_SLACK_M = 20;
+const slack = (radiusM: number) => Math.min(EDGE_SLACK_M, radiusM / 4);
+
 /** The confirmed place a stop belongs to, and a second one when it's a toss-up. */
 export function pickPlace(rows: NameRow[], p: Pt): { placeNameId: string | null; altPlaceNameId: string | null } {
-  const inside = rows
-    .map((r) => ({ r, d: metres(p, { lat: r.lat, lng: r.lng }) }))
-    .filter((x) => x.d <= x.r.radiusM)
-    .sort((a, b) => a.d - b.d);
+  const all = rows.map((r) => ({ r, d: metres(p, { lat: r.lat, lng: r.lng }) }));
+  let inside = all.filter((x) => x.d <= x.r.radiusM).sort((a, b) => a.d - b.d);
+  if (inside.length === 0) {
+    inside = all.filter((x) => x.d <= x.r.radiusM + slack(x.r.radiusM)).sort((a, b) => a.d - b.d);
+  }
   if (inside.length === 0) return { placeNameId: null, altPlaceNameId: null };
   // The same place confirmed twice is no toss-up (v0.826.2).
   const other = inside.slice(1).find((x) => !samePlace(x.r, inside[0].r));
@@ -268,6 +276,34 @@ async function tidy(): Promise<void> {
     data: { label: null, address: null, labelAt: null },
   });
   await prisma.placeSpot.deleteMany({ where: { visits: { none: {} }, createdAt: { lt: new Date(Date.now() - 60 * 60_000) } } });
+  if (await redoCoveredSpots()) fullWalkOn = null;
+}
+
+/**
+ * Unnamed-spot visits that a zone or a confirmed place now covers (0.879.3):
+ * a zone made bigger, a place confirmed next door, or the rules here getting
+ * kinder. Their days are written again, so the visit takes the zone or the
+ * place and the spot, left with nothing, goes. Uses the same test the
+ * writing does, on the visit's own spot, so a day isn't redone for nothing.
+ * Visits moved by hand stay. True when any day was opened again.
+ */
+async function redoCoveredSpots(): Promise<boolean> {
+  const visits = (await prisma.placeVisit.findMany({
+    where: { spotId: { not: null }, pinned: false },
+    select: { userId: true, day: true, lat: true, lng: true },
+  })) as { userId: string; day: Date; lat: number; lng: number }[];
+  if (visits.length === 0) return false;
+  const centers = await zoneCenters();
+  const days = new Map<string, { userId: string; day: Date }>();
+  for (const v of visits) {
+    const key = `${v.userId}:${v.day.toISOString()}`;
+    if (days.has(key)) continue;
+    const p = { lat: v.lat, lng: v.lng };
+    if (zoneNear(centers, p) || pickPlace(await namesNear(p, v.userId), p).placeNameId) days.set(key, { userId: v.userId, day: v.day });
+  }
+  if (days.size === 0) return false;
+  await prisma.placeSnapshot.deleteMany({ where: { OR: [...days.values()].map((d) => ({ userId: d.userId, day: d.day })) } });
+  return true;
 }
 
 /** Days that failed to write (v0.797): skipped until the server restarts, so
