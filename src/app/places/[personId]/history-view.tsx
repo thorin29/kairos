@@ -511,7 +511,7 @@ export function HistoryView({
             ))}
           </div>
           {/* A fixed width (v0.794), so the row doesn't shift from day to day. */}
-          <div className="flex h-10 w-[8.75rem] shrink-0 items-center rounded-[10px] border border-hairline bg-surface">
+          <div className="flex h-10 w-[9.5rem] shrink-0 items-center rounded-[10px] border border-hairline bg-surface">
             <Link href={placesHref(embed, person.id, prev)} aria-label="Previous day" className="flex h-full w-8 shrink-0 items-center justify-center hover:bg-ground">
               ‹
             </Link>
@@ -532,7 +532,7 @@ export function HistoryView({
                   aria-label={`Day: ${dateLabel(day.date, today)}. Choose a date`}
                   aria-haspopup="dialog"
                   aria-expanded={open}
-                  className="h-full w-full truncate px-1 text-center text-[0.8rem] font-semibold hover:bg-ground"
+                  className="h-full w-full truncate text-center text-[0.8rem] font-semibold leading-none hover:bg-ground"
                 >
                   {dateLabel(day.date, today)}
                 </button>

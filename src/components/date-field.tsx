@@ -115,6 +115,15 @@ export function DateField({
 
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+  // Opens upward when there isn't room below (0.879.2): a field near the
+  // bottom of the screen had its calendar run off the edge.
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    if (!open || !boxRef.current) return;
+    const r = boxRef.current.getBoundingClientRect();
+    const need = 380;
+    setUp(window.innerHeight - r.bottom < need && r.top > window.innerHeight - r.bottom);
+  }, [open]);
 
   const start = parseISO(val) ?? parseISO(todayISO())!;
   const [viewY, setViewY] = useState(start[0]);
@@ -318,7 +327,7 @@ export function DateField({
 
       {open && (
         <div
-          className={`absolute top-full z-30 mt-1 w-64 rounded-2xl border border-hairline bg-surface p-3 shadow-xl ${
+          className={`absolute z-30 w-64 rounded-2xl ${up ? "bottom-full mb-1" : "top-full mt-1"} border border-hairline bg-surface p-3 shadow-xl ${
             align === "right" ? "right-0" : align === "center" ? "left-1/2 -translate-x-1/2" : "left-0"
           }`}
         >
