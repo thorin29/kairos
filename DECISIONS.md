@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Family map day picker (0.879.1)
+
+- TopDate hides on /places. DateField takes `trigger` (your own button),
+  `align` and `clearable`; the day row's middle label opens it, max today,
+  with its Today. Picking today goes to the plain day URL.
+
 ## 2026-12 — Next cycle's lifts (0.879.0, app 0.644.0)
 
 - Owner asked to swap companion lifts at a cycle's end without a new setup.

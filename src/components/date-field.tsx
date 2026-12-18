@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   CalendarIcon,
   ChevronLeftIcon,
@@ -83,6 +83,9 @@ export function DateField({
   placeholder = "mm/dd/yyyy",
   disabled = false,
   typeable = false,
+  trigger,
+  align = "left",
+  clearable = true,
 }: {
   name?: string;
   value?: string;
@@ -98,6 +101,13 @@ export function DateField({
   /** Type the date as well as pick it — for dates far from today, like a
    *  birthday, where paging month by month is slow. */
   typeable?: boolean;
+  /** Your own button in place of the field (0.879.1): it's given the value
+   *  and a toggle for the calendar. */
+  trigger?: (open: boolean, toggle: () => void) => ReactNode;
+  /** Where the calendar lines up under the trigger (0.879.1). */
+  align?: "left" | "right" | "center";
+  /** Shows Clear (default); off where a date is always needed. */
+  clearable?: boolean;
 }) {
   const controlled = value !== undefined;
   const [internal, setInternal] = useState(defaultValue ?? "");
@@ -251,7 +261,9 @@ export function DateField({
   return (
     <div ref={boxRef} className={`relative ${wrapperClassName}`}>
       {name && <input type="hidden" name={name} value={val} readOnly />}
-      {typeable ? (
+      {trigger ? (
+        trigger(open, () => !disabled && setOpen((o) => !o))
+      ) : typeable ? (
         <div
           className={`flex items-center justify-between gap-2 ${
             typedBad ? "border-red-600!" : ""
@@ -305,7 +317,11 @@ export function DateField({
       )}
 
       {open && (
-        <div className="absolute left-0 top-full z-30 mt-1 w-64 rounded-2xl border border-hairline bg-surface p-3 shadow-xl">
+        <div
+          className={`absolute top-full z-30 mt-1 w-64 rounded-2xl border border-hairline bg-surface p-3 shadow-xl ${
+            align === "right" ? "right-0" : align === "center" ? "left-1/2 -translate-x-1/2" : "left-0"
+          }`}
+        >
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -440,13 +456,17 @@ export function DateField({
           </>)}
 
           <div className="mt-2 flex items-center justify-between border-t border-hairline pt-2 text-sm font-medium">
-            <button
-              type="button"
-              onClick={() => commit("")}
-              className="text-muted transition-colors hover:text-ink"
-            >
-              Clear
-            </button>
+            {clearable ? (
+              <button
+                type="button"
+                onClick={() => commit("")}
+                className="text-muted transition-colors hover:text-ink"
+              >
+                Clear
+              </button>
+            ) : (
+              <span />
+            )}
             <button
               type="button"
               onClick={() => {

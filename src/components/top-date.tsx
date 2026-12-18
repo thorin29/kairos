@@ -15,6 +15,8 @@ export function TopDate({ label }: { label: string }) {
     path === "/" ||
     path.startsWith("/calendar") ||
     path.startsWith("/bible") ||
+    // Family map: the map runs to the corner, and a day has its own date (0.879.1).
+    path.startsWith("/places") ||
     path.startsWith("/login") ||
     path.startsWith("/unlock")
   ) {

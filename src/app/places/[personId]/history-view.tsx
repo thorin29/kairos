@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { DateField } from "@/components/date-field";
 import { BackpackIcon, CarIcon, DumbbellIcon, HikeIcon, MapIcon, MotionIcon, RunIcon, WalkIcon } from "@/components/icons";
 import { changeStopNow, mapLoaded, placesHref, useEmbed, useMapEdge, type StopChange } from "../embed-context";
 import type { DayData, DayItem, DayLegItem, DayStopItem } from "@/lib/places/history-types";
@@ -514,7 +515,29 @@ export function HistoryView({
             <Link href={placesHref(embed, person.id, prev)} aria-label="Previous day" className="flex h-full w-8 shrink-0 items-center justify-center hover:bg-ground">
               ‹
             </Link>
-            <span className="min-w-0 flex-1 truncate text-center text-[0.8rem] font-semibold">{dateLabel(day.date, today)}</span>
+            {/* Tap the date for a calendar, with Today (0.879.1). */}
+            <DateField
+              value={day.date}
+              max={today}
+              align="center"
+              clearable={false}
+              wrapperClassName="h-full min-w-0 flex-1"
+              onChange={(v) => {
+                if (v && v !== day.date) router.push(v === today ? placesHref(embed, person.id) : placesHref(embed, person.id, v));
+              }}
+              trigger={(open, toggle) => (
+                <button
+                  type="button"
+                  onClick={toggle}
+                  aria-label={`Day: ${dateLabel(day.date, today)}. Choose a date`}
+                  aria-haspopup="dialog"
+                  aria-expanded={open}
+                  className="h-full w-full truncate px-1 text-center text-[0.8rem] font-semibold hover:bg-ground"
+                >
+                  {dateLabel(day.date, today)}
+                </button>
+              )}
+            />
             {day.date < today ? (
               <Link href={placesHref(embed, person.id, next)} aria-label="Next day" className="flex h-full w-8 shrink-0 items-center justify-center hover:bg-ground">
                 ›
