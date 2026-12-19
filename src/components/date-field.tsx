@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   CalendarIcon,
   ChevronLeftIcon,
@@ -118,6 +118,27 @@ export function DateField({
   // Opens upward when there isn't room below (0.879.2): a field near the
   // bottom of the screen had its calendar run off the edge.
   const [up, setUp] = useState(false);
+  // Kept on screen sideways (0.879.6): a field at the right edge of a phone
+  // had its calendar run off the side.
+  const popRef = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    if (!open) {
+      setShift(0);
+      return;
+    }
+    const el = popRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const left = r.left - shift;
+    const right = r.right - shift;
+    const pad = 8;
+    let s = 0;
+    if (right > window.innerWidth - pad) s = window.innerWidth - pad - right;
+    if (left + s < pad) s = pad - left;
+    if (s !== shift) setShift(s);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, up]);
   useEffect(() => {
     if (!open || !boxRef.current) return;
     const r = boxRef.current.getBoundingClientRect();
@@ -327,6 +348,8 @@ export function DateField({
 
       {open && (
         <div
+          ref={popRef}
+          style={shift ? (align === "right" ? { marginRight: -shift } : { marginLeft: shift }) : undefined}
           className={`absolute z-30 w-64 rounded-2xl ${up ? "bottom-full mb-1" : "top-full mt-1"} border border-hairline bg-surface p-3 shadow-xl ${
             align === "right" ? "right-0" : align === "center" ? "left-1/2 -translate-x-1/2" : "left-0"
           }`}
