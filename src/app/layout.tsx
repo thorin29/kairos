@@ -1,3 +1,5 @@
+import { StaleReload } from "@/components/stale-reload";
+import { APP_VERSION } from "@/lib/version";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { headers, cookies } from "next/headers";
@@ -99,6 +101,7 @@ export default async function RootLayout({
         <body
           className={`${bricolage.variable} ${plexSans.variable} ${plexMono.variable} min-h-dvh bg-ground text-ink antialiased`}
         >
+          <StaleReload version={APP_VERSION} />
           {children}
         </body>
       </html>
@@ -149,6 +152,7 @@ export default async function RootLayout({
       <body
         className={`${bricolage.variable} ${plexSans.variable} ${plexMono.variable} min-h-dvh bg-ground text-ink antialiased`}
       >
+        <StaleReload version={APP_VERSION} />
         <Sidebar
           initialExpanded={sidebarExpanded}
           hiddenHrefs={hiddenNav}

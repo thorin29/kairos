@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — Pages left open pick up updates (0.879.8)
+
+- The app keeps one Family map WebView alive while the app runs, and Next's
+  client navigation never reloads its code, so a deployed fix (the date
+  picker staying on screen) didn't show in the app. StaleReload in the root
+  layout compares the version the page loaded with /api/v1/meta's when it
+  becomes visible and every 15 min, and reloads on a change unless a field
+  has focus.
+
 ## 2026-12 — Home card workouts (0.879.7)
 
 - The shared home's PersonCard counted the one generated "Workout" task
