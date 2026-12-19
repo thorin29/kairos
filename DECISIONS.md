@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Home card workouts (0.879.7)
+
+- The shared home's PersonCard counted the one generated "Workout" task
+  (loadDay), while the person page and the app use workoutBlocksFor (each
+  planned workout, sports from the calendar included) through workoutBar.
+  app/page.tsx now runs the same workoutBar over loadDay's categories, with
+  the same rest-day rule, so all three agree.
+
 ## 2026-12 — Drives on roads near home (0.879.5)
 
 - Owner's drive data: both evening drives were "sparse" (fixes 400–530 m

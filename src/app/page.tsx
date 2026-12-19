@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { loadDay } from "@/lib/queries/overview";
+import { loadDay, type CategorySummary, type PersonSummary } from "@/lib/queries/overview";
+import { workoutBlocksFor, workoutRestFor } from "@/lib/queries/workout-log";
+import { workoutBar } from "@/lib/workouts/day-card";
 import { addDays, formatLong, todayISO } from "@/lib/dates";
 import { PersonCard } from "@/components/person-card";
 import { AddTaskFab } from "@/components/add-task-fab";
@@ -46,7 +48,7 @@ export default async function Home({
     // Sweep any scheduled task that lands on a paused (vacation) day, including
     // days already past within the break that the generators don't revisit.
     await clearPausedTasks(today);
-    people = await loadDay(today);
+    people = await withWorkoutBlocks(await loadDay(today), today);
   } catch (e) {
     return (
       <main className="mx-auto max-w-2xl px-6 py-12">
@@ -138,5 +140,39 @@ export default async function Home({
         {!personal && <AddTaskFab people={roster} defaultDate={today} />}
     </main>
     </>
+  );
+}
+
+const CARD_ORDER = ["BIBLE", "CHORE", "SCHOOL", "EXERCISE", "WORK", "APPOINTMENT", "OTHER"] as const;
+
+/**
+ * Workouts counted the way a person's page and the app count them (0.879.7):
+ * each workout of the day, a game from the calendar included, not the one
+ * "Workout" task. The home card said 1/1 while the page said 1/2.
+ */
+async function withWorkoutBlocks(people: PersonSummary[], today: string): Promise<PersonSummary[]> {
+  return Promise.all(
+    people.map(async (p) => {
+      if (p.paused) return p;
+      const rest = await workoutRestFor(p.id, today);
+      const blocks = rest.rest === "planned" ? null : await workoutBlocksFor(p.id, today);
+      if (!blocks) return p;
+      const categories = workoutBar(
+        p.categories,
+        { done: blocks.done, total: blocks.total },
+        (total, complete, overdue) => ({
+          category: "EXERCISE" as CategorySummary["category"],
+          total,
+          complete,
+          overdue,
+          percent: total ? Math.round((complete / total) * 100) : null,
+        }),
+        CARD_ORDER,
+      ).filter((c) => c.total > 0);
+      const total = categories.reduce((n, c) => n + c.total, 0);
+      const complete = categories.reduce((n, c) => n + c.complete, 0);
+      const overdue = categories.reduce((n, c) => n + c.overdue, 0);
+      return { ...p, categories, total, complete, overdue, percent: total ? Math.round((complete / total) * 100) : null };
+    }),
   );
 }
