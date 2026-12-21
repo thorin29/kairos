@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-12 — Game swap in a TM test week (0.880.1)
+
+- Program light and test weeks hid every workout card, the game card
+  included (light weeks need no lightening). A TM test day is heavy, though:
+  a top set at 100% of the training max on squat or deadlift the day of a
+  game is what the swap exists for. In a test week the game card now shows
+  with only "Swap with …" and "Keep as planned", and only when there's a day
+  to swap with: lightening would change the test, and the week stays the
+  program's otherwise. Deload weeks (and a 7th week not picked yet, which
+  counts as a deload) still show no card.
+
 ## 2026-12 — Connected services (0.880.0)
 
 - On 20 Dec 2026 Home Assistant's Xbox integration froze at 1:06 PM and its

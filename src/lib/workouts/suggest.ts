@@ -156,7 +156,24 @@ export function daySuggestion(input: {
   balance?: BalanceInput | null;
 }): Suggestion | null {
   const { today, answered } = input;
-  if (input.light || input.programIntent) return null;
+  if (input.light || input.programIntent === "LIGHT") return null;
+  // A program's test week (5/3/1's TM test, v0.880.1): heavy, so a game today
+  // or tomorrow still offers to move the day. Only that: the week is the
+  // program's to shape, so nothing lightens it and no other card shows.
+  if (input.programIntent === "TEST") {
+    const g = input.sport?.today?.kind === "GAME" ? "today" : input.sport?.tomorrow?.kind === "GAME" ? "tomorrow" : null;
+    const to = input.sport?.swapWith;
+    if (!g || !to || (input.legMoves ?? []).length === 0 || answered.has("game")) return null;
+    return {
+      key: "game",
+      title: `Game ${g}`,
+      why: `Today is a test day with ${listOf(input.legMoves!)}.`,
+      actions: [
+        { answer: `swap:${to.dow}`, label: `Swap with ${to.day}` },
+        { answer: "dismiss", label: "Keep as planned" },
+      ],
+    };
+  }
 
   if (input.lastTrained && days(input.lastTrained, today) >= RULES.breakDays && !answered.has("back")) {
     const n = days(input.lastTrained, today);

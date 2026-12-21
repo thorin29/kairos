@@ -55,4 +55,23 @@ describe("swapped days (v0.677)", () => {
     expect(card(["Back squat", "Leg press"])?.actions.map((a) => a.label)).toEqual(["Swap with Friday", "Lighter extras", "Keep as planned"]);
     expect(card(["Back squat"])?.actions.map((a) => a.label)).toEqual(["Swap with Friday", "Keep as planned"]);
   });
+
+  it("a TM test day still offers the swap before a game, and nothing else (v0.880.1)", () => {
+    const card = (programIntent: "LIGHT" | "TEST", swapWith: { dow: number; day: string } | null) =>
+      daySuggestion({
+        today: "2026-12-21",
+        lastTrained: "2026-12-19",
+        feedback: [],
+        light: false,
+        programIntent,
+        answered: new Set<string>(),
+        sport: { today: { kind: "GAME", label: "Hockey" }, tomorrow: null, tournamentGames: 0, swapWith },
+        legMoves: ["Back squat"],
+        programLegMoves: ["Back squat"],
+        lifting: true,
+      });
+    expect(card("TEST", { dow: 3, day: "Wednesday" })?.actions.map((a) => a.label)).toEqual(["Swap with Wednesday", "Keep as planned"]);
+    expect(card("TEST", null)).toBeNull();
+    expect(card("LIGHT", { dow: 3, day: "Wednesday" })).toBeNull();
+  });
 });
