@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12 — Busy home cards fit without scrolling (0.879.9)
+
+- Cards stay one size (v0.801, and the owner's "no scrolling, no change in
+  size" from v0.838). Four areas stacked (name and count over the bar) fill
+  the card; a fifth scrolled. From five areas each row becomes one line —
+  name in a fixed column, bar, count in a fixed right column so the bars line
+  up — and six tighten the spacing. Checked rendered at desktop and phone
+  widths. Seven (every category at once) would still scroll; the scroll stays
+  as the fallback rather than clipping.
+
 ## 2026-12 — Pages left open pick up updates (0.879.8)
 
 - The app keeps one Family map WebView alive while the app runs, and Next's

@@ -17,8 +17,9 @@ export function PersonCard({
   actionCount?: number;
 }) {
   const href = `/person/${person.id}`;
-  // Every card the same size (v0.801), whatever it holds: a long day scrolls
-  // inside the card instead of stretching it.
+  const dense = person.categories.length >= 5;
+  // Every card the same size (v0.801), whatever it holds. Five or more areas
+  // go one per line so they fit; only a seven-area day would still scroll.
   return (
     <div className="hover-bounce group relative flex h-[21rem] flex-col rounded-xl border border-hairline bg-surface p-5 transition-colors hover:border-accent">
       {/* Stretched link: the whole card navigates, except the interactive
@@ -48,18 +49,32 @@ export function PersonCard({
             <p className="text-sm text-muted">Nothing scheduled today.</p>
           ) : null}
 
-          {person.categories.length > 0 && (
+          {person.categories.length > 0 && !dense && (
             <ul className="space-y-3">
               {person.categories.map((c) => (
                 <li key={c.category}>
                   <div className="mb-1.5 flex items-baseline justify-between text-sm">
                     <span>{CATEGORY_LABELS[c.category]}</span>
-                    <span className="tabular text-xs text-muted">
-                      {c.complete}/{c.total}
-                      {c.overdue > 0 && <span className="ml-2 font-medium text-red-700">{c.overdue} late</span>}
-                    </span>
+                    <Count c={c} />
                   </div>
                   <CompletionBar percent={c.percent} overdue={c.overdue} total={c.total} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* Five or more areas don't fit the fixed card stacked, so each becomes
+              one line — label, bar, count — instead of scrolling (v0.879.9). */}
+          {dense && (
+            <ul className={person.categories.length >= 6 ? "space-y-2" : "space-y-3"}>
+              {person.categories.map((c) => (
+                <li key={c.category} className="flex items-center gap-3 text-sm">
+                  <span className="w-[6.5rem] shrink-0 truncate">{CATEGORY_LABELS[c.category]}</span>
+                  <span className="min-w-0 flex-1">
+                    <CompletionBar percent={c.percent} overdue={c.overdue} total={c.total} />
+                  </span>
+                  <span className="w-[5.5rem] shrink-0 text-right">
+                    <Count c={c} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -84,5 +99,14 @@ export function PersonCard({
         </div>
       )}
     </div>
+  );
+}
+
+function Count({ c }: { c: PersonSummary["categories"][number] }) {
+  return (
+    <span className="tabular shrink-0 whitespace-nowrap text-xs text-muted">
+      {c.complete}/{c.total}
+      {c.overdue > 0 && <span className="ml-2 font-medium text-red-700">{c.overdue} late</span>}
+    </span>
   );
 }
