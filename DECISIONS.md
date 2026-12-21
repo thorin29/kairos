@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12 — Busy home cards: tighter rows, not one-line rows (0.879.10)
+
+- 0.879.9's one-line rows were checked on a card wider than the real one; at
+  the real size (281 × 336 at the 1280 max width: three across beside the
+  21rem column) the bars shrank to stubs. The owner rejected it.
+- Measured first this time: about 170 px for areas. Four stacked rows fill
+  it. Five keep the same stacked rows with 13 px text, a 4 px label gap and
+  7 px between rows, and fit. Two columns were tried and still scrolled at
+  five (the count has to drop to its own line). Six would need a smaller
+  avatar or a taller card, both ruled out, so six still scrolls; it needs
+  every kind of item due the same day.
+
 ## 2026-12 — Busy home cards fit without scrolling (0.879.9)
 
 - Cards stay one size (v0.801, and the owner's "no scrolling, no change in
