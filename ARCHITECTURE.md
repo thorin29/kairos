@@ -363,6 +363,10 @@ fed by a subsystem that lives across three repositories:
   `/api/v1/game-time` read API for the app. It holds **no** game-service
   credentials and does no merge logic — it just upserts what it's given at
   `POST /api/v1/game-time/ingest` (auth `X-Ingest-Token`; contract in docs/API.md).
+- **Health (0.880.0):** the collector's pushes carry how Home Assistant, its
+  Xbox integration and Steam look from there; with ice-time's `/healthz`, the
+  background timer (src/lib/services.ts, every 5 min) turns lasting problems
+  into notifications to admins and shows them under Admin → Health.
 - **Collector (`kairos-game-collector`)** — the only thing that talks to Xbox (via
   Home Assistant), Steam, and Family Safety PC app usage (the `ally` source,
   allowlisted by `GAME_APPS`). It resolves each kid's actual game-session time

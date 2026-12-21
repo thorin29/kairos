@@ -3,6 +3,8 @@ import { BUSY_PER_MIN, healthSnapshot } from "@/lib/health";
 import { householdTz } from "@/lib/dates";
 import { APP_VERSION } from "@/lib/version";
 import { CopySummary } from "./copy-summary";
+import { servicesNow } from "@/lib/services";
+import { ConnectedServices, serviceRows } from "./services";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +23,12 @@ const hourLabel = (h: number) =>
  * after a refresh loop slowed the app for days unnoticed (v0.872.1).
  */
 /** The page as plain text (v0.874), for Copy summary. */
-function summaryOf(h: ReturnType<typeof healthSnapshot>): string {
+function summaryOf(h: ReturnType<typeof healthSnapshot>, services: ReturnType<typeof serviceRows>): string {
   const lines: string[] = [];
   lines.push(`Kairos ${APP_VERSION} · Health · since ${time(h.startedAt)} (copied ${time(Date.now())})`);
+  lines.push("");
+  lines.push("Connected services:");
+  for (const r of services) lines.push(`  ${r.name}: ${r.state}${r.detail ? ` · ${r.detail}` : ""}`);
   lines.push("");
   lines.push(`Requests: ${h.hours.reduce((n, x) => n + x.requests, 0)} in 24 h · refresh pushes: ${h.hours.reduce((n, x) => n + x.syncs, 0)} · slow (1 s+): ${h.slow.length}`);
   lines.push("");
@@ -52,8 +57,9 @@ function summaryOf(h: ReturnType<typeof healthSnapshot>): string {
   return lines.join("\n");
 }
 
-export default function HealthPage() {
+export default async function HealthPage() {
   const h = healthSnapshot();
+  const services = serviceRows(await servicesNow(), new Date());
   const lastHour = h.hours[h.hours.length - 1];
   const maxReq = Math.max(1, ...h.hours.map((x) => x.requests));
   const loopy = h.hours.some((x) => x.syncs > SYNC_WARN_PER_HOUR);
@@ -69,12 +75,14 @@ export default function HealthPage() {
       <header className="mb-1 mt-5 border-b border-hairline pb-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-3xl font-semibold tracking-tight">Health</h1>
-          <CopySummary text={summaryOf(h)} />
+          <CopySummary text={summaryOf(h, services)} />
         </div>
         <p className="mt-2 text-muted">
           What the app asks the server for, and how fast. Since the server started {time(h.startedAt)}; a restart starts it over.
         </p>
       </header>
+
+      <ConnectedServices rows={services} card={card} />
 
       <section className={card}>
         <h2 className="text-lg font-semibold">At a glance</h2>

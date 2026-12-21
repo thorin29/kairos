@@ -2107,6 +2107,22 @@ on this shape.
   time.
 - **Response:** `{ "matched": [...names], "unmatched": [...] }`. An entry that
   resolves to no Kairos person comes back as `unmatched`.
+- **Health (0.880.0, collector 5.7.0+):** an optional top-level `collector`
+  object; every push also counts as the collector checking in. Each part is
+  `{ "state": "ok" | "off" | <problem>, "since"?: ISO, "error"?: string }`:
+
+```jsonc
+"collector": {
+  "version": "5.7.0", "startedAt": "2026-12-21T17:00:00+00:00",
+  "ha":    { "state": "ok" },                                  // or "down"
+  "xbox":  { "state": "frozen", "since": "2026-12-20T19:06:41+00:00" }, // or "down", "ok"
+  "steam": { "state": "failing", "since": "…", "error": "timed out" }
+}
+```
+
+  Kairos decides how long a problem must last before admins are notified
+  (src/lib/services-eval.ts) and shows it under Admin → Health → Connected
+  services.
 
 ### Hockey — **built (v0.600)**
 

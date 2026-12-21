@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { apiOk, apiError } from "@/lib/api/errors";
+import { recordCollectorCheckin } from "@/lib/services";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,6 +28,10 @@ export const dynamic = "force-dynamic";
  *     ]
  *   }
  * Idempotent: safe to re-send "today so far" repeatedly.
+ *
+ * 0.880.0: an optional top-level "collector" object (collector 5.7.0+) says
+ * how Home Assistant, its Xbox integration and Steam look from the collector;
+ * each push also counts as the collector checking in. See src/lib/services.ts.
  */
 
 type DayEntry = {
@@ -94,7 +99,7 @@ const clampMin = (n: unknown) => Math.max(0, Math.round(Number(n) || 0));
 export async function POST(req: NextRequest) {
   if (!tokenOk(req)) return apiError("unauthenticated", "Bad or missing ingest token.");
 
-  let body: { days?: DayEntry[] };
+  let body: { days?: DayEntry[]; collector?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -159,5 +164,7 @@ export async function POST(req: NextRequest) {
     matched.push(user.name);
   }
 
+  // A failure here must not fail the push: the day totals are stored.
+  await recordCollectorCheckin(body?.collector).catch((e) => console.warn(`[services] check-in not saved: ${(e as Error).message}`));
   return apiOk({ matched, unmatched });
 }

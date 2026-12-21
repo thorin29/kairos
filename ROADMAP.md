@@ -120,7 +120,7 @@ Kept here so they don't come back as open items.
 
 ## Versions
 
-- Web 0.879.10 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
+- Web 0.880.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
   205_reroute_drives, all registered in `MIGRATIONS`.
 - App 0.644.0 (versionCode 764, CLIENT_BUILD 764).
 - ice-time 0.1.3.

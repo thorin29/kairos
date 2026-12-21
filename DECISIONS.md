@@ -1,5 +1,34 @@
 # Decisions
 
+## 2026-12 — Connected services (0.880.0)
+
+- On 20 Dec 2026 Home Assistant's Xbox integration froze at 1:06 PM and its
+  sign-in expired at 9:54 PM; nobody knew until game time looked wrong the
+  next day. Kairos now watches what it depends on and tells the admins.
+- **Where:** the background timer (every 5 min) and Admin → Health. No new
+  table: three settings hold the collector's last report, ice-time's last
+  answer, and the open problems with when each was last told.
+- **Game collector:** each push (every 5 min) counts as checking in and, from
+  collector 5.7.0, carries how Home Assistant, its Xbox integration and Steam
+  look from there. Kairos no longer talks to Home Assistant itself (closed out
+  earlier), so the collector's view is the only one; Kairos only sets how long
+  a problem must last before telling: silent 20 min, Home Assistant
+  unreachable 10, Xbox unavailable 15 (an HA restart passes quietly), Xbox
+  frozen at once (the collector's own check already waited for proof), Steam
+  60.
+- **ice-time:** Kairos asks its `/healthz` (no token) each check. Down after two
+  missed checks; from ice-time 0.1.4 it also says how many schedules fail to
+  read (told after an hour) and when it last read one (told if the reader
+  stops for three poll intervals).
+- **Telling:** to active admins, kind `service`, linking to Admin → Health,
+  held during each person's quiet hours. Once when it starts, "Still: …" each
+  day it lasts, and "… again" when it clears. A problem that turns into another
+  in the same area (frozen → signed out) is told as the new one, not as fixed.
+  While the collector is silent or can't reach Home Assistant, the problems
+  behind it can't be seen, so they stay open untold instead of reading as
+  fixed.
+- **Not covered:** Kairos itself being down, which nothing here can report.
+
 ## 2026-12 — Busy home cards: tighter rows, not one-line rows (0.879.10)
 
 - 0.879.9's one-line rows were checked on a card wider than the real one; at

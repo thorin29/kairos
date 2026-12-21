@@ -64,6 +64,14 @@ export function startTimers(): void {
       console.warn(`[timers] planned programs failed: ${(e as Error).message}`);
     }
     try {
+      // Connected services (0.880.0): game collector, Home Assistant's Xbox
+      // integration and Steam as it sees them, and ice-time.
+      const { checkServices } = await import("@/lib/services");
+      await checkServices();
+    } catch (e) {
+      console.warn(`[timers] service check failed: ${(e as Error).message}`);
+    }
+    try {
       const { pingDue } = await import("@/lib/push");
       await pingDue(since);
       // Moved on only once sent (0.877.2): a failed pass is tried again with
