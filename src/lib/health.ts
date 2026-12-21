@@ -6,6 +6,10 @@
  *   [busy] a phone making more than BUSY_PER_MIN requests in a minute
  *   [sync] each refresh push to phones, with the writes that set it off
  * No household data is kept beyond a phone's person and device ids.
+ *
+ * 0.881.0: what's here is added to the database every 5 minutes
+ * (takeUnsaved → src/lib/health-store.ts), so the page survives a restart.
+ * Only what hasn't been saved yet is handed over each time.
  */
 
 const HOUR = 3_600_000;
@@ -18,13 +22,21 @@ type DeviceStat = { personId: string; personName: string; perHour: Map<number, n
 type State = {
   startedAt: number;
   paths: Map<number, Map<string, PathHour>>;
-  slow: { at: number; method: string; path: string; ms: number; status: number; bytes: number | null }[];
+  slow: { seq: number; at: number; method: string; path: string; ms: number; status: number; bytes: number | null }[];
   devices: Map<string, DeviceStat>;
-  syncs: { at: number; triggers: string }[];
-  busy: { at: number; who: string; count: number; top: string }[];
+  syncs: { seq: number; at: number; triggers: string }[];
+  busy: { seq: number; at: number; who: string; count: number; top: string }[];
+  /** 0.881.0: what's already in the database. */
+  seq: number;
+  savedSeq: number;
+  savedPaths: Map<number, Map<string, PathHour>>;
+  savedDevices: Map<number, Map<string, number>>;
 };
 const g = globalThis as unknown as { __kairosHealth?: State };
-const fresh: State = { startedAt: Date.now(), paths: new Map(), slow: [], devices: new Map(), syncs: [], busy: [] };
+const fresh: State = {
+  startedAt: Date.now(), paths: new Map(), slow: [], devices: new Map(), syncs: [], busy: [],
+  seq: 0, savedSeq: 0, savedPaths: new Map(), savedDevices: new Map(),
+};
 const state: State = (g.__kairosHealth ??= fresh);
 
 const hourOf = (t: number) => Math.floor(t / HOUR);
@@ -40,6 +52,8 @@ export function pathKey(path: string): string {
 function prune(now: number): void {
   const oldest = hourOf(now) - KEEP_HOURS;
   for (const h of state.paths.keys()) if (h < oldest) state.paths.delete(h);
+  for (const h of state.savedPaths.keys()) if (h < oldest) state.savedPaths.delete(h);
+  for (const h of state.savedDevices.keys()) if (h < oldest) state.savedDevices.delete(h);
   for (const d of state.devices.values()) for (const h of d.perHour.keys()) if (h < oldest) d.perHour.delete(h);
   const cut = now - KEEP_HOURS * HOUR;
   state.syncs = state.syncs.filter((s) => s.at >= cut);
@@ -72,7 +86,7 @@ export function recordRequest(r: {
     p.bytes += r.bytes ?? 0;
     byPath.set(key, p);
     if (r.ms >= r.slowMs) {
-      state.slow.unshift({ at: now, method: r.method, path: r.path, ms: r.ms, status: r.status, bytes: r.bytes });
+      state.slow.unshift({ seq: ++state.seq, at: now, method: r.method, path: r.path, ms: r.ms, status: r.status, bytes: r.bytes });
       state.slow.length = Math.min(state.slow.length, 50);
     }
     if (r.device) {
@@ -95,7 +109,7 @@ export function recordRequest(r: {
         const top = [...d.paths.entries()].sort((a, b) => b[1] - a[1])[0];
         const topText = top ? `${top[0]} ×${top[1]}` : "";
         console.warn(`[busy] ${d.personName}'s phone: over ${BUSY_PER_MIN} requests this minute, mostly ${topText}`);
-        state.busy.unshift({ at: now, who: d.personName, count: d.minuteCount, top: topText });
+        state.busy.unshift({ seq: ++state.seq, at: now, who: d.personName, count: d.minuteCount, top: topText });
         state.busy.length = Math.min(state.busy.length, 50);
       }
       state.devices.set(r.device.id, d);
@@ -108,7 +122,7 @@ export function recordRequest(r: {
 /** A "sync" push went to every phone, set off by these writes ("Task.update ×2"). */
 export function recordSync(triggers: string): void {
   console.log(`[sync] refresh push to phones, from: ${triggers || "unknown"}`);
-  state.syncs.unshift({ at: Date.now(), triggers });
+  state.syncs.unshift({ seq: ++state.seq, at: Date.now(), triggers });
   state.syncs.length = Math.min(state.syncs.length, 500);
 }
 
@@ -152,4 +166,70 @@ export function healthSnapshot(): HealthSnapshot {
     .filter((d) => d.requests > 0)
     .sort((a, b) => b.requests - a.requests);
   return { startedAt: state.startedAt, hours, paths, devices, slow: state.slow, syncs: state.syncs, busy: state.busy };
+}
+
+export type UnsavedHour = {
+  hour: number;
+  paths: Record<string, PathHour>;
+  devices: Record<string, { personName: string; count: number }>;
+};
+export type UnsavedEvent =
+  | { kind: "slow"; at: number; text: string; data: { method: string; path: string; ms: number; status: number; bytes: number | null } }
+  | { kind: "sync"; at: number; text: string; data: null }
+  | { kind: "busy"; at: number; text: string; data: { who: string; count: number; top: string } };
+
+/**
+ * What's been counted since the last save (0.881.0): each hour's additions
+ * and the new events. `commit()` once they're written; until then the same
+ * amounts are handed over again next time.
+ */
+export function takeUnsaved(): { hours: UnsavedHour[]; events: UnsavedEvent[]; commit: () => void } {
+  const now = Date.now();
+  prune(now);
+  const hours: UnsavedHour[] = [];
+  const nextPaths = new Map<number, Map<string, PathHour>>();
+  const nextDevices = new Map<number, Map<string, number>>();
+  for (const [h, byPath] of state.paths) {
+    const saved = state.savedPaths.get(h);
+    const paths: Record<string, PathHour> = {};
+    const copy = new Map<string, PathHour>();
+    for (const [k, p] of byPath) {
+      copy.set(k, { ...p });
+      const s = saved?.get(k) ?? { count: 0, totalMs: 0, maxMs: 0, bytes: 0 };
+      if (p.count > s.count) paths[k] = { count: p.count - s.count, totalMs: p.totalMs - s.totalMs, maxMs: p.maxMs, bytes: p.bytes - s.bytes };
+    }
+    nextPaths.set(h, copy);
+    const devices: UnsavedHour["devices"] = {};
+    const devCopy = new Map<string, number>();
+    for (const [id, d] of state.devices) {
+      const n = d.perHour.get(h) ?? 0;
+      if (!n) continue;
+      devCopy.set(id, n);
+      const was = state.savedDevices.get(h)?.get(id) ?? 0;
+      if (n > was) devices[id] = { personName: d.personName, count: n - was };
+    }
+    nextDevices.set(h, devCopy);
+    if (Object.keys(paths).length || Object.keys(devices).length) hours.push({ hour: h, paths, devices });
+  }
+  const after = state.savedSeq;
+  const events: UnsavedEvent[] = [
+    ...state.slow.filter((e) => e.seq > after).map((e) => ({
+      kind: "slow" as const, at: e.at, text: `${e.method} ${e.path}`,
+      data: { method: e.method, path: e.path, ms: e.ms, status: e.status, bytes: e.bytes },
+    })),
+    ...state.syncs.filter((e) => e.seq > after).map((e) => ({ kind: "sync" as const, at: e.at, text: e.triggers || "unknown", data: null })),
+    ...state.busy.filter((e) => e.seq > after).map((e) => ({
+      kind: "busy" as const, at: e.at, text: e.who, data: { who: e.who, count: e.count, top: e.top },
+    })),
+  ];
+  const upTo = state.seq;
+  return {
+    hours,
+    events,
+    commit: () => {
+      for (const [h, m] of nextPaths) state.savedPaths.set(h, m);
+      for (const [h, m] of nextDevices) state.savedDevices.set(h, m);
+      state.savedSeq = Math.max(state.savedSeq, upTo);
+    },
+  };
 }

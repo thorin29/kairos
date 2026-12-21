@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.880.1";
+export const APP_VERSION = "0.881.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -218,11 +218,19 @@ export const MIGRATIONS = [
   "203_task_reads",
   "204_redo_spot_days",
   "205_reroute_drives",
+  "206_health_history",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.881.0",
+    summary: [
+      "Admin → Health keeps its history through restarts: requests, phones, slow requests and refresh pushes for 7 days, with Last 24 hours and Last 7 days views.",
+      "Connected services lists recent problems (last 90 days) with when each began and cleared.",
+    ],
+  },
   {
     version: "0.880.1",
     summary: ["5/3/1's TM test week: a test day with leg lifts the day of or before a game offers \"Swap with …\" again, so the heavy test moves to a day away from the game. Deload weeks still show no game card."],

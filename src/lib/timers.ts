@@ -72,6 +72,13 @@ export function startTimers(): void {
       console.warn(`[timers] service check failed: ${(e as Error).message}`);
     }
     try {
+      // Admin → Health's counts into the database (0.881.0), so a restart keeps them.
+      const { saveHealth } = await import("@/lib/health-store");
+      await saveHealth();
+    } catch (e) {
+      console.warn(`[timers] health save failed: ${(e as Error).message}`);
+    }
+    try {
       const { pingDue } = await import("@/lib/push");
       await pingDue(since);
       // Moved on only once sent (0.877.2): a failed pass is tried again with

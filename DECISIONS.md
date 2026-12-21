@@ -1,5 +1,21 @@
 # Decisions
 
+## 2026-12 — Health history (0.881.0)
+
+- Admin → Health was memory only (v0.873), so every container update wiped
+  it, usually just when it was needed. Now the counts go to the database
+  every 5 minutes (and before the page reads), migration 206_health_history.
+- **HealthHour:** one row per hour with the requests by path and by phone as
+  JSON. Memory hands over only what's new since the last save (takeUnsaved),
+  added to the row, so a restart mid-hour adds to it instead of overwriting
+  it with a smaller count. A save that fails is offered again next time.
+- **HealthEvent:** slow requests, refresh pushes and busy phones as rows, and
+  service problems (when each began and cleared, from the connected-services
+  check). The first three for 7 days, problems for 90; pruned hourly.
+- The page reads the database for the last 24 hours by hour or the last 7
+  days by day. Slow requests stay capped at the newest 50 and memory still
+  keeps only 50 between saves, so a burst over 50 in 5 minutes loses the rest.
+
 ## 2026-12 — Game swap in a TM test week (0.880.1)
 
 - Program light and test weeks hid every workout card, the game card

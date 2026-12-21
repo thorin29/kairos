@@ -76,7 +76,16 @@ const tone: Record<Row["status"], string> = {
   off: "text-muted",
 };
 
-export function ConnectedServices({ rows, card }: { rows: Row[]; card: string }) {
+export function ConnectedServices({
+  rows,
+  card,
+  history,
+}: {
+  rows: Row[];
+  card: string;
+  /** 0.881.0: problems over the last 90 days, newest first. */
+  history: { span: string; text: string; open: boolean }[];
+}) {
   return (
     <section className={card}>
       <h2 className="text-lg font-semibold">Connected services</h2>
@@ -94,6 +103,18 @@ export function ConnectedServices({ rows, card }: { rows: Row[]; card: string })
           </li>
         ))}
       </ul>
+      <h3 className="mt-5 text-sm font-semibold">Recent problems</h3>
+      {history.length === 0 ? (
+        <p className="mt-1 text-sm text-muted">None in the last 90 days.</p>
+      ) : (
+        <ul className="mt-2 space-y-1 text-sm">
+          {history.map((e, i) => (
+            <li key={i}>
+              <span className={`tabular ${e.open ? "font-semibold text-red-700" : "text-muted"}`}>{e.span}</span> · {e.text}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

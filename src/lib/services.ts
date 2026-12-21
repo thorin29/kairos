@@ -123,6 +123,15 @@ export async function checkServices(now = new Date()): Promise<void> {
   const open = (await readJson<Record<string, Alert>>(ALERTS)) ?? {};
   const { next, tell } = alertChanges(open, problems, now);
   if (JSON.stringify(open) !== JSON.stringify(next)) await setSetting(ALERTS, JSON.stringify(next));
+  // The history on Admin → Health (0.881.0): when each problem began and cleared.
+  for (const p of problems) {
+    if (open[p.key] || !next[p.key]) continue;
+    await prisma.healthEvent.create({ data: { kind: "service", key: p.key, at: new Date(p.since), text: p.title, data: { body: p.body } } });
+  }
+  for (const key of Object.keys(open)) {
+    if (next[key]) continue;
+    await prisma.healthEvent.updateMany({ where: { kind: "service", key, endedAt: null }, data: { endedAt: now } });
+  }
   if (tell.length === 0) return;
   const to = await admins();
   const { notify } = await import("@/lib/push");

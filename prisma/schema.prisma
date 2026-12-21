@@ -2575,3 +2575,28 @@ model SosEvent {
 
   @@index([userId, endedAt])
 }
+
+/// Admin → Health (0.881.0): one hour's requests, added to every 5 minutes so a
+/// restart keeps them. `paths`: { "GET /api/v1/x": { count, totalMs, maxMs, bytes } };
+/// `devices`: { deviceId: { personName, count } }. Kept 7 days.
+model HealthHour {
+  hour    DateTime @id
+  paths   Json
+  devices Json
+}
+
+/// Admin → Health (0.881.0): kind "slow" (a slow request), "sync" (a refresh
+/// push to phones), "busy" (a runaway phone) — kept 7 days — and "service" (a
+/// connected-service problem, `key` as in services-eval, `endedAt` once it
+/// cleared) — kept 90.
+model HealthEvent {
+  id      String    @id @default(cuid())
+  kind    String
+  at      DateTime
+  endedAt DateTime?
+  key     String?
+  text    String
+  data    Json?
+
+  @@index([kind, at])
+}
