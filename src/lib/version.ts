@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.885.1";
+export const APP_VERSION = "0.886.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -222,6 +222,7 @@ export const MIGRATIONS = [
   "207_redraw_drives",
   "208_visits_named_on_read",
   "209_unit_done_from_task",
+  "210_bible_history",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -232,6 +233,14 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.886.0",
+    summary: [
+      "Bible reading history: Admin → Bible → Import history brings in reading from before Kairos for the family or one person, from a simple file (one line per day). A preview shows what it adds and anything already in Kairos for those dates; each import can be removed. History counts toward times read, milestones and finished plans, and never changes a plan's progress.",
+      "Each person's Bible progress now shows lifetime totals: times through the whole Bible, each testament and each book, plus books and chapters read. It counts the family's reading as well as their own; their progress bars still follow their own plan.",
+      "Log a reading: on your Bible progress, log a passage read outside any plan, on any day. It counts toward times read and never changes your plan.",
+    ],
+  },
   {
     version: "0.885.1",
     summary: [
@@ -419,12 +428,5 @@ export const CHANGES: Change[] = [
   {
     version: "0.876.8",
     summary: ["Rotational slam, side bend, thoracic rotation and single-leg bridges and deadlifts say \u201ceach side\u201d on their targets, like rotational throws and Pallof presses."],
-  },
-  {
-    version: "0.876.7",
-    summary: [
-      "A program's weeks hold through a pause: sick for a week, the week you missed is the week you come back to, and the cycle ends a week later. A pause of 4 days or more holds a week; a day or two off doesn't move it.",
-      "A pause can start up to 30 days back, for when you were sick last week and didn't pause. Past pauses are listed so they can be removed.",
-    ],
   },
 ];

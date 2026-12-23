@@ -19,6 +19,7 @@ import {
 } from "@/lib/dates";
 import { ReadingCards, type ReadingCard } from "@/components/reading-cards";
 import { SectionHeading } from "@/components/ui";
+import { LogReading } from "@/components/log-reading";
 import { BibleTracker, ManualRun } from "@/components/bible-tracker";
 import { loadTracker } from "@/lib/bible/tracker-core";
 
@@ -143,6 +144,12 @@ export default async function BiblePage() {
           <SectionHeading>Your reading</SectionHeading>
         </div>
         {personalTracker && <BibleTracker tracker={personalTracker} booksHref="/bible/books?mine=1" />}
+
+        <div className="mt-6">
+          <SectionHeading>Log a reading</SectionHeading>
+          <div className="mt-2" />
+          <LogReading userId={me.id} todayISO={today} />
+        </div>
 
         <div className="mt-6">
           <SectionHeading>Your plan</SectionHeading>

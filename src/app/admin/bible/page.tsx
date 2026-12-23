@@ -148,6 +148,19 @@ export default async function AdminBiblePage({ searchParams }: { searchParams: P
       </section>
 
       <section className="mb-10">
+        <SectionHeading>Reading history</SectionHeading>
+        <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <p className="max-w-md text-sm text-muted">
+            Bring in reading from before Kairos, for the family or one person. It counts toward times read and
+            milestones, and never changes a plan&rsquo;s progress.
+          </p>
+          <ButtonLink href="/admin/bible/history" variant="filled">
+            Import history
+          </ButtonLink>
+        </Card>
+      </section>
+
+      <section className="mb-10">
         <SectionHeading>Start over</SectionHeading>
         <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
           <p className="max-w-md text-sm text-muted">Reset the family&rsquo;s progress bars to 0%. The plan keeps going.</p>

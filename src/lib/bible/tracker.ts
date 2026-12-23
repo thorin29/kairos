@@ -16,7 +16,10 @@ import { BOOKS, type Group } from "@/lib/bible/books";
  *  it counts, but never starts a finished book again. */
 /** `group` (v0.850): the plan or manual run it came from; `covers` in
  *  buildTracker says which chapters that plan or run takes in. */
-export type ReadEvent = { key: string; at: number; timed: boolean; extra?: boolean; group?: string };
+/** `countOnly` (0.886.0): history from before Kairos, and on a person's
+ *  tracker the family's reads. Counts toward times read and milestones,
+ *  never toward the bars, so a plan in progress looks the same. */
+export type ReadEvent = { key: string; at: number; timed: boolean; extra?: boolean; group?: string; countOnly?: boolean };
 
 export type LevelKind = "bible" | "testament" | "section" | "book";
 
@@ -194,7 +197,8 @@ export function buildTracker(
   covers: Map<string, Set<string>> = new Map(),
 ): Tracker {
   const byKey = group(events);
-  const recent = startedOverAt === null ? byKey : group(events.filter((e) => e.at >= startedOverAt));
+  const live = events.filter((e) => !e.countOnly);
+  const recent = group(startedOverAt === null ? live : live.filter((e) => e.at >= startedOverAt));
 
   const ot = BOOKS.filter((b) => b.testament === "OT");
   const nt = BOOKS.filter((b) => b.testament === "NT");

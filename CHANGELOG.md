@@ -2,6 +2,12 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.886.0
+
+- Bible reading history: Admin → Bible → Import history brings in reading from before Kairos for the family or one person, from a simple file (one line per day). A preview shows what it adds and anything already in Kairos for those dates; each import can be removed. History counts toward times read, milestones and finished plans, and never changes a plan's progress.
+- Each person's Bible progress now shows lifetime totals: times through the whole Bible, each testament and each book, plus books and chapters read. It counts the family's reading as well as their own; their progress bars still follow their own plan.
+- Log a reading: on your Bible progress, log a passage read outside any plan, on any day. It counts toward times read and never changes your plan.
+
 ## 0.885.1
 
 - 5/3/1's 7th-week training max test: only the four main lifts test. Assistance lifts are a light day (one set fewer at 80% of last time) instead of being worked up to a heavy 3.

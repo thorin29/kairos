@@ -964,6 +964,7 @@ GET  /api/v1/reading/tracker?scope=family|mine   // v0.724 (replaces /reading/er
 200:     { "bible","ot","nt": Level, "sections":[Level], "books":[Level],
            "milestones":[ { "atISO"|null,"kind","label","detail","days"|null } ],
            "bests":[ { "label","days" } ], "plansCompleted":int,
+           "totals": { "chapters","books" },        // 0.886.0, lifetime
            "manual": { "open","startedISO"|null,"untimed","chapters" } }
          Level = { "key","label","kind","testament"|null,"chapters","times","ahead",
                    "progress","sinceISO"|null }. atISO null: before tracking.
@@ -977,6 +978,15 @@ POST /api/v1/reading/tracker       { "scope","action":"reset"|"startOver" } -> t
          reset ends the manual reading; startOver (v0.726) sets every bar to 0%
          (times read kept). Family needs an admin (403 otherwise).
          milestone kind "reset" = a start over
+
+scope=mine (0.886.0): times read, milestones and totals also count the family's
+reading and imported history (source "history"); the bars count only this
+person's own plan and marks, as before.
+
+POST /api/v1/reading/log           { "passage","date":"YYYY-MM-DD","clientId" } -> the mine payload
+         0.886.0: a passage read outside any plan. Counts like an added reading
+         (times read, totals), never restarts a bar or moves a plan. The same
+         clientId twice logs it once. Future dates are refused.
 
 POST /api/v1/reading/plan/add      { "scope","readings":[ "Luke 2", … ],"startISO",
                                      "mode":"add"|"push","preview"? }

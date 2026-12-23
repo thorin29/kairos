@@ -74,6 +74,11 @@ export function BibleTracker({
         <p className="text-sm text-muted">
           {tracker.bible.sinceISO ? `Progress since ${med(tracker.bible.sinceISO)}` : ""}
         </p>
+        {tracker.totals && tracker.totals.chapters > 0 && (
+          <p className="tabular text-sm text-muted">
+            {tracker.totals.books.toLocaleString("en-US")} books · {tracker.totals.chapters.toLocaleString("en-US")} chapters read
+          </p>
+        )}
       </div>
 
       <Card className="space-y-2.5 p-5">

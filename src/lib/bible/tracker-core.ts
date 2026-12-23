@@ -301,10 +301,13 @@ export type TrackerPayload = {
   milestones: Milestone[];
   bests: { label: string; days: number }[];
   plansCompleted: number;
+  /** Lifetime (0.886.0): every chapter read, and whole books read (each
+   *  book's times added up). */
+  totals: { chapters: number; books: number };
   manual: { open: boolean; startedISO: string | null; untimed: boolean; chapters: number };
 };
 
-async function readEvents(scope: string): Promise<{ events: ReadEvent[]; covers: Map<string, Set<string>> }> {
+async function readEvents(scope: string, countOnly = false): Promise<{ events: ReadEvent[]; covers: Map<string, Set<string>> }> {
   const rows = (await prisma.bibleRead.findMany({
     where: { scope },
     select: { bookName: true, chapter: true, readAt: true, timed: true, source: true, sourceKey: true, runId: true },
@@ -336,6 +339,7 @@ async function readEvents(scope: string): Promise<{ events: ReadEvent[]; covers:
     timed: r.timed,
     extra: r.source === "extra",
     group: groupOf(r),
+    ...(r.source === "history" || countOnly ? { countOnly: true } : {}),
   }));
   return { events, covers };
 }
@@ -350,12 +354,17 @@ export async function loadTrackerCore(
   ownerId: string | null,
   todayISO: string,
 ): Promise<{ tracker: Tracker; events: ReadEvent[]; startedOver: number | null }> {
-  if (!ownerId) {
-    await syncFamilyPlanReads(todayISO);
-    await seedFamilyOnce(todayISO);
-  }
+  await syncFamilyPlanReads(todayISO);
+  if (!ownerId) await seedFamilyOnce(todayISO);
   const scope = scopeOf(ownerId);
-  const [{ events, covers }, startedOver] = await Promise.all([readEvents(scope), startedOverAt(scope)]);
+  // A person's lifetime counts take in the family's reading too (0.886.0):
+  // everyone reads the family plan. Their bars stay their own.
+  const [{ events: own, covers }, family, startedOver] = await Promise.all([
+    readEvents(scope),
+    ownerId ? readEvents(FAMILY, true) : Promise.resolve({ events: [] as ReadEvent[] }),
+    startedOverAt(scope),
+  ]);
+  const events = [...own, ...family.events];
   return { tracker: buildTracker(events, startedOver, covers), events, startedOver };
 }
 
@@ -369,11 +378,12 @@ const view = ({ completions: _c, ...rest }: Level): LevelView => rest;
 
 export async function loadTracker(ownerId: string | null, todayISO: string): Promise<TrackerPayload> {
   const scope = scopeOf(ownerId);
-  const { tracker: t } = await loadTrackerCore(ownerId, todayISO);
+  const { tracker: t, events } = await loadTrackerCore(ownerId, todayISO);
   await recordPlanCompletions(ownerId, todayISO);
 
   const [plansDone, runs, open, resets] = await Promise.all([
-    prisma.readingPlanDone.findMany({ where: { scope }, orderBy: { completedAt: "desc" } }),
+    // A person's milestones show the family's finished plans too (0.886.0).
+    prisma.readingPlanDone.findMany({ where: { scope: { in: ownerId ? [scope, FAMILY] : [scope] } }, orderBy: { completedAt: "desc" } }),
     prisma.manualReadingRun.findMany({ where: { scope, endedAt: { not: null }, chapters: { gt: 0 } } }),
     openRun(scope, ownerId, false),
     prisma.trackerReset.findMany({ where: { scope }, select: { at: true } }),
@@ -437,6 +447,7 @@ export async function loadTracker(ownerId: string | null, todayISO: string): Pro
     milestones: milestones.slice(0, 5),
     bests,
     plansCompleted: plansDone.length,
+    totals: { chapters: events.length, books: t.books.reduce((n, b) => n + b.times, 0) },
     manual: {
       open: !!open && openCount > 0,
       startedISO: open?.startedAt ? open.startedAt.toISOString().slice(0, 10) : null,
@@ -450,10 +461,42 @@ export async function loadTracker(ownerId: string | null, todayISO: string): Pro
  *  "Start over" (for the checklist's "covered" shading). */
 export function aheadKeys(events: ReadEvent[], startedOver: number | null): string[] {
   const count = new Map<string, number>();
-  for (const e of events) if (startedOver === null || e.at >= startedOver) count.set(e.key, (count.get(e.key) ?? 0) + 1);
+  for (const e of events) if (!e.countOnly && (startedOver === null || e.at >= startedOver)) count.set(e.key, (count.get(e.key) ?? 0) + 1);
   let floor = Infinity;
   for (const k of CANON) floor = Math.min(floor, count.get(k) ?? 0);
   return [...count.entries()].filter(([, n]) => n > floor).map(([k]) => k);
 }
 
 const CANON = [...BOOK_BY_NAME.values()].flatMap((b) => Array.from({ length: b.chapters }, (_, i) => `${b.name}|${i + 1}`));
+
+/**
+ * "Log a reading" (0.886.0): a passage someone read outside any plan, on a
+ * day. It counts like an added reading: toward times read and the totals,
+ * and it never starts a finished book again or moves a plan.
+ */
+export async function logReading(
+  ownerId: string,
+  passage: string,
+  dateISO: string,
+  /** The phone's id for this entry, so a retried send logs it once. */
+  clientId?: string,
+): Promise<{ error: string | null; chapters: number }> {
+  const refs = refsOf(passage.slice(0, 200));
+  if (refs.length === 0) return { error: `Can't read "${passage}". Try "Psalm 23" or "John 3-4".`, chapters: 0 };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) return { error: "Pick a date.", chapters: 0 };
+  const key = `log:${clientId && /^[\w-]{8,64}$/.test(clientId) ? clientId : crypto.randomUUID()}`;
+  await prisma.bibleRead.createMany({
+    data: refs.map((r) => ({
+      scope: ownerId,
+      ownerId,
+      bookName: r.book,
+      chapter: r.chapter,
+      readAt: new Date(`${dateISO}T12:00:00.000Z`),
+      source: "extra",
+      sourceKey: key,
+    })),
+    skipDuplicates: true,
+  });
+  revalidate(ownerId);
+  return { error: null, chapters: refs.length };
+}

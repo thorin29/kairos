@@ -847,10 +847,30 @@ model BibleRead {
   sourceKey String?
   runId     String?
   timed     Boolean  @default(true)
+  // History brought in from before Kairos (0.886.0; source "history"). It
+  // counts toward times read and milestones, never toward the bars.
+  importId  String?
 
   @@unique([scope, source, sourceKey, bookName, chapter])
   @@index([scope])
   @@index([runId])
+  @@index([importId])
+}
+
+// One history upload (0.886.0): Admin → Bible → Import history. Removing it
+// removes its reads and its finished plans. scope: "family" or a user id.
+model BibleImport {
+  id        String    @id @default(cuid())
+  scope     String
+  ownerId   String?
+  name      String
+  firstOn   DateTime? @db.Date
+  lastOn    DateTime? @db.Date
+  days      Int
+  chapters  Int
+  createdAt DateTime  @default(now())
+
+  @@index([scope])
 }
 
 // "Start over": every tracker bar counts from here (v0.726). The ×counts and
@@ -893,6 +913,8 @@ model ReadingPlanDone {
   endOn       DateTime? @db.Date
   days        Int
   completedAt DateTime
+  // Set on a plan brought in from history (0.886.0).
+  importId    String?
 
   @@index([scope])
 }

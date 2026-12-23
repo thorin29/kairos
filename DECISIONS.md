@@ -1,5 +1,35 @@
 # Decisions
 
+## 2026-12 — Reading history (0.886.0)
+
+The owner wants each person's full reading history in Kairos (exact times
+each book, testament and the whole Bible were read), counting extra reading
+too, without disturbing the current plan's status.
+
+- **One ledger.** History is BibleRead rows with source "history" (an
+  upload's id in `importId`, so it can be removed whole). Every count on the
+  tracker already comes from that ledger.
+- **History never touches the bars.** tracker.ts `countOnly`: those events
+  count toward times read, completions and fastest times, and are left out
+  of the reads the bars are drawn from. A plan in progress looks the same;
+  test/bible-history.test.ts checks the bars are identical.
+- **A person's lifetime takes in the family.** Everyone reads the family plan,
+  so a person's tracker adds the family's reads as `countOnly` and shows the
+  family's finished plans too. Their bars stay their own plan's.
+- **Undated reading** (a year only) counts but isn't timed, at the end of its
+  year, shown as "before tracking".
+- **Dated plans in a file become finished plans** (ReadingPlanDone with the
+  import's id) for the milestones.
+- **Files stay out of the repo.** The history is personal, so it comes in
+  through Admin → Bible → Import history (CSV `plan,date,passage`), with a
+  preview that shows reads already in Kairos for those dates (plan days,
+  checklist marks, the undated seed) so nothing counts twice by accident.
+- **Log a reading** (web and app): a passage outside any plan, source
+  "extra" in the person's scope, so it counts like an added reading and
+  never restarts a finished book.
+- Totals: `totals.chapters` is every chapter read; `totals.books` adds up
+  each book's times read.
+
 ## 2026-12 — 7th-week test: assistance goes light (0.885.1)
 
 In 5/3/1's 7th-week training-max test, every assistance lift (lunges, good
