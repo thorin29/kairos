@@ -230,7 +230,7 @@ export const ISO_LIBRARY: readonly CoreWorkout[] = ([
     ["Hamstring press hold", "TIME", 3, 10, 30],
     ["Reverse Nordic hold", "TIME", 3, 10, 20],
     ["Copenhagen plank", "TIME", 4, 15, 30],
-    ["Arm lift-off hold", "TIME", 6, 10, 15],
+    ["Gerber lift-off hold", "TIME", 6, 10, 15],
   ]),
   lib("iso-full", "Full-body holds", 15, "Wall, pull-up bar", [
     ["Wall sit", "TIME", 2, 45, 90],
@@ -493,7 +493,7 @@ export function coreMetric(m: CoreMove): "REPS" | "DURATION" | "WEIGHT" {
  * work, and its timer switches sides.
  */
 export const switchesSides = (name: string) =>
-  /side plank|suitcase|overhead carry|overhead kettlebell hold|waiter|single[- ]arm|one[- ]arm|copenhagen|split squat hold|lateral lunge hold|single[- ]leg glute bridge hold|knee to wall hold|arm lift-off hold|front split|couch stretch|side-lying hip adduction|cross-body shoulder|sleeper stretch|thread the needle|neck side stretch|calf stretch|soleus stretch|standing quad|standing hamstring|pigeon stretch|figure-four|hip flexor stretch|supine twist/i.test(
+  /side plank|suitcase|overhead carry|overhead kettlebell hold|waiter|single[- ]arm|one[- ]arm|copenhagen|split squat hold|lateral lunge hold|single[- ]leg glute bridge hold|knee to wall hold|lift-off hold|front split|couch stretch|side-lying hip adduction|cross-body shoulder|sleeper stretch|thread the needle|neck side stretch|calf stretch|soleus stretch|standing quad|standing hamstring|pigeon stretch|figure-four|hip flexor stretch|supine twist/i.test(
     name,
   );
 

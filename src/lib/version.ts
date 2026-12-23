@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.890.0";
+export const APP_VERSION = "0.891.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -224,6 +224,7 @@ export const MIGRATIONS = [
   "209_unit_done_from_task",
   "210_bible_history",
   "211_history_progress",
+  "212_lift_off_name",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -234,6 +235,12 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.891.0",
+    summary: [
+      "\"Arm lift-off hold\" is now the Gerber lift-off hold, with a clearer how-to (back of the hand on the lower back, push it an inch or two off and hold; works the front of the rotator cuff). It's the same movement, history and all. A timed hold done a side at a time ends with one Done button on the last side, in place of Done and Finish.",
+    ],
+  },
   {
     version: "0.890.0",
     summary: [
@@ -422,16 +429,6 @@ export const CHANGES: Change[] = [
       "A saved address that won't look up is tried once an hour, not on every map refresh.",
       "The Calendar page opens straight away; outside calendars refresh in the background.",
       "The chores page no longer reloads over and over when a device's clock is a little ahead.",
-    ],
-  },
-  {
-    version: "0.877.0",
-    summary: [
-      "Family map: someone who switches off Share my location shows greyed out at their last spot, with \"Sharing off since …\", instead of looking current. Anyone, not just kids.",
-      "An SOS that starts on a weak signal alerts the family once, not once per retry.",
-      "A day's visits are saved again when its points arrive late (a phone that was offline, or sends in batches), so the evening isn't missing.",
-      "A phone that was off for days no longer starts its next day with a made-up stop since 12:00 AM or a drive from where it was.",
-      "Very busy days (a drive followed live, an all-day hike) keep their end: older points are thinned instead of the newest being cut.",
     ],
   },
 ];

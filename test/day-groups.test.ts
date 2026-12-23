@@ -28,3 +28,11 @@ describe("Workout days groups (v0.889)", () => {
     expect(liftGroupFor("Ball slam")).toBeNull();
   });
 });
+
+describe("a renamed library movement keeps its key (v0.891)", () => {
+  it("Gerber lift-off hold is still arm-lift-off-hold", async () => {
+    const { libraryKeyFor } = await import("@/lib/workouts/core-library");
+    expect(libraryKeyFor("Gerber lift-off hold")).toBe("arm-lift-off-hold");
+    expect(LIBRARY.filter((e) => e.key === "arm-lift-off-hold")).toHaveLength(1);
+  });
+});

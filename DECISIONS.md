@@ -1,5 +1,10 @@
 # Decisions
 
+## 0.891.0 — Gerber lift-off hold; one Done on the last side
+
+- "Arm lift-off hold" was the subscapularis lift-off (Gerber), and its how-to didn't say where the hand goes. Renamed "Gerber lift-off hold" with a plain how-to. Library keys come from names, so a rename would have added a second pool movement; `KEPT_KEYS` keeps the first key, and migration 212 renames the shared pool row (only if nothing else already has the new name), so plans and history stay on the same movement.
+- The each-side timer showed Done and Finish on the last side, which do the same thing; that side now has one Done.
+
 ## 0.890.0 / app 0.652.0 — McGill Big 3: one exercise at a time
 
 0.888.0 ran the Big 3 in rounds (all three at 6, then 4, then 2), and I told the owner that was how it's supposed to be done. It's one of two ways people write it up; most describe each exercise's pyramid in turn, which is also how the screen lists the sets, so the timer didn't match the page. It also always started at the curl-up's first set, ignoring ticked sets.

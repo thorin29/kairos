@@ -107,7 +107,10 @@ export function SidesTimer({
       ? [{ label: "Start", filled: true, onClick: begin }]
       : phase === "done"
         ? [{ label: "Close", filled: true, onClick: onClose }]
-        : [
+        : n >= sets
+          ? // The last side (v0.891): one button ends it — Done and Finish did the same.
+            [{ label: "Done", filled: true, grow: 1.4, onClick: () => (phase === "run" ? switchSide() : finish(times)) }]
+          : [
             {
               label: "Done",
               onClick: () => {

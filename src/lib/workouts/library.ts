@@ -140,10 +140,13 @@ type Short = [
 ];
 
 const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** A movement renamed after it reached the pool keeps its first key, so it's
+ *  the same pool movement, history and all (v0.891). */
+const KEPT_KEYS: Record<string, string> = { "Gerber lift-off hold": "arm-lift-off-hold" };
 const METRIC: Record<"W" | "R" | "T", Metric> = { W: "WEIGHT", R: "REPS", T: "DURATION" };
 const build = (category: WorkoutCategory, rows: Short[]): LibraryMovement[] =>
   rows.map(([name, group, pattern, equipment, metric, about, ladder]) => ({
-    key: key(name),
+    key: KEPT_KEYS[name] ?? key(name),
     name,
     category,
     muscleGroup: group,
@@ -399,7 +402,7 @@ const ISOMETRIC: Short[] = [
   ["Overhead kettlebell hold", "SHOULDERS", "PUSH", "kettlebells", "T", "One bell locked out overhead, ribs down, hold. One arm per set, switching each set."],
   // v0.796: four more holds asked for by name.
   ["Hamstring press hold", "LEGS", "HINGE", "", "T", "On your back, heels on a bench or box, knees slightly bent. Press the heels down hard, lift the hips a little and hold."],
-  ["Arm lift-off hold", "SHOULDERS", "PULL", "", "T", "Back of the hand on the low back, elbow bent. Lift the hand just off the back without leaning, and hold. One arm per set, switching each set."],
+  ["Gerber lift-off hold", "SHOULDERS", "PULL", "", "T", "Back of your hand on your lower back, palm out, elbow bent (like reaching for a back pocket). Push the hand an inch or two off your back without twisting or leaning, and hold. Works the front of the rotator cuff. One arm per set, switching each set."],
   ["Knee to wall hold", "LEGS", "SQUAT", "", "T", "Half-kneeling facing a wall, front foot a few inches back. Drive the knee forward to touch the wall with the heel flat, and hold. One side per set, switching each set."],
   ["Reverse Nordic hold", "LEGS", "SQUAT", "", "T", "Kneel tall, shins down, hips straight. Lean back from the knees as one straight line to a point you can hold, and hold it. Come up before the hips bend."],
   ["Plate pinch hold", "ARMS", "PULL", "barbell", "T", "Pinch two plates together smooth sides out and hold at your side."],
