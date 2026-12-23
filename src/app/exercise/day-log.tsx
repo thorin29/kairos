@@ -2,6 +2,7 @@
 
 import { DayWorkoutsList, LateWorkoutCards, SportPanel, orderBlocks, type DayBlock } from "./day-workouts";
 import type { LateWorkoutCard } from "@/lib/workouts/late-cards";
+import type { SwapOption } from "@/lib/workouts/day-swap-options";
 import type { DaySport } from "@/lib/sport/day";
 import { repeatsByPlan } from "@/lib/workouts/day-repeats";
 import { useRouter } from "next/navigation";
@@ -19,6 +20,8 @@ import {
   loadDayLog,
   loadMovementSets,
   loadWorkoutWeek,
+  loadSwapOptions,
+  swapTodayAction,
   restDay,
   applyAdjustAction,
   setSportWarmupStateAction,
@@ -202,6 +205,9 @@ export function DayLog({
   const [week, setWeek] = useState<{ days: WeekStripDay[]; overdue: string[]; today: string; late?: LateWorkoutCard[] } | null>(null);
   // A missed workout opened from today's list (0.882.0): Back returns to today.
   const [fromLate, setFromLate] = useState(false);
+  // Swap day (0.883.0): today's options, and whether the picker is open.
+  const [swapOpts, setSwapOpts] = useState<SwapOption[]>([]);
+  const [swapping, setSwapping] = useState(false);
   // Other 8-day pages of the strip, fetched as it scrolls (v0.653).
   const [stripPages, setStripPages] = useState<Record<number, WeekStripDay[]>>({});
   const fetchedPages = useRef<Set<number>>(new Set());
@@ -273,6 +279,17 @@ export function DayLog({
       live = false;
     };
   }, [userId, date, tick, person]);
+  useEffect(() => {
+    let live = true;
+    setSwapOpts([]);
+    if (date !== todayISO) return;
+    loadSwapOptions(userId)
+      .then((r) => live && setSwapOpts(r.canSwap ? r.options : []))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [userId, date, todayISO, tick, person]);
   useEffect(() => {
     let live = true;
     fetchedPages.current = new Set();
@@ -781,6 +798,12 @@ export function DayLog({
             {viewProg.skipped ? "Unskip" : "Skip"}
           </button>
         )}
+        {/* Swap day (0.883.0): today with a later day this week, rest days included. */}
+        {date === todayISO && swapOpts.length > 0 && !state?.swappedWith && (
+          <button type="button" onClick={() => setSwapping(true)} className={`${SECONDARY_BTN} ml-2 mt-3`}>
+            Swap day
+          </button>
+        )}
         {/* Adjust today (v0.658; was Go light): today only, until it's chosen. */}
         {data && !isRestDay && date === todayISO && !data.adjusted && (
           <button type="button" onClick={() => setAdjusting(true)} className={`${SECONDARY_BTN} ml-2 mt-3`}>
@@ -807,7 +830,8 @@ export function DayLog({
         </p>
       )}
       {state?.paused && <p className="text-sm font-semibold text-accent">{state.paused}</p>}
-      {state?.swappedWith && !isRestDay && (
+      {/* On a rest day too (0.883.0): a workout moved off today leaves it a rest day. */}
+      {state?.swappedWith && (
         <p className="text-sm font-semibold text-accent">
           Swapped with {state.swappedWith} this week ·{" "}
           <button
@@ -829,6 +853,35 @@ export function DayLog({
         <p className="text-sm font-semibold text-accent">
           Lighter today · {Math.round(state.light * 100)}% of the usual weights
         </p>
+      )}
+      {swapping && (
+        <Modal title="Swap today with" onClose={() => setSwapping(false)}>
+          <div className="space-y-3">
+            <p className="text-sm text-muted">This week only. Next week goes back to your plan.</p>
+            <div className="overflow-hidden rounded-2xl border border-hairline bg-surface">
+              {swapOpts.map((o, i) => (
+                <button
+                  key={o.date}
+                  type="button"
+                  disabled={pending}
+                  onClick={() =>
+                    startTransition(async () => {
+                      await swapTodayAction(userId, o.dow);
+                      setSwapping(false);
+                      setTick((n) => n + 1);
+                      router.refresh();
+                    })
+                  }
+                  className={`flex min-h-[3.5rem] w-full items-center gap-3 px-4 py-2 text-left hover:bg-accent/5 disabled:opacity-50 ${i > 0 ? "border-t border-hairline" : ""}`}
+                >
+                  <span className="tabular w-10 shrink-0 text-sm font-semibold text-muted">{o.label}</span>
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{o.title}</span>
+                  {o.game && <span className="shrink-0 text-xs font-semibold text-amber-700 dark:text-amber-400">Game</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        </Modal>
       )}
       {adjusting && (
         <AdjustTodayModal

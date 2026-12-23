@@ -1214,6 +1214,8 @@ POST /api/v1/workouts/programs/start  { "key","days":[weekday per program day],
 POST /api/v1/workouts/programs/end    { "restore":bool }   // true: back to the old plan
 POST /api/v1/workouts/programs/version/forget  { "key" }   // forget your version (v0.666)
 POST /api/v1/workouts/extras         { "date","kind","ref" }  // add to one day (v0.667) → { status, id }
+GET  /api/v1/workouts/swap                                  // Swap day (0.883.0): { canSwap, options: [{ dow, date, label, title, game }] }
+POST /api/v1/workouts/swap           { "withDow" }            // trade today with that weekday, this week only
 POST /api/v1/workouts/extras/remove  { "id" }                 // take it off the day
 GET  /api/v1/workouts/lift-next?movement=<poolExerciseId>  // { next: { date, weight, reps } | null } (v0.670)
 POST /api/v1/workouts/programs/block  { "raise":bool }     // end of a block

@@ -1,5 +1,21 @@
 # Decisions
 
+## 2026-12 — Swap day (0.883.0, app 0.646.0)
+
+- The weekly day swap (v0.677) could only be reached from the game card.
+  Swap day offers it by choice: today with a later day this week (to
+  Sunday), each with its workout title and a Game mark from the calendar.
+  Rules (src/lib/workouts/day-swap-options.ts): only today; not once today
+  has anything logged or is already swapped (undo first); a day already
+  logged or swapped isn't offered; two rest days aren't offered (nothing
+  would change). Earlier days this week aren't offered: moving a missed day's
+  plan onto today would leave that day overdue with today's workout.
+- Same swap storage as the game card, so a program keeps its week and Undo
+  is the existing one. The "Swapped with … · Undo" line now also shows on a
+  rest day, which a workout moved away from today leaves behind.
+- GET/POST /api/v1/workouts/swap for the app; loadSwapOptions/swapTodayAction
+  on the web.
+
 ## 2026-12 — Missed workouts as their own entries; a second warm-up (0.882.0, app 0.645.0)
 
 - The phone drew a missed day's lifts as tinted sections under today's

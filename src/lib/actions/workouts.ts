@@ -1,5 +1,6 @@
 "use server";
 
+import { swapOptions, swapToday, type SwapOption } from "@/lib/workouts/day-swap-options";
 import { lateWorkoutCards, type LateWorkoutCard } from "@/lib/workouts/late-cards";
 import { previewProgramStart, type StartDay, type StartPreviewInput } from "@/lib/workouts/program-start";
 import { answerMaxTest } from "@/lib/workouts/program-run";
@@ -2258,4 +2259,19 @@ export async function exportForAi(userId: string, request: string, lifts: boolea
   await requireCanActFor(userId);
   const { aiPackFor } = await import("@/lib/workouts/ai-pack-run");
   return aiPackFor(userId, { request: String(request ?? ""), lifts: lifts === true });
+}
+
+/** Swap day (0.883.0): today's options, the later days this week not yet logged. */
+export async function loadSwapOptions(userId: string): Promise<{ canSwap: boolean; options: SwapOption[] }> {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  return swapOptions(userId, todayISO());
+}
+
+/** Trade today with one of those days, this week only. */
+export async function swapTodayAction(userId: string, withDow: number): Promise<boolean> {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  if (!Number.isInteger(withDow)) return false;
+  return swapToday(userId, todayISO(), withDow);
 }
