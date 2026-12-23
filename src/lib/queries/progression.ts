@@ -106,9 +106,6 @@ export type PersonProgress = {
      *  to be spent. */
     incubationPct: number;
     eggReady: boolean;
-    /** Kept so older clients keep decoding; nothing sets it now that growth,
-     *  not a monthly allowance, paces hatching. */
-    eggCapped: boolean;
     /** Total growth this companion has earned, banked tenures included. Written
      *  back when it retires, so bringing it out of the gallery resumes rather
      *  than restarting. Zero when there is no companion. */
@@ -533,7 +530,6 @@ async function computeProgression(): Promise<PersonProgress[]> {
             phase: "adult" as const,
             incubationPct: 100,
             eggReady: true,
-            eggCapped: false,
             growth: 0,
             settledGrowth: 0,
             deepenProgress: null,
@@ -603,7 +599,6 @@ async function computeProgression(): Promise<PersonProgress[]> {
           phase: ph.phase,
           incubationPct: ph.pct,
           eggReady: ph.eggReady,
-          eggCapped: false,
           settledGrowth,
           deepenProgress: ph.phase === "deepening" ? Math.min(deepenGrowth, DEEPEN_GROWTH) : null,
           pendingGrowth: Math.max(0, totalGrowth - settledGrowth),

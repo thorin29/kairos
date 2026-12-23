@@ -452,15 +452,5 @@ export function totalsOf(plan: DayPlan): DayTotals {
   return { distanceM, driveMs, topMps, stops };
 }
 
-/**
- * Whether Google's road-snapped path is believable: each original point's
- * snapped spot should be close by. Off-road or in a car park, Google drags
- * points onto the nearest road — then the raw points are the truth.
- */
-export function snapLooksRight(offsetsM: number[]): boolean {
-  if (offsetsM.length === 0) return false;
-  const s = [...offsetsM].sort((a, b) => a - b);
-  const median = s[Math.floor(s.length / 2)];
-  const far = s.filter((d) => d > 60).length / s.length;
-  return median <= 35 && far <= 0.3;
-}
+/** Moved to route-check.ts with the rest of the road checks (0.884.0). */
+export { snapLooksRight } from "@/lib/places/route-check";

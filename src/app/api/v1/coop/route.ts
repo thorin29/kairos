@@ -50,20 +50,6 @@ export async function GET(req: NextRequest) {
         ? p.voterIds.map((id) => data.people.find((x) => x.id === id)?.name).filter((n): n is string => !!n)
         : [],
     })),
-    // A goal picked in an earlier window and never checked off. Appended at the
-    // END and nullable, so an app build that predates it decodes and ignores it
-    // rather than failing. Carries its own month label and its own gate,
-    // because it is judged on the month it belonged to.
-    carried: data.carried
-      ? {
-          id: data.carried.id,
-          title: data.carried.title,
-          detail: data.carried.detail,
-          seasonLabel: data.carried.seasonLabel,
-          gateMet: data.carried.gateMet,
-          childrenMeeting: data.carried.childrenMeeting,
-        }
-      : null,
     // What the home card should say while no goal is chosen, for THIS person
     // (v0.583): "vote" until they've voted, "pick" for a parent/admin, else
     // null. Same rule as the web banner (coopHomeNudge). Appended at the end.

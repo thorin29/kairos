@@ -1,5 +1,48 @@
 # Decisions
 
+## 2026-12 — Simpler where it was overbuilt (0.884.0, app 0.647.0)
+
+The owner asked for over-engineered implementations made simpler, not
+features removed. One web and one app release:
+
+- **Drive paths, rebuilt (src/lib/places/roads.ts, route-check.ts).** They
+  were fragile from layering: one gap over 400 m anywhere switched the whole
+  drive to routing through waypoints 1 km apart (wrong streets), the snap was
+  passed or failed for the whole drive (one bad stretch drew it all as
+  straight lines), and a finer retry pass plus about a dozen thresholds were
+  patches on those two. Now `drivePieces` splits a drive into stretches of
+  close reports (snapped, ≤100 points a call) and gaps (routed through their
+  own reports, ≤12 a call); a short stretch between gaps rides along with the
+  route. Each piece is judged on its own with the same fit tests
+  (`snapLooksRight`, `routeLooksRight`); a piece that fails is drawn as
+  recorded and the rest keep their roads. At most 12 calls a drive. A failed
+  call still means nothing is cached and it's asked again. Gone: the 1 km
+  waypoint spacing, the 4-call spread, the 150 m finer retry. Migration
+  207_redraw_drives clears the cached paths so every drive is redrawn.
+- **Suggestion cards down to the used ones.** In 90 days only the game card
+  was acted on (one swap); the rest were dismissed six times. Kept, by the
+  owner's choice: game, sore spot, sore movement's swap. Went: welcome back,
+  tournament, plan too big, balance, lighter day, a lighter bell, the next
+  weight, the stalled lift, with their inputs (a week of feedback reads, an
+  eight-week set scan for balance, plan-fit over three weeks, the movement
+  history for next/stall). The movement card's big-jump note now reads one
+  14-day maximum instead of eight weeks of sets.
+- **Old-app support dropped.** The server serves app builds from
+  MIN_CLIENT_BUILD (768, app 0.647.0) up; older ones get `update_required`
+  (503, so their queued changes wait rather than drop). Gone with it: the
+  workout day's single-plan fields, the task reminder's `minute`, the co-op
+  `carried` goal, the companion's `eggCapped`, the chores `tally`, and the
+  push inbox's no-confirm path. Kept: the old saved data those were for (a
+  task's `notifyMinutes` is still read as a reminder).
+- **One `asDayWorkout`** (src/lib/workouts/as-day-workout.ts) instead of
+  three copies.
+- **The changelog out of the code.** `CHANGES` had 957 entries (6,000 lines,
+  all rendered on About). It keeps about 30; every release is in
+  CHANGELOG.md.
+- **Not done, on purpose:** having the server send the app finished day
+  sections. The app works them out itself so a tap shows at once and works
+  offline; moving it would make the app worse, not simpler.
+
 ## 2026-12 — Swap day (0.883.0, app 0.646.0)
 
 - The weekly day swap (v0.677) could only be reached from the game card.

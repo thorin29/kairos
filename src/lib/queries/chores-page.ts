@@ -5,9 +5,7 @@ import { loadChoreMetrics } from "@/lib/queries/chore-metrics";
 import {
   loadChoreSummary,
   loadPoolChores,
-  loadSharedChoreTally,
   type PoolChoreRow,
-  type SharedTallyRow,
 } from "@/lib/queries/chores-summary";
 import {
   loadAlwaysOpenCounts,
@@ -54,8 +52,6 @@ export type ChoresPagePayload = {
   alwaysOpen: AlwaysOpenCount[];
   pool: {
     chores: (PoolChoreRow & { people: PoolParticipant[] })[];
-    /** Kept for older app builds; the current app reads `chores[].people`. */
-    tally: SharedTallyRow[];
     /** Per-chore weekly participation for always-open chores. */
     alwaysOpenWeekly: AlwaysOpenWeekly[];
   };
@@ -88,7 +84,6 @@ export async function loadChoresPagePayload(
     summary,
     poolChores,
     activePause,
-    tally,
     alwaysOpen,
     participation,
     alwaysOpenWeekly,
@@ -97,7 +92,6 @@ export async function loadChoresPagePayload(
     loadChoreSummary(todayISO),
     loadPoolChores(),
     loadActivePause(todayISO),
-    loadSharedChoreTally(),
     loadAlwaysOpenCounts(todayISO),
     loadPoolParticipation(90),
     loadAlwaysOpenWeekly(todayISO),
@@ -149,7 +143,6 @@ export async function loadChoresPagePayload(
       chores: poolChores
         .filter((c) => !c.alwaysOpen)
         .map((c) => ({ ...c, people: participation.get(c.id) ?? [] })),
-      tally,
       alwaysOpenWeekly,
     },
   };

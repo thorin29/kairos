@@ -94,7 +94,9 @@ Uniform envelope, so the client has one error path:
 
 Codes: `unauthenticated`, `missing_bearer`, `invalid_token`, `device_revoked`,
 `device_expired`, `forbidden`, `not_found`, `rate_limited`, `validation`,
-`conflict`, `server`. HTTP status mirrors the code. `validation` carries a
+`conflict`, `server`, `update_required` (0.884.0: 503, an app build below
+`MIN_CLIENT_BUILD` in src/lib/api/device-auth.ts, read from `X-Client-Build`;
+503 so an old app keeps its queued changes and retries). HTTP status mirrors the code. `validation` carries a
 `fields` map. Never leak stack traces or which of identifier/secret was wrong
 (matches the existing login behaviour).
 
@@ -340,8 +342,8 @@ past the previous occurrence is dropped. Without `reminders`, a legacy
 
 `GET /notifications/upcoming` (v0.839): each task carries `dueMinute`,
 `dueMs` (the due time, or the due day's start, epoch ms) and `alerts` (epoch
-ms, household zone, from the last 36 h on so a phone can catch up); `minute`
-stays for old apps. Events carry `allDay` (an all-day `startMs` is midnight
+ms, household zone, from the last 36 h on so a phone can catch up; `minute`
+went in 0.884.0). Events carry `allDay` (an all-day `startMs` is midnight
 UTC of its date).
 
 Calendar and dashboard (v0.852): calendar events and dashboard `schedule`
@@ -518,8 +520,8 @@ GET  /api/v1/chores             the chore overview (read-only)
            "id","title","intervalDays":int,"isPaused":bool,
            "nextDueISO":"YYYY-MM-DD"|null,"outstanding":bool,
            "claimedByName":string|null,"alwaysOpen":false,
-           "cooldownMinutes":int,"effort":int,"effortLocked":bool } ],
-         "tally": [ { "name","color":"#rrggbb","count":int } ] } }   // shared completions, this season
+           "cooldownMinutes":int,"effort":int,"effortLocked":bool } ] } }
+         // (0.884.0: "tally" went; each chore's "people" carries it)
 ```
 Pool *claim* (a write) stays a future dashboard action; this page only reports
 status, like the web. Supersedes the earlier `/chores/pool` sketch.
@@ -1057,7 +1059,6 @@ GET  /api/v1/workouts?date=YYYY-MM-DD
 200: { "date", "loggable": bool,
        "workouts": [ TodayPlanned ],            // every planned workout that day (Core, Arms, …)
        "overdue":  [ { "date", "workouts":[TodayPlanned] } ],  // only when date is today
-       "plannedWorkoutId","name","exercises",   // = workouts[0], for older clients
        "title":str,                             // "Chest · Legs" — blocks.ts dayTitle (v0.608)
        "strip":{ "today","days":[ { "date","task":str|null,"rested","logged" } ],
                  "overdue":[date] } }           // the last 8 days (v0.608)
@@ -1145,14 +1146,12 @@ in the preview as a line with `"standIn":true`, and opened in the logger as
 that slot's swap. The preview also says `"canReplace"`. The day suggestion
 `sore` answers `around:<AREA>` to make today a Hurt day on that area.
 
-**Day suggestions, v0.676.** New cards on the workouts day payload's
-`suggestion`, answered through `workouts/suggestion` as before:
-`tournament` (lightweek), `game` (legs:light · legs:swap), `toobig` (editplan ·
-programs · later — the client opens the plan editor or programs for the first
-two; any answer asks again in 3 weeks), `balance` (add:<poolExerciseId> puts that
-movement on today's first strength entry, `"added":true` on it, never holding
-the day open). Adjust modes gain `legs` (leg lifts at 70%), and Hurt takes area
-`LEGS` with `"why":"game"`.
+**Day suggestions, v0.676.** `game` (legs:light · legs:swap) on the workouts
+day payload's `suggestion`, answered through `workouts/suggestion` as before.
+Adjust modes gain `legs` (leg lifts at 70%), and Hurt takes area `LEGS` with
+`"why":"game"`. 0.884.0: the cards are `sore`, `game` and the movement card
+`hurt-swap`; `back`, `tournament`, `toobig`, `balance`, `hard`, `lighter`,
+`next` and `stall` went.
 
 **Family WOD, v0.679.**
 ```
@@ -1492,7 +1491,7 @@ Arms days: `POST /workouts/plan/core` and `POST /workouts/core-workouts` take
 `kind: "arms"`; `GET /workouts/core-workouts?kind=arms`; plan options add
 `armsWorkouts`; a plan entry's `core` adds `kind`.
 
-v0.876.13: `GET push/inbox?acks=1` hands over again, after 2 minutes, any
+v0.876.13 (always since 0.884.0; `acks` is ignored): `GET push/inbox` hands over again, after 2 minutes, any
 notification not confirmed with `POST push/inbox {ids}`. `GET places/live`
 and `places/view/live` take `?wake=1` to wake sharing phones (only while
 someone is looking).

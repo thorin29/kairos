@@ -1,36 +1,41 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { metres } from "@/lib/places/geo";
-import { snapLooksRight, type DayPoint } from "@/lib/places/day";
+import type { DayPoint } from "@/lib/places/day";
 import { bump, canCall } from "@/lib/places/usage";
-import { MAX_INTERMEDIATES, decodePolyline, isSparse, routeLooksRight, waypointRuns } from "@/lib/places/route-check";
+import { decodePolyline, drivePieces, routeLooksRight, snapLooksRight, type DrivePiece } from "@/lib/places/route-check";
 
 /**
- * Finished drives drawn along roads. Drives with frequent reports are snapped
- * with the Roads API (snapToRoads with interpolation, so curves between
- * reports follow the road). Drives with long gaps between reports, where
- * snapping would cut corners, are routed with the Routes API through the
- * reports as waypoints. Either answer must fit the recorded points or the raw
- * points are drawn (off-road, a bad guess). Asked once per drive and cached 30
- * days. A drive still under way is drawn from the raw points.
+ * Finished drives drawn along roads (rebuilt 0.884.0). A drive is split into
+ * pieces (route-check.ts drivePieces): stretches of close reports are snapped
+ * with the Roads API (interpolated, so curves between reports follow the
+ * road), and gaps between far-apart reports are routed with the Routes API
+ * through those reports. Each piece is checked against what was recorded on
+ * its own; a piece that doesn't fit is drawn as recorded and the rest keep
+ * their roads. Asked once per drive and cached 30 days. A drive still under
+ * way is drawn from the raw points.
+ *
+ * Replaces (0.879.x): a whole-drive choice between snapping and coarse
+ * routing (waypoints 1 km apart, then a finer retry), and a whole-drive
+ * pass/fail on the snap.
  */
 
-const MAX_PER_CALL = 100;
 const KEEP_MS = 30 * 24 * 60 * 60_000;
 const TIMEOUT_MS = 8_000;
+/** At most this many Google calls for one drive; past it, pieces are drawn as recorded. */
+const MAX_CALLS = 12;
 
 export type TrackPath = { path: [number, number][]; snapped: boolean };
 
-const raw = (pts: DayPoint[]): TrackPath => ({ path: pts.map((p) => [p.lat, p.lng]), snapped: false });
+const asPath = (pts: DayPoint[]): [number, number][] => pts.map((p) => [p.lat, p.lng]);
+const raw = (pts: DayPoint[]): TrackPath => ({ path: asPath(pts), snapped: false });
 
 type SnapResponse = {
   snappedPoints?: { location?: { latitude?: number; longitude?: number }; originalIndex?: number }[];
 };
 
-async function snapChunk(
-  key: string,
-  pts: DayPoint[],
-): Promise<{ path: [number, number][]; offsets: number[] } | null> {
+/** null = couldn't ask (failure): the drive isn't cached and is asked again. */
+async function snapPiece(key: string, pts: DayPoint[]): Promise<[number, number][] | false | null> {
   const path = pts.map((p) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`).join("|");
   try {
     const res = await fetch(
@@ -49,11 +54,11 @@ async function snapChunk(
       const lng = s.location?.longitude;
       if (lat == null || lng == null) continue;
       out.push([lat, lng]);
-      if (s.originalIndex != null && pts[s.originalIndex]) {
-        offsets.push(metres(pts[s.originalIndex], { lat, lng }));
-      }
+      if (s.originalIndex != null && pts[s.originalIndex]) offsets.push(metres(pts[s.originalIndex], { lat, lng }));
     }
-    return { path: out, offsets };
+    // Off-road or in a car park, Google drags points onto the nearest road:
+    // then the reports are the truth.
+    return out.length >= 2 && snapLooksRight(offsets) ? out : false;
   } catch (e) {
     console.warn(`[places] snapToRoads error: ${(e as Error).name}`);
     return null;
@@ -70,9 +75,9 @@ function waypoint(p: DayPoint) {
   return { location };
 }
 
-/** One Compute Routes call: origin, ≤10 pass-through stops, destination.
- *  Traffic-unaware and ≤10 intermediates keeps it in the Essentials tier. */
-async function routeRun(key: string, pts: DayPoint[]): Promise<[number, number][] | null> {
+/** One Compute Routes call through the piece's reports (origin, ≤10 pass-through
+ *  stops, destination; traffic-unaware keeps it in the Essentials tier). */
+async function routePiece(key: string, pts: DayPoint[]): Promise<[number, number][] | false | null> {
   try {
     const res = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
       method: "POST",
@@ -96,93 +101,37 @@ async function routeRun(key: string, pts: DayPoint[]): Promise<[number, number][
       return null;
     }
     const enc = ((await res.json()) as RoutesResponse).routes?.[0]?.polyline?.encodedPolyline;
-    // No route at all (nowhere near a road): an answer, just not a usable one.
-    return enc ? decodePolyline(enc) : [];
+    const got = enc ? decodePolyline(enc) : [];
+    const secs = (pts[pts.length - 1].at.getTime() - pts[0].at.getTime()) / 1000;
+    // No road there, a wrong-turn guess or too long for the time: as recorded.
+    return got.length >= 2 && routeLooksRight(pts, got, secs) ? got : false;
   } catch (e) {
     console.warn(`[places] computeRoutes error: ${(e as Error).name}`);
     return null;
   }
 }
 
-/** Waypoints this far apart when a stretch is asked again (0.879.5). */
-const FINER_SPACING_M = 150;
-
-/** One stretch routed through its points FINER_SPACING_M apart, in calls of
- *  at most 10 intermediates. null = couldn't ask; [] = no road. */
-async function finerRoute(key: string, stretch: DayPoint[]): Promise<[number, number][] | null> {
-  const kept = [0];
-  for (let i = 1; i < stretch.length - 1; i++) {
-    if (metres(stretch[kept[kept.length - 1]], stretch[i]) >= FINER_SPACING_M) kept.push(i);
-  }
-  kept.push(stretch.length - 1);
-  const out: [number, number][] = [];
-  for (let s = 0; s < kept.length - 1; s += MAX_INTERMEDIATES + 1) {
-    const idx = kept.slice(s, s + MAX_INTERMEDIATES + 2);
-    if (!(await canCall("routes"))) return null;
-    await bump("routes");
-    const got = await routeRun(
-      key,
-      idx.map((i) => stretch[i]),
-    );
-    if (got == null) return null;
-    if (got.length < 2) return [];
-    out.push(...(out.length > 0 ? got.slice(1) : got));
-  }
-  return out;
-}
-
-/** Sparse drive via Routes. null = couldn't ask (limit, failure): don't cache. */
-async function routedDrive(key: string, pts: DayPoint[]): Promise<TrackPath | null> {
-  const runs = waypointRuns(pts);
+/** The whole drive, piece by piece. null = a call couldn't be made (limit,
+ *  failure): drawn raw now and asked again next time. */
+async function pieceByPiece(key: string, pieces: DrivePiece<DayPoint>[]): Promise<TrackPath | null> {
   const path: [number, number][] = [];
   let anyRoad = false;
-  for (const run of runs) {
-    if (!(await canCall("routes"))) return null;
-    await bump("routes");
-    const got = await routeRun(
-      key,
-      run.map((i) => pts[i]),
-    );
-    if (got == null) return null;
-    // Each stretch is checked on its own: one off-road or badly guessed
-    // stretch is drawn as recorded without losing the roads either side.
-    const stretch = pts.slice(run[0], run[run.length - 1] + 1);
-    const secs = (stretch[stretch.length - 1].at.getTime() - stretch[0].at.getTime()) / 1000;
-    let ok = got.length >= 2 && routeLooksRight(stretch, got, secs);
-    let part: [number, number][] = ok ? got : stretch.map((p) => [p.lat, p.lng]);
-    // A stretch that didn't fit (0.879.5), usually the neighbourhood at either
-    // end, where waypoints a kilometre apart let the route take another
-    // street: asked again through its own points, closer together, before
-    // it's drawn as straight lines through houses.
-    if (!ok && stretch.length >= 3) {
-      const finer = await finerRoute(key, stretch);
-      if (finer === null) return null;
-      if (finer.length >= 2 && routeLooksRight(stretch, finer, secs)) {
-        ok = true;
-        part = finer;
-      }
+  let calls = 0;
+  for (const piece of pieces) {
+    let part: [number, number][] | false | null = false;
+    if (calls < MAX_CALLS) {
+      const api = piece.kind === "snap" ? "roads" : "routes";
+      if (!(await canCall(api))) return null; // over today's limit: tomorrow
+      await bump(api);
+      calls++;
+      part = piece.kind === "snap" ? await snapPiece(key, piece.pts) : await routePiece(key, piece.pts);
+      if (part === null) return null;
     }
-    if (ok) anyRoad = true;
-    path.push(...(path.length > 0 ? part.slice(1) : part));
+    if (part) anyRoad = true;
+    const drawn = part || asPath(piece.pts);
+    path.push(...(path.length > 0 ? drawn.slice(1) : drawn));
   }
-  return anyRoad && path.length >= 2 ? { path, snapped: true } : raw(pts);
-}
-
-async function roadSnapped(key: string, pts: DayPoint[]): Promise<TrackPath | null> {
-  const chunks: DayPoint[][] = [];
-  for (let i = 0; i < pts.length - 1; i += MAX_PER_CALL - 1) chunks.push(pts.slice(i, i + MAX_PER_CALL));
-
-  const path: [number, number][] = [];
-  const offsets: number[] = [];
-  for (const chunk of chunks) {
-    if (!(await canCall("roads"))) return null; // over today's limit: try again tomorrow
-    await bump("roads");
-    const got = await snapChunk(key, chunk);
-    if (!got) return null; // failed: not cached, tried again next time
-    path.push(...(path.length > 0 ? got.path.slice(1) : got.path));
-    offsets.push(...got.offsets);
-  }
-  return snapLooksRight(offsets) && path.length >= 2 ? { path, snapped: true } : raw(pts);
+  return { path, snapped: anyRoad };
 }
 
 /** Fixes worse than this are left out of a drive's road question when the
@@ -197,11 +146,7 @@ export function sharpFixes(pts: DayPoint[]): DayPoint[] {
 
 let lastPurge = 0;
 
-export async function snappedDrive(
-  key: string | null,
-  userId: string,
-  pts: DayPoint[],
-): Promise<TrackPath> {
+export async function snappedDrive(key: string | null, userId: string, pts: DayPoint[]): Promise<TrackPath> {
   if (pts.length < 2) return raw(pts);
   const startAt = pts[0].at;
   const endAt = pts[pts.length - 1].at;
@@ -222,11 +167,10 @@ export async function snappedDrive(
   if (!key) return raw(pts);
 
   // Fuzzy fixes (a phone on Wi-Fi or cell location, jumping 50–75 m every
-  // few seconds in a neighbourhood) pull the road answer off and fail the
-  // fit (0.879.5): left out of the question, the ends kept.
-  const clean = sharpFixes(pts);
-  const result = isSparse(clean) ? await routedDrive(key, clean) : await roadSnapped(key, clean);
-  if (!result) return raw(pts);
+  // few seconds in a neighbourhood) pull the road answer off (0.879.5): left
+  // out of the question, the ends kept.
+  const result = await pieceByPiece(key, drivePieces(sharpFixes(pts)));
+  if (!result || result.path.length < 2) return raw(pts);
   await prisma.snappedPath.upsert({
     where: { userId_startAt_endAt: { userId, startAt, endAt } },
     create: { userId, startAt, endAt, path: result.path, snapped: result.snapped },

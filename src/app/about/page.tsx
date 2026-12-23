@@ -112,6 +112,7 @@ export default async function AboutPage() {
 
       <section>
         <SectionHeading>Recent changes</SectionHeading>
+        <p className="mb-2 text-sm text-muted">The latest releases. Every one is in CHANGELOG.md in the repository.</p>
         <Card className="divide-y divide-hairline">
           {CHANGES.map((c) => (
             <div key={c.version} className="p-5">

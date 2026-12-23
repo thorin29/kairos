@@ -18,7 +18,6 @@ export type CompanionView = {
   phase: "growing" | "adult" | "deepening" | "shiny";
   incubationPct: number;
   eggReady: boolean;
-  eggCapped: boolean;
   luck: number;
   growth: number;
   pendingGrowth: number;

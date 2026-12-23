@@ -91,11 +91,6 @@ export type CoopData = {
   proposals: CoopProposalView[];
   selected: CoopProposalView | null;
   granted: CoopProposalView | null;
-  /** A goal selected in an EARLIER window that was never checked off. It stays
-   *  live until a parent grants it — that is the whole point of the carry: a
-   *  goal the family picked does not quietly disappear because a month ended.
-   *  Null once granted, or when the current window's goal is the only one. */
-  carried: CoopProposalView | null;
 
   // ---- v0.830 lifecycle ----
   /** The day voting closes this month, its label ("Dec 20"), and whether
@@ -360,8 +355,6 @@ export async function loadCoop(
   const justMissed =
     lastPast?.outcome === "MISSED" && today < addDaysISO(seasonKey, 3) ? lastPast.winner : null;
 
-  // Older apps' "carried": an earlier month's earned reward not done yet.
-  const carried = todo.find((v) => v.seasonKey < seasonKey) ?? null;
   const closeISO = closeISOFor(seasonKey);
 
   return {
@@ -378,7 +371,6 @@ export async function loadCoop(
     proposals: views,
     selected: views.find((v) => v.status === "SELECTED") ?? null,
     granted: views.find((v) => v.status === "GRANTED") ?? null,
-    carried,
     closeISO,
     closeLabel: formatDueShort(closeISO),
     votingOpen: isVotingOpen(today, closeISO) && !winner,

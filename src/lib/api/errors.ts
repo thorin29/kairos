@@ -19,7 +19,10 @@ export type ApiErrorCode =
   | "reauth_required"
   | "validation"
   | "conflict"
-  | "server";
+  | "server"
+  /** 0.884.0: an app build older than MIN_CLIENT_BUILD. 503 so an old app
+   *  keeps its queued changes (it retries 5xx, drops other 4xx) until updated. */
+  | "update_required";
 
 const STATUS: Record<ApiErrorCode, number> = {
   unauthenticated: 401,
@@ -34,6 +37,7 @@ const STATUS: Record<ApiErrorCode, number> = {
   validation: 422,
   conflict: 409,
   server: 500,
+  update_required: 503,
 };
 
 type ErrorBody = {

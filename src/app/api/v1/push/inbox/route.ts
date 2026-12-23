@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const authed = await requireDevice(req);
   if ("response" in authed) return authed.response;
-  return apiOk({ messages: await takeInbox(authed.device.person.id, req.nextUrl.searchParams.get("acks") === "1") });
+  return apiOk({ messages: await takeInbox(authed.device.person.id) });
 }
 
 /** The phone showed these (v0.876.13). Body: { ids: string[] }. */

@@ -340,12 +340,11 @@ const ACK_WAIT_MS = 2 * 60_000;
  * A person's undelivered notifications, marked delivered as they're handed
  * over. v0.876.13 (`acks`: an app that confirms what it showed): ones handed
  * over in the last day but not confirmed within 2 minutes come again, so a
- * dropped connection doesn't lose them. Without it (older apps), handing over
- * counts as shown, as before.
+ * dropped connection doesn't lose them. Always so since 0.884.0 (every app
+ * confirms; the old hand-over-counts-as-shown path went).
  */
 export async function takeInbox(
   userId: string,
-  acks = false,
 ): Promise<
   {
     id: string;
@@ -364,20 +363,18 @@ export async function takeInbox(
   }
   const due = { OR: [{ deliverAfter: null }, { deliverAfter: { lte: new Date(now) } }] };
   const rows = (await prisma.pushMessage.findMany({
-    where: acks
-      ? {
-          userId,
-          AND: [
-            due,
-            {
-              OR: [
-                { deliveredAt: null },
-                { ackedAt: null, deliveredAt: { lt: new Date(now - ACK_WAIT_MS), gt: new Date(now - 86_400_000) } },
-              ],
-            },
+    where: {
+      userId,
+      AND: [
+        due,
+        {
+          OR: [
+            { deliveredAt: null },
+            { ackedAt: null, deliveredAt: { lt: new Date(now - ACK_WAIT_MS), gt: new Date(now - 86_400_000) } },
           ],
-        }
-      : { userId, deliveredAt: null, ...due },
+        },
+      ],
+    },
     orderBy: { createdAt: "asc" },
     take: 50,
     select: { id: true, kind: true, title: true, body: true, link: true, createdAt: true, aboutUserId: true },
@@ -385,7 +382,7 @@ export async function takeInbox(
   if (rows.length > 0) {
     await prisma.pushMessage.updateMany({
       where: { id: { in: rows.map((r) => r.id) } },
-      data: acks ? { deliveredAt: new Date(now) } : { deliveredAt: new Date(now), ackedAt: new Date(now) },
+      data: { deliveredAt: new Date(now) },
     });
   }
   // Whom each is about (v0.859), for the picture on it.

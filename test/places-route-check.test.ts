@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodePolyline, distanceToPath, isSparse, routeLooksRight, waypointRuns } from "@/lib/places/route-check";
+import { decodePolyline, distanceToPath, drivePieces, routeLooksRight } from "@/lib/places/route-check";
 
 // A straight road heading north from an arbitrary origin; ~111 m per 0.001°.
 const road = (n: number, step = 0.001) => Array.from({ length: n }, (_, i) => ({ lat: 40 + i * step, lng: -100 }));
@@ -14,19 +14,37 @@ describe("route-check", () => {
     ]);
   });
 
-  it("calls a drive sparse only when reports are far apart", () => {
-    expect(isSparse(road(20))).toBe(false);
-    expect(isSparse(road(5, 0.01))).toBe(true);
+  it("snaps a drive of close reports in one piece (≤100 points a call)", () => {
+    expect(drivePieces(road(20)).map((p) => [p.kind, p.pts.length])).toEqual([["snap", 20]]);
+    const long = drivePieces(road(250));
+    expect(long.map((p) => p.kind)).toEqual(["snap", "snap", "snap"]);
+    for (const p of long) expect(p.pts.length).toBeLessThanOrEqual(100);
+    // Neighbouring pieces share their end point, so the path joins up.
+    for (let i = 1; i < long.length; i++) expect(long[i].pts[0]).toBe(long[i - 1].pts.at(-1));
   });
 
-  it("thins waypoints and keeps ≤10 intermediates per call", () => {
-    const pts = road(400); // ~44 km
-    const runs = waypointRuns(pts);
-    expect(runs.length).toBeLessThanOrEqual(4);
-    for (const r of runs) expect(r.length).toBeLessThanOrEqual(12);
-    expect(runs[0][0]).toBe(0);
-    expect(runs[runs.length - 1].at(-1)).toBe(399);
-    for (let i = 1; i < runs.length; i++) expect(runs[i][0]).toBe(runs[i - 1].at(-1));
+  it("routes only the gap in a drive with one long quiet stretch (0.884.0)", () => {
+    // 20 close reports, a 2 km gap, 20 more: snap, route the gap, snap.
+    const a = road(20);
+    const b = road(20).map((p) => ({ lat: p.lat + 0.02 + 19 * 0.001, lng: p.lng }));
+    const pieces = drivePieces([...a, ...b]);
+    expect(pieces.map((p) => [p.kind, p.pts.length])).toEqual([
+      ["snap", 20],
+      ["route", 2],
+      ["snap", 20],
+    ]);
+  });
+
+  it("routes a sparse drive through its reports, ≤12 a call", () => {
+    const pieces = drivePieces(road(30, 0.005)); // reports ~555 m apart
+    expect(pieces.every((p) => p.kind === "route")).toBe(true);
+    for (const p of pieces) expect(p.pts.length).toBeLessThanOrEqual(12);
+    expect(pieces[0].pts[0]).toEqual(road(30, 0.005)[0]);
+  });
+
+  it("lets a few close reports between gaps ride along with the route", () => {
+    const pts = [...road(3, 0.005), ...road(3, 0.001).map((p) => ({ lat: p.lat + 0.0101, lng: p.lng })), ...road(3, 0.005).map((p) => ({ lat: p.lat + 0.0171, lng: p.lng }))];
+    expect(drivePieces(pts).map((p) => p.kind)).toEqual(["route"]);
   });
 
   it("measures distance to a path segment", () => {

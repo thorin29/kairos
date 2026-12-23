@@ -2298,17 +2298,7 @@ export async function loadMovementLog(
       };
     }
   }
-  const { suggestion, recentTop } = await movementSuggestionFor({
-    userId,
-    dateISO,
-    slot: slotId,
-    movement,
-    hasTarget: !!target,
-    records,
-    lower: poolRow?.muscleGroup === "LEGS" || poolRow?.muscleGroup === "DEADLIFT",
-    unit,
-    sizes: poolRow ? await bellSizesFor(poolRow.name, poolRow.equipment, unit) : null,
-  });
+  const { suggestion, recentTop } = await movementSuggestionFor({ userId, dateISO, slot: slotId, movement });
   return {
     bar: barOf(poolRow?.equipment),
     sets: daySets.map(setRow),

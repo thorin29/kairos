@@ -1,8 +1,8 @@
 import "server-only";
-import { loadOverdueWorkoutDays, programDayTitle, type TodayPlanned } from "@/lib/queries/workout-log";
+import { loadOverdueWorkoutDays, programDayTitle } from "@/lib/queries/workout-log";
 import { dayProgramInfo } from "@/lib/workouts/program-run";
-import { daySections, dayHeadline, type DayWorkoutIn } from "@/lib/workouts/blocks";
-import type { Metric, MuscleGroup, WorkoutCategory } from "@/lib/workouts/catalog";
+import { daySections, dayHeadline } from "@/lib/workouts/blocks";
+import { asDayWorkout } from "@/lib/workouts/as-day-workout";
 
 /**
  * A missed workout as its own entry among today's (0.882.0): the day it was
@@ -11,19 +11,6 @@ import type { Metric, MuscleGroup, WorkoutCategory } from "@/lib/workouts/catalo
  */
 export type LateWorkoutCard = { date: string; title: string; parts: string[]; done: number; total: number };
 
-function asDayWorkout(w: NonNullable<TodayPlanned>): DayWorkoutIn {
-  return {
-    id: w.plannedWorkoutId,
-    name: w.name,
-    category: (w.category ?? null) as WorkoutCategory | null,
-    muscleGroup: (w.muscleGroup ?? null) as MuscleGroup | null,
-    isRest: false,
-    hasHiit: w.exercises.some((e) => !e.poolExerciseId),
-    movements: w.exercises
-      .filter((e) => e.poolExerciseId)
-      .map((e) => ({ poolExerciseId: e.poolExerciseId, name: e.name, tracked: e.tracked !== false, metric: e.metric as Metric })),
-  };
-}
 
 export async function lateWorkoutCards(userId: string, todayISO: string): Promise<LateWorkoutCard[]> {
   const days = await loadOverdueWorkoutDays(userId, todayISO);

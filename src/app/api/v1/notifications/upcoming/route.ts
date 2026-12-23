@@ -120,7 +120,8 @@ export async function GET(req: NextRequest) {
   // carries its alert instants, worked out in the household zone, and when
   // it's due, so the phone can word "Due in 1 hour". Alerts from the last day
   // and a half stay in so a phone that was off can catch up while the task is
-  // still ahead. `minute` stays for older apps (one time on the due day).
+  // still ahead. (`minute`, one time on the due day for older apps, went in
+  // 0.884.0: an old one-time reminder is already among the alerts.)
   const taskRows = saved && !prefs.tasks ? [] : await prisma.task.findMany({
     where: {
       userId: uid,
@@ -137,15 +138,13 @@ export async function GET(req: NextRequest) {
     const alerts = alertTimes(dueISO, t.dueMinute, reminders, tz).filter(
       (ms) => ms >= now - 36 * 3_600_000 && ms <= windowEnd.getTime(),
     );
-    const legacy = t.notifyMinutes != null && dueISO <= toISO;
-    if (alerts.length === 0 && !legacy) continue;
+    if (alerts.length === 0) continue;
     const [y, mo, d] = dueISO.split("-").map(Number);
     const dm = t.dueMinute ?? 0;
     tasks.push({
       id: t.id,
       title: t.title,
       dueISO,
-      minute: t.notifyMinutes ?? 0,
       dueMinute: t.dueMinute,
       dueMs: zonedToUtc(y, mo, d, Math.floor(dm / 60), dm % 60, 0, tz).getTime(),
       alerts,

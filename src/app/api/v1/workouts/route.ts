@@ -13,8 +13,8 @@ import {
   loadWeekStrip,
   type TodayPlanned,
   pausedLine, dayProgramBlocks } from "@/lib/queries/workout-log";
-import { dayHeadline, daySections, type DayWorkoutIn } from "@/lib/workouts/blocks";
-import type { Metric, MuscleGroup, WorkoutCategory } from "@/lib/workouts/catalog";
+import { dayHeadline, daySections } from "@/lib/workouts/blocks";
+import { asDayWorkout } from "@/lib/workouts/as-day-workout";
 import { dayOfWeek, todayISO } from "@/lib/dates";
 import { orderForDay } from "@/lib/workouts/day-order";
 import { cardioDay, simplePlansFor } from "@/lib/workouts/cardio-run";
@@ -78,21 +78,16 @@ export async function GET(req: NextRequest) {
     Promise.all(overdue.map(async (o) => ({ ...o, workouts: await withSets(o.date, o.workouts) }))),
     loadWeekStrip(userId, today),
   ]);
-  const first = dayWorkouts[0] ?? null;
   const program = await dayProgramInfo(userId, date);
   // Two programs that day (v0.749): each its own workout.
   const programBlocks = await dayProgramBlocks(userId, date);
   return apiOk({
     date,
     loggable: dayWorkouts.length > 0,
-    // All of the day's planned workouts (Core, Arms, ...). Older clients that
-    // read the single fields still get the first one.
+    // All of the day's planned workouts (Core, Arms, ...).
     workouts: dayWorkouts,
     // Past days whose workout is still pending, each with its own plan.
     overdue: overdueDays,
-    plannedWorkoutId: first?.plannedWorkoutId ?? null,
-    name: first?.name ?? null,
-    exercises: first?.exercises ?? [],
     // On a program day the program and its main lift, as on the home card
     // (v0.626), or on a past day what was logged in it ("5/3/1 · Legs",
     // v0.627); else the kinds of work (v0.625); else what was logged.
@@ -160,23 +155,3 @@ export async function GET(req: NextRequest) {
   });
 }
 
-/** The phone's plan shape, read the way the day page lays it out. A one-result
- *  plan (HIIT) carries a single movement with no id. */
-function asDayWorkout(w: NonNullable<TodayPlanned>): DayWorkoutIn {
-  return {
-    id: w.plannedWorkoutId,
-    name: w.name,
-    category: (w.category ?? null) as WorkoutCategory | null,
-    muscleGroup: (w.muscleGroup ?? null) as MuscleGroup | null,
-    isRest: false,
-    hasHiit: w.exercises.some((e) => !e.poolExerciseId),
-    movements: w.exercises
-      .filter((e) => e.poolExerciseId)
-      .map((e) => ({
-        poolExerciseId: e.poolExerciseId,
-        name: e.name,
-        tracked: e.tracked !== false,
-        metric: e.metric as Metric,
-      })),
-  };
-}

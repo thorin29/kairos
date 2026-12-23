@@ -395,95 +395,31 @@ describe("programs (v0.611)", () => {
   });
 });
 
-describe("suggestions (v0.612)", () => {
+describe("suggestions (v0.612; three cards since 0.884.0)", () => {
   const none = new Set<string>();
-  const base = { today: "2026-10-30", lastTrained: "2026-10-29", feedback: [], light: false, programIntent: null, answered: none };
-  it("welcome back after two weeks off, before anything else", () => {
-    const s = daySuggestion({ ...base, lastTrained: "2026-10-10", feedback: [{ date: "2026-10-29", effort: null, hurt: "KNEE" }] });
-    expect(s?.key).toBe("back");
-    expect(s?.actions[0].answer).toBe("ease");
-  });
-  it("offers to work around a sore spot today loads, then hard days; quiet once answered or already light", () => {
+  const base = { today: "2026-10-30", light: false, programIntent: null, answered: none };
+  it("offers to work around a sore spot today loads; quiet once answered or already light", () => {
     const sore = { area: "SHOULDER", label: "Shoulder", moves: ["Bench press", "Overhead press", "Dip"] };
     const s = daySuggestion({ ...base, sore });
     expect(s?.title).toBe("Your shoulder is marked sore");
     expect(s?.why).toBe("Today has bench press, overhead press and 1 more.");
     expect(s?.actions[0].answer).toBe("around:SHOULDER");
     expect(daySuggestion({ ...base, sore, answered: new Set(["sore"]) })).toBeNull();
-    // A "Something hurt?" answer alone no longer asks: it marks the spot.
-    expect(daySuggestion({ ...base, feedback: [{ date: "2026-10-27", effort: null, hurt: "SHOULDER" }] })).toBeNull();
-    const hard = [
-      { date: "2026-10-29", effort: "TOO_HARD", hurt: null, group: "ARMS" },
-      { date: "2026-10-27", effort: "TOO_HARD", hurt: null, group: "ARMS" },
-      { date: "2026-10-28", effort: "SOLID", hurt: null, group: "CHEST" },
-    ];
-    expect(daySuggestion({ ...base, feedback: hard })?.key).toBe("hard");
-    expect(daySuggestion({ ...base, feedback: hard })?.why).toBe("Arms felt too hard the last 2 times.");
-    // Hard (not too hard), or two groups on one day, never ask (v0.619).
-    const sameDay = [
-      { date: "2026-10-29", effort: "HARD", hurt: null, group: "ARMS" },
-      { date: "2026-10-29", effort: "HARD", hurt: null, group: "ARMS" },
-      { date: "2026-10-28", effort: "HARD", hurt: null, group: "CHEST" },
-    ];
-    expect(daySuggestion({ ...base, feedback: sameDay })).toBeNull();
-    const oneDayTwoMoves = [
-      { date: "2026-10-29", effort: "TOO_HARD", hurt: null, group: "ARMS" },
-      { date: "2026-10-29", effort: "TOO_HARD", hurt: null, group: "ARMS" },
-    ];
-    expect(daySuggestion({ ...base, feedback: oneDayTwoMoves })).toBeNull();
-    const threeDays = [
-      { date: "2026-10-29", effort: "TOO_HARD", hurt: null, group: "ARMS" },
-      { date: "2026-10-28", effort: "TOO_HARD", hurt: null, group: "LEGS" },
-      { date: "2026-10-27", effort: "TOO_HARD", hurt: null, group: "CHEST" },
-    ];
-    expect(daySuggestion({ ...base, feedback: threeDays })?.key).toBe("hard");
-    // Not while a new program or plan settles in.
-    expect(daySuggestion({ ...base, feedback: hard, planChangedOn: "2026-10-25" })).toBeNull();
-    expect(daySuggestion({ ...base, feedback: hard, planChangedOn: "2026-10-01" })?.key).toBe("hard");
-    expect(daySuggestion({ ...base, feedback: hard, light: true })).toBeNull();
-    expect(daySuggestion({ ...base, feedback: hard, programIntent: "LIGHT" })).toBeNull();
+    expect(daySuggestion({ ...base, sore, light: true })).toBeNull();
+    expect(daySuggestion({ ...base, sore, programIntent: "LIGHT" })).toBeNull();
+    expect(daySuggestion(base)).toBeNull();
     expect(recentHurt([{ date: "2026-10-01", effort: null, hurt: "KNEE" }], "2026-10-30")).toBeNull();
   });
-  const mv = {
-    today: "2026-10-30",
-    name: "bench press",
-    muscleGroup: "CHEST" as const,
-    hasTarget: false,
-    lower: false,
-    unit: "lb",
-    feedback: [],
-    lastBestOn: "2026-10-20",
-    answered: none,
-  };
-  const s185 = [{ weight: 135, reps: 5 }, { weight: 185, reps: 3 }];
-  it("next weight after the same top set twice that felt Easy (v0.694: not Solid)", () => {
-    const easy = [{ date: "2026-10-27", sets: s185, effort: "EASY" }, { date: "2026-10-20", sets: s185, effort: null }];
-    const s = movementSuggestion({ ...mv, history: easy });
-    expect(s?.title).toBe("Try 190 for your top set?");
-    expect(s?.weight).toBe(190);
-    expect(movementSuggestion({ ...mv, history: [{ date: "2026-10-27", sets: s185, effort: "SOLID" }, { date: "2026-10-20", sets: s185, effort: null }] })).toBeNull();
-    expect(movementSuggestion({ ...mv, hasTarget: true, history: easy })).toBeNull();
-    // Dumbbells: the next size owned; none heavier, no suggestion.
-    const db = (w: number) => [{ date: "2026-10-27", sets: [{ weight: w, reps: 12 }], effort: "EASY" }, { date: "2026-10-20", sets: [{ weight: w, reps: 12 }], effort: null }];
-    expect(movementSuggestion({ ...mv, sizes: [5, 10, 20], history: db(10) })?.weight).toBe(20);
-    expect(movementSuggestion({ ...mv, sizes: [5, 10, 20], history: db(20) })).toBeNull();
-    expect(movementSuggestion({ ...mv, history: [{ date: "2026-10-27", sets: s185, effort: "HARD" }, { date: "2026-10-20", sets: s185, effort: null }] })).toBeNull();
-  });
+  const mv = { name: "bench press", muscleGroup: "CHEST" as const, answered: none };
   it("a hurt area that works this movement offers a swap", () => {
-    const s = movementSuggestion({ ...mv, history: [], sore: [{ area: "ELBOW", since: "2026-10-29" }] });
+    const s = movementSuggestion({ ...mv, sore: [{ area: "ELBOW", since: "2026-10-29" }] });
     expect(s?.key).toBe("hurt-swap");
-    expect(movementSuggestion({ ...mv, history: [], sore: [{ area: "KNEE", since: "2026-10-29" }] })).toBeNull();
-  });
-  it("a stalled lift: no new best in 6 weeks over 4+ sessions", () => {
-    const h = ["2026-10-27", "2026-10-20", "2026-10-13", "2026-10-06"].map((date) => ({ date, sets: [{ weight: 180, reps: 3 }], effort: null }));
-    expect(movementSuggestion({ ...mv, history: h, lastBestOn: "2026-09-01" })?.key).toBe("stall");
-    expect(movementSuggestion({ ...mv, history: h, lastBestOn: "2026-10-13" })).toBeNull();
+    expect(movementSuggestion({ ...mv, sore: [{ area: "KNEE", since: "2026-10-29" }] })).toBeNull();
+    expect(movementSuggestion(mv)).toBeNull();
   });
   it("big jumps and lighter days", () => {
     expect(bigJump(205, 175)).toBe(17);
     expect(bigJump(190, 185)).toBeNull();
-    expect(lightFactor("light")).toBe(0.8);
-    expect(lightFactor("ease")).toBe(0.9);
     expect(lightFactor("dismiss")).toBeNull();
   });
 });

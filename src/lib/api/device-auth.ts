@@ -282,6 +282,10 @@ export async function authenticateDevice(
   return { status: "ok", device: authed };
 }
 
+/** The oldest app build the server serves (0.884.0: app 0.647.0). Raise it
+ *  when the server drops something an older build still reads. */
+export const MIN_CLIENT_BUILD = 768;
+
 /** Don't rewrite lastSeenAt more often than this; a chatty app would otherwise
  *  write on every request. */
 const LAST_SEEN_THROTTLE_MS = 15 * 60_000;
@@ -469,6 +473,12 @@ export async function requireDevice(
     };
   }
   const buildHeader = Number(req.headers.get("x-client-build"));
+  // Old app builds (0.884.0): the server no longer keeps their data shapes.
+  // Recorded first, so Admin → Devices shows which phone still needs it.
+  if (Number.isFinite(buildHeader) && buildHeader > 0 && buildHeader < MIN_CLIENT_BUILD) {
+    await touchDevice(result.device.deviceId, buildHeader, req.headers.get("x-client-version"));
+    return { response: apiError("update_required", "Update the Kairos app to keep using it: Settings → Software update.") };
+  }
   await touchDevice(
     result.device.deviceId,
     Number.isFinite(buildHeader) && buildHeader > 0 ? buildHeader : null,
