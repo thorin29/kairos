@@ -1792,7 +1792,7 @@ function CoreLogger({
         const rungs = h?.rungs() ?? [];
         return h ? { h, move: { name: h.name(), rungs: rungs.length ? rungs : s.rungs, side: pyramidSide(h.name()) } } : null;
       })
-      .filter((x): x is { h: SectionHandle; move: PyramidMove } => !!x && x.move.rungs.length > 0);
+      .filter((x): x is { h: SectionHandle; move: PyramidMove } => !!x && x.move.rungs.some((r) => r > 0));
     if (list.length) setGuided({ handles: list.map((x) => x.h), moves: list.map((x) => x.move), hold: pyramid[0].s.hold });
   };
   // Log logs what's typed; Back keeps it as a draft (v0.665).
@@ -1815,10 +1815,10 @@ function CoreLogger({
       <h2 className="font-display text-2xl font-semibold">{title}</h2>
       {pyramid.length > 0 && !skipped && (
         <section className="rounded-2xl border border-hairline bg-surface px-4 py-3 text-sm">
-          <p className="font-semibold">Round by round</p>
+          <p className="font-semibold">One exercise at a time</p>
           <p className="mt-1 text-muted">
-            Every rep is a {pyramid[0].s.hold}-second hold. Do each movement at its first number, then each at the second,
-            then the third. Start runs it for you.
+            Every rep is a {pyramid[0].s.hold}-second hold: 6, then 4, then 2, then the next exercise. Start runs it from
+            your first open set.
           </p>
         </section>
       )}
@@ -2143,7 +2143,8 @@ function MovementLogger({
       );
     },
     feel: (e: Effort | null, h: HurtArea | null) => saveFeedback(e, h),
-    rungs: () => (skipped ? [] : (log?.target?.sets ?? []).map((x) => x.reps ?? 0)),
+    // A set already ticked is 0, so the timer starts at the first open one (v0.890).
+    rungs: () => (skipped ? [] : (log?.target?.sets ?? []).map((x, i) => (rows[i]?.saved ? 0 : (x.reps ?? 0)))),
     fillReps: (list: (number | null)[]) => {
       setRows((cur) =>
         cur.map((x, i) => (i < list.length && list[i] != null && !x.saved ? { ...x, r: String(list[i]), saved: false } : x)),
@@ -2448,6 +2449,9 @@ function MovementLogger({
                         >
                           <DumbbellIcon className="h-4 w-4" />
                         </button>
+                      ) : log?.pyramid ? (
+                        // A pyramid's sets are its rungs (v0.890): none removed.
+                        <span aria-hidden className="h-11 w-11" />
                       ) : (
                         <button
                           type="button"
@@ -2505,6 +2509,8 @@ function MovementLogger({
             })}
 
             <div className="flex flex-wrap items-center gap-2 pt-3">
+              {/* A pyramid's sets are its rungs (v0.890): none added. */}
+              {!log?.pyramid && (
               <button
                 type="button"
                 onClick={addSet}
@@ -2513,6 +2519,7 @@ function MovementLogger({
                 <PlusIcon className="h-4 w-4" />
                 Add set
               </button>
+              )}
               {!anyEntered && hasHints && !embedded && (
                 <button
                   type="button"

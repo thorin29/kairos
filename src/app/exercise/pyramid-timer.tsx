@@ -18,7 +18,7 @@ import {
   type TimerState,
 } from "./timer-kit";
 
-/** The reset between holds and between rounds, in seconds (v0.888). */
+/** The reset between holds and the rest between sets, in seconds (v0.888). */
 export const PYRAMID_RESETS = [3, 5, 10] as const;
 export const PYRAMID_ROUND_RESTS = [15, 30, 45, 60] as const;
 const K = "kairos.pyramid.";
@@ -26,10 +26,11 @@ const K = "kairos.pyramid.";
 type Phase = "idle" | "lead" | "run" | "paused" | "done";
 
 /**
- * The guided pyramid (v0.888), the McGill Big 3 way: round by round, every
- * movement's holds at that round's rung, counted down — a hold, a short
- * reset, the next hold, left and right in turn — then a rest before the next
- * round. Stop any time: the holds finished fill the sets, the rest stay open.
+ * The guided pyramid (v0.888), the McGill Big 3 way, one movement at a time
+ * (v0.890): each open set's holds counted down — a hold, a short reset, the
+ * next hold, sides as the movement goes — then a rest before the next set.
+ * It starts at the first open set. Stop any time: the holds finished fill the
+ * sets, the rest stay open.
  */
 export function PyramidTimer({
   title,
@@ -141,18 +142,15 @@ export function PyramidTimer({
   const nextHold = steps
     .slice(step ? at + (step.kind === "hold" ? 1 : 0) : 0)
     .find((s) => s.kind === "hold");
-  const round =
-    (holdStep ?? nextHold)?.kind === "hold"
-      ? ((holdStep ?? nextHold) as { round: number }).round
-      : 0;
-  const rounds = Math.max(...moves.map((m) => m.rungs.length));
+  // What's now or next: its movement, set and side, in few words (v0.890).
+  const cur = (holdStep ?? nextHold) as Extract<(typeof steps)[number], { kind: "hold" }> | undefined;
   const holdsDone = steps
     .slice(0, step ? at : phase === "done" ? steps.length : 0)
     .filter((s) => s.kind === "hold").length;
-  const describe = (s: (typeof steps)[number] | undefined) =>
-    s?.kind === "hold"
-      ? `${moves[s.move].name} ${s.rep} of ${s.of}${s.side ? ` · ${s.side}` : ""}`
-      : null;
+  const sideText = (s: Extract<(typeof steps)[number], { kind: "hold" }>) =>
+    s.side ? `${s.side}${moves[s.move].side === "alternate" ? " bent" : ""} · ` : "";
+  const describe = (s: (typeof steps)[number] | undefined, withMove: boolean) =>
+    s?.kind === "hold" ? `${withMove ? `${moves[s.move].name} · ` : ""}${sideText(s)}${s.rep} of ${s.of}` : null;
 
   const word =
     phase === "idle"
@@ -164,10 +162,12 @@ export function PyramidTimer({
           : phase === "paused"
             ? "Paused"
             : holdStep
-              ? `Hold${holdStep.side ? ` · ${holdStep.side}` : ""}`
-              : step?.kind === "rest" && step.between === "rounds"
+              ? "Hold"
+              : step?.kind === "rest" && step.between === "sets"
                 ? "Rest"
-                : "Reset";
+                : step?.kind === "rest" && step.between === "sides"
+                  ? "Switch sides"
+                  : "Reset";
   const state: TimerState =
     phase === "idle"
       ? "idle"
@@ -204,28 +204,18 @@ export function PyramidTimer({
             },
           ];
 
-  const rungText = (r: number) =>
-    moves.map((m) => m.rungs[r] ?? 0).every((n, _, a) => n === a[0])
-      ? `${moves[0]?.rungs[r] ?? 0} each`
-      : "";
   const caption =
     phase === "done"
       ? `${holdsDone} of ${holdsTotal} holds`
-      : `Round ${round + 1} of ${rounds}${rungText(round) ? ` · ${rungText(round)}` : ""}`;
+      : cur
+        ? `Set ${cur.round + 1} of ${moves[cur.move].rungs.length} · ${cur.of} holds`
+        : title;
 
   return (
     <TimerFace
       label={`${title} timer`}
       caption={caption}
-      heading={
-        holdStep
-          ? moves[holdStep.move].name
-          : step?.kind === "rest"
-            ? nextHold?.kind === "hold"
-              ? `Next: ${moves[nextHold.move].name}`
-              : title
-            : title
-      }
+      heading={cur ? moves[cur.move].name : title}
       clock={clockText(phase === "idle" ? hold : remaining)}
       state={state}
       word={word}
@@ -237,8 +227,11 @@ export function PyramidTimer({
             : 0
       }
       bar={[holdsDone, holdsTotal]}
-      now={describe(holdStep ?? undefined)}
-      next={describe(nextHold && nextHold !== holdStep ? nextHold : undefined)}
+      now={describe(holdStep ?? undefined, false)}
+      next={describe(
+        nextHold && nextHold !== holdStep ? nextHold : undefined,
+        !!nextHold && nextHold.kind === "hold" && nextHold.move !== cur?.move,
+      )}
       buttons={buttons}
       onBack={() => (phase === "idle" || phase === "done" ? onClose() : stop())}
     >
@@ -246,11 +239,6 @@ export function PyramidTimer({
         phase === "idle" ? (
           <>
             <p className="tabular mb-3 text-sm" style={{ color: ink.soft }}>
-              {moves
-                .map((m) => m.rungs.join("-"))
-                .every((r, _, a) => r === a[0])
-                ? `${moves[0]?.rungs.join("-")} · `
-                : ""}
               {hold} s holds · about {Math.round(pyramidSeconds(steps) / 60)}{" "}
               min
             </p>
@@ -276,7 +264,7 @@ export function PyramidTimer({
               }}
             />
             <span className="mt-3 text-sm" style={{ color: ink.soft }}>
-              Rest between rounds
+              Rest between sets
             </span>
             <SecondChips
               options={PYRAMID_ROUND_RESTS}

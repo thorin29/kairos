@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.889.0";
+export const APP_VERSION = "0.890.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -235,6 +235,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.890.0",
+    summary: [
+      "McGill Big 3 runs one exercise at a time: curl-up 6, 4, 2, then side plank, then bird dog. Curl-ups switch the bent knee every hold, side planks do the whole set on one side then the other, and bird dogs switch sides every hold. Start begins at your first open set (a ticked set is skipped and kept), the timer face says less (Hold, Reset, Switch sides, Rest; \"Right knee bent · 2 of 4\"), and McGill sets have no remove or Add set.",
+    ],
+  },
+  {
     version: "0.889.0",
     summary: [
       "Workout days shows only the lift groups again: Arms, Back, Chest, Core, Deadlift, Full body, Legs, Shoulders. Lower back counts as Back. Weighted holds, slams and club swings no longer get a color each; on the progress page they're together under Other training, after the lift groups. A Russian twist saved without a group charts under Core, as the library files it.",
@@ -426,15 +432,6 @@ export const CHANGES: Change[] = [
       "A day's visits are saved again when its points arrive late (a phone that was offline, or sends in batches), so the evening isn't missing.",
       "A phone that was off for days no longer starts its next day with a made-up stop since 12:00 AM or a drive from where it was.",
       "Very busy days (a drive followed live, an all-day hike) keep their end: older points are thinned instead of the newest being cut.",
-    ],
-  },
-  {
-    version: "0.876.13",
-    summary: [
-      "Family map wakes the phones only while someone is looking: for 10 minutes after it's opened or touched (or while following someone). A map left open on a tablet no longer keeps everyone's GPS on all day.",
-      "Recurring tasks stay on paused days (the dog's vitamin still needs doing); the pause sweep no longer removes them, which also ends a back-and-forth that pinged every phone.",
-      "Notifications aren't lost on a dropped connection: the app confirms what it showed, and anything not confirmed comes again after 2 minutes. Held ones that came due while the server was down still go out.",
-      "A push error only forgets a phone when Google says the phone's registration is gone; waiting refresh pings collapse into one for a sleeping phone; refresh pings are capped at 20 an hour.",
     ],
   },
 ];

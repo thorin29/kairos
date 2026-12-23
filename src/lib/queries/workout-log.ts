@@ -2089,11 +2089,13 @@ export type MovementLog = {
   holdWeight?: number | null;
   /** Done a side at a time, a set per side (v0.642): its timer switches sides. */
   sides?: boolean;
-  /** Pyramid holds (v0.888): each rep's seconds, and how the sides go —
-   *  "each" (left and right every rep), "legs" (switch the bent knee
-   *  halfway) or null. The guided timer runs the day's pyramid movements
-   *  round by round. Absent when not a pyramid. */
-  pyramid?: { hold: number; side: "each" | "legs" | null } | null;
+  /** Pyramid holds (v0.888): each rep's seconds, and how the sides go
+   *  (v0.890) — "alternate" (one hold at a time, switching every hold: the
+   *  curl-up's bent knee), "each" (both sides every rep, switching every
+   *  hold: bird dog), "block" (the set on one side, then the other: side
+   *  plank) or null. The guided timer runs the day's pyramid movements one
+   *  at a time. Absent when not a pyramid. */
+  pyramid?: { hold: number; side: import("@/lib/workouts/pyramid").PyramidSide } | null;
   /** Loaded on a bar (v0.791), from the movement's equipment: "barbell" or
    *  "ez". Its set rows offer the plate calculator in place of remove. */
   bar?: "barbell" | "ez" | null;

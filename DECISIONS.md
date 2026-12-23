@@ -1,5 +1,19 @@
 # Decisions
 
+## 0.890.0 / app 0.652.0 — McGill Big 3: one exercise at a time
+
+0.888.0 ran the Big 3 in rounds (all three at 6, then 4, then 2), and I told the owner that was how it's supposed to be done. It's one of two ways people write it up; most describe each exercise's pyramid in turn, which is also how the screen lists the sets, so the timer didn't match the page. It also always started at the curl-up's first set, ignoring ticked sets.
+
+Owner's rules:
+- One exercise at a time, in screen order: each movement's 6-4-2, then the next.
+- Curl-up: switch the bent knee every hold ("alternate": a set of 6 is 6 holds).
+- Side plank: every hold of the set on one side, then the same on the other ("block": 6 left, then 6 right).
+- Bird dog: both sides every rep, switching sides every hold ("each": 6 per side).
+- The timer starts at the first open set (a ticked set's rung is 0 and skipped) and fills only the sets it timed.
+- The face says little: Hold / Reset / Switch sides / Rest; the rows say "Right knee bent · 2 of 4". The rest between sets (30 s) is also the rest before the next exercise.
+- A pyramid's set rows have no remove and no Add set: the sets are the rungs.
+- The movement log's `pyramid.side` is now "alternate" | "each" | "block" | null.
+
 ## 0.889.0 / app 0.651.0 — Workout days: lift groups only
 
 Workout days had grown a category per movement: Russian twist, Farmer hold, Plate pinch, Ball slam, Club swipe, Overhead, Lower back. The grid gave any movement without a muscle group its own color and legend entry (by design since an ungrouped movement was rare), and recent releases started recording weights on holds, slams and twists, which put them on the chart.

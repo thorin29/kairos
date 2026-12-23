@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.890.0
+
+- McGill Big 3 runs one exercise at a time: curl-up 6, 4, 2, then side plank, then bird dog. Curl-ups switch the bent knee every hold, side planks do the whole set on one side then the other, and bird dogs switch sides every hold. Start begins at your first open set (a ticked set is skipped and kept), the timer face says less (Hold, Reset, Switch sides, Rest; "Right knee bent · 2 of 4"), and McGill sets have no remove or Add set.
+
 ## 0.889.0
 
 - Workout days shows only the lift groups again: Arms, Back, Chest, Core, Deadlift, Full body, Legs, Shoulders. Lower back counts as Back. Weighted holds, slams and club swings no longer get a color each; on the progress page they're together under Other training, after the lift groups. A Russian twist saved without a group charts under Core, as the library files it.
