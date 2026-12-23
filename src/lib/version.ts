@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.886.0";
+export const APP_VERSION = "0.886.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -234,6 +234,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.886.1",
+    summary: [
+      "Import history: the file picker is a proper Choose file button, with the file's name beside it.",
+    ],
+  },
+  {
     version: "0.886.0",
     summary: [
       "Bible reading history: Admin → Bible → Import history brings in reading from before Kairos for the family or one person, from a simple file (one line per day). A preview shows what it adds and anything already in Kairos for those dates; each import can be removed. History counts toward times read, milestones and finished plans, and never changes a plan's progress.",
@@ -424,9 +430,5 @@ export const CHANGES: Change[] = [
   {
     version: "0.876.9",
     summary: ["Lunges, step-ups and dead bugs say \u201ceach side\u201d too: their reps are per leg or side."],
-  },
-  {
-    version: "0.876.8",
-    summary: ["Rotational slam, side bend, thoracic rotation and single-leg bridges and deadlifts say \u201ceach side\u201d on their targets, like rotational throws and Pallof presses."],
   },
 ];

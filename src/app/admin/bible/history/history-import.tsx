@@ -18,6 +18,7 @@ export function HistoryImport({ people, imports }: { people: { id: string; name:
   const [who, setWho] = useState("family");
   const [name, setName] = useState("");
   const [text, setText] = useState("");
+  const [fileName, setFileName] = useState<string | null>(null);
   const [preview, setPreview] = useState<HistoryPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -55,6 +56,7 @@ export function HistoryImport({ people, imports }: { people: { id: string; name:
       setDone(`Imported ${n(preview?.chapters ?? 0)} chapters.`);
       setPreview(null);
       setText("");
+      setFileName(null);
       router.refresh();
     });
   }
@@ -86,7 +88,23 @@ export function HistoryImport({ people, imports }: { people: { id: string; name:
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="History" className="h-10 w-full rounded-lg border border-hairline bg-surface px-3" />
           </label>
         </div>
-        <input type="file" accept=".csv,text/csv,text/plain" onChange={(e) => pickFile(e.target.files?.[0])} className="block text-sm" />
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex h-10 cursor-pointer items-center rounded-full bg-accent px-5 text-sm font-semibold text-white hover:opacity-90">
+            Choose file
+            <input
+              type="file"
+              accept=".csv,text/csv,text/plain"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                setFileName(f?.name ?? null);
+                void pickFile(f);
+                e.target.value = "";
+              }}
+              className="sr-only"
+            />
+          </label>
+          <span className="text-sm text-muted">{fileName ?? "No file chosen"}</span>
+        </div>
         {busy && <p className="text-sm text-muted">Reading…</p>}
         {error && <p className="text-sm text-red-700">{error}</p>}
         {done && <p className="text-sm font-medium">{done}</p>}
