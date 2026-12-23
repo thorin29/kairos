@@ -183,9 +183,14 @@ export default async function AdminBiblePage({ searchParams }: { searchParams: P
             pick up where the published plan leaves off, so nothing gets read
             twice by accident.
           </p>
-          <ButtonLink href="/admin/bible/generate" variant="filled">
-            Build a plan
-          </ButtonLink>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/bible/plans?for=family" variant="outlined">
+              Choose a plan
+            </ButtonLink>
+            <ButtonLink href="/admin/bible/generate" variant="filled">
+              Build a plan
+            </ButtonLink>
+          </div>
         </Card>
       </section>
 

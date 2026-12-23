@@ -1,5 +1,6 @@
 "use server";
 
+import { startLibraryPlan } from "@/lib/bible/plan-library-start";
 import { requireInteractive, requireCanActFor } from "@/lib/gate";
 import { isAdmin } from "@/lib/session";
 import {
@@ -71,4 +72,18 @@ export async function startOverAction(ownerId: string | null, endPlan = false): 
   }
   await startOver(ownerId);
   return { error: null };
+}
+
+/** Start a plan from the library (0.887.0): the family's (a parent) or one person's. */
+export async function startLibraryPlanAction(
+  target: { scope: "family" } | { scope: "mine"; userId: string },
+  input: { key: string; startISO: string; weekdays: number[]; fit: "extend" | "stay" },
+): Promise<{ error: string | null; endISO?: string }> {
+  await requireInteractive();
+  if (target.scope === "family") {
+    if (!(await isAdmin())) return { error: "Only a parent can start a family plan." };
+    return startLibraryPlan(null, input);
+  }
+  await requireCanActFor(target.userId);
+  return startLibraryPlan(target.userId, input);
 }

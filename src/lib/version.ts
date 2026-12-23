@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.886.2";
+export const APP_VERSION = "0.887.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -235,6 +235,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.887.0",
+    summary: [
+      "Choose a plan: a library of 7 ready-made Bible reading plans (Chronological, Order of Writing, Straight Through, Daily Genre, Four Tracks, Whole Bible in 5½ Months, Monthly New Testament). Pick one for yourself or the family, a start date and reading days; dropping a day asks whether to extend the schedule or stay within it. It starts as a normal plan (a family one as a draft to publish). On your Bible page, and Admin → Bible → New plan.",
+    ],
+  },
+  {
     version: "0.886.2",
     summary: [
       "Import history: each import has \"Counts toward current progress\" (on by default for the family). With it on, the history leads into the progress bars, so clearing the old checkmarks and importing the dated history keeps the family where it was. With it off, it counts toward times read and milestones only.",
@@ -429,9 +435,5 @@ export const CHANGES: Change[] = [
   {
     version: "0.876.11",
     summary: ["Russian twists take a weight, for a ball, plate or dumbbell held; leave it blank for bodyweight."],
-  },
-  {
-    version: "0.876.10",
-    summary: ["Club mills, swipes, front raises and torch presses say \u201ceach side\u201d. Shield casts and front swings keep the Clubs program's two-hand and one-hand weeks."],
   },
 ];

@@ -983,6 +983,14 @@ scope=mine (0.886.0): times read, milestones and totals also count the family's
 reading and imported history (source "history"); the bars count only this
 person's own plan and marks, as before.
 
+GET  /api/v1/reading/library        -> { "plans":[ { "key","name","blurb","kind":"bible"|"nt",
+           "fit":"both"|"weekly"|"monthly","length","perDay" } ], "canFamily" }
+POST /api/v1/reading/library        { "key","scope":"mine"|"family","startISO","weekdays":[0..6],
+                                      "fit":"extend"|"stay","preview"? }
+         0.887.0, the plan library. preview -> { "asWritten","extend","stay": { "endISO","perDay" } }
+         and saves nothing; otherwise -> { "endISO" }. Family (a parent) is a new draft; mine
+         replaces this person's plan from the start date. "weekly"/"monthly" plans always stay.
+
 POST /api/v1/reading/log           { "passage","date":"YYYY-MM-DD","clientId" } -> the mine payload
          0.886.0: a passage read outside any plan. Counts like an added reading
          (times read, totals), never restarts a bar or moves a plan. The same

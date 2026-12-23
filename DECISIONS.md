@@ -1,5 +1,27 @@
 # Decisions
 
+## 2026-12 — The plan library (0.887.0)
+
+Seven ready-made plans to pick and start, like workout programs
+(src/lib/bible/plan-library.ts, readings in plan-library-data.ts, made from
+the owner's own reading spreadsheets; translations dropped).
+
+- **Whole chapters only** (owner's call): each chapter sits on the day its
+  plan finished it, so the tracker counts each once. Days left with nothing
+  were dropped; test/plan-library.test.ts checks every whole-Bible plan reads
+  all 1,189 chapters exactly once however it's laid out.
+- **Dropping reading days:** extend (same daily reading, later end) or stay
+  (same end date; the plan's days are spread over fewer reading days, a day
+  sometimes taking two, each day's readings kept together).
+- **Daily Genre** keeps a kind of book on each weekday, so it only stays: a
+  dropped weekday's reading moves to the next reading day. **Monthly New
+  Testament** reads a passage every reading day of a month, months counted
+  from the start date.
+- **Starting one reuses the plan import** (dated text into importPlanCore):
+  a family plan is a new draft to publish, a personal one replaces the
+  person's plan from the start date. Nothing new to keep in step.
+- The family's 2023 plan was left out: it can be built in Kairos by hand.
+
 ## 2026-12 — History can count toward progress (0.886.2)
 
 0.886.0 made every history import count-only (times read, never the bars).

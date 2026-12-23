@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.887.0
+
+- Choose a plan: a library of 7 ready-made Bible reading plans (Chronological, Order of Writing, Straight Through, Daily Genre, Four Tracks, Whole Bible in 5½ Months, Monthly New Testament). Pick one for yourself or the family, a start date and reading days; dropping a day asks whether to extend the schedule or stay within it. It starts as a normal plan (a family one as a draft to publish). On your Bible page, and Admin → Bible → New plan.
+
 ## 0.886.2
 
 - Import history: each import has "Counts toward current progress" (on by default for the family). With it on, the history leads into the progress bars, so clearing the old checkmarks and importing the dated history keeps the family where it was. With it off, it counts toward times read and milestones only.

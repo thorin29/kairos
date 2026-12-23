@@ -99,6 +99,9 @@ function PlanView({
           <a href="/bible/import" className="font-medium text-accent hover:underline">
             Import
           </a>
+          <a href="/bible/plans" className="font-medium text-accent hover:underline">
+            Choose a plan
+          </a>
           <button
             type="button"
             disabled={pending}
@@ -228,7 +231,12 @@ function PlanCreator({
 
   return (
     <div className="rounded-2xl border border-hairline p-4">
-      <p className="mb-3 font-medium">Create a reading plan</p>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <p className="font-medium">Create a reading plan</p>
+        <a href="/bible/plans" className="text-sm font-medium text-accent hover:underline">
+          Or choose a ready-made plan
+        </a>
+      </div>
 
       <input
         value={name}
