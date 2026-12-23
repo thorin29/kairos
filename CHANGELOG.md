@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.889.0
+
+- Workout days shows only the lift groups again: Arms, Back, Chest, Core, Deadlift, Full body, Legs, Shoulders. Lower back counts as Back. Weighted holds, slams and club swings no longer get a color each; on the progress page they're together under Other training, after the lift groups. A Russian twist saved without a group charts under Core, as the library files it.
+
 ## 0.888.0
 
 - McGill Big 3, done McGill's way: every rep is a 10-second hold, in a 6-4-2 pyramid done round by round (all three movements at 6, then at 4, then at 2). The side plank and bird dog are each side, and the curl-up switches the bent leg halfway. Start runs it for you: each hold counted down, a short reset between holds, a rest between rounds, and the holds done fill the sets. After an Easy day with every rung done, it adds a rep to each rung (7-5-3, then 8-6-4, up to 10-8-6); the holds stay at 10 seconds.

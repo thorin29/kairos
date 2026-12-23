@@ -3,6 +3,7 @@ import { pauseOn, pauseText, workoutPausesFor } from "@/lib/workouts/pause-run";
 import { swapsFor } from "@/lib/workouts/day-swap-run";
 import { planWeekday, type DaySwap } from "@/lib/workouts/day-swap";
 import { shownGroup } from "@/lib/workouts/involvement";
+import { liftGroupFor } from "@/lib/workouts/library";
 import { REP_BANDS, bandPoints } from "@/lib/workouts/records";
 import { boardWeightSets, loadPersonSets } from "@/lib/queries/person-sets";
 import { prisma } from "@/lib/prisma";
@@ -617,7 +618,9 @@ export async function loadWorkoutsBoard(todayISO: string): Promise<WorkoutsBoard
         exerciseId: id, // pool movement id — the legend/series key
         name: meta.name,
         // The hinge family sits under Deadlift whatever it's filed under (v0.671).
-        muscleGroup: (shownGroup(meta.name, meta.muscleGroup ?? null) as MuscleGroup | "LOWER_BACK" | null) ?? null,
+        // A copy saved without a group takes the library's (v0.889).
+        muscleGroup:
+          (shownGroup(meta.name, meta.muscleGroup ?? liftGroupFor(meta.name)) as MuscleGroup | "LOWER_BACK" | null) ?? null,
         unit: meta.muscleGroup ? weightUnits[meta.muscleGroup] : "",
         color: LINE_COLORS[i % LINE_COLORS.length],
         points: [...perMovementDay.get(id)!.entries()]
@@ -647,7 +650,8 @@ export async function loadWorkoutsBoard(todayISO: string): Promise<WorkoutsBoard
       allSeries.push({
         exerciseId: b.id,
         name: b.name,
-        muscleGroup: (shownGroup(b.name, (b.muscleGroup as MuscleGroup) ?? null) as MuscleGroup | "LOWER_BACK" | null) ?? null,
+        muscleGroup:
+          (shownGroup(b.name, (b.muscleGroup as MuscleGroup) ?? liftGroupFor(b.name)) as MuscleGroup | "LOWER_BACK" | null) ?? null,
         unit: "reps",
         color: LINE_COLORS[allSeries.length % LINE_COLORS.length],
         points: b.points,

@@ -1,5 +1,16 @@
 # Decisions
 
+## 0.889.0 / app 0.651.0 — Workout days: lift groups only
+
+Workout days had grown a category per movement: Russian twist, Farmer hold, Plate pinch, Ball slam, Club swipe, Overhead, Lower back. The grid gave any movement without a muscle group its own color and legend entry (by design since an ungrouped movement was rare), and recent releases started recording weights on holds, slams and twists, which put them on the chart.
+
+Owner's rules:
+- The grid shows only the lift groups: Arms, Back, Chest, Core, Deadlift, Full body, Legs, Shoulders (`src/lib/workouts/day-groups.ts`). Eight fit the four-column legend as two even rows.
+- Lower back counts as Back (not Deadlift). The body map still shades the lower back.
+- Anything without a group stays off the grid and sits in one "Other training" block on the progress page, after the lift groups, instead of a block each.
+- A household copy saved without a group takes the library's group when the library files it as a lift (`liftGroupFor`): Russian twist → Core (owner), and Club swipe → Core with it, as Rotational slam already was.
+- `test/day-groups.test.ts` fails if any library movement would add a ninth category.
+
 ## 0.888.0 / app 0.650.0 — McGill Big 3 as pyramid holds
 
 McGill Big 3 ran as ordinary grouped sets: 3 × 5–6 curl-ups, side planks of 10–30 seconds, 3 × 5–6 bird dogs, progressing by longer holds. That isn't McGill's method. His Big 3 uses 10-second holds where each hold is a rep, in a descending (Russian) pyramid with short rests, usually done as a circuit at each rung, and progresses by adding reps, not hold time (Harvard Health, ACE, McGill's own writing).

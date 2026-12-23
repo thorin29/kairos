@@ -36,6 +36,7 @@ import { WorkoutPauseButton, WorkoutPausePage } from "./workout-pause";
 import { ActionButton, ActionGroup } from "./action-button";
 import { FamilyWodButton, FamilyWodPage } from "./family-wod";
 import type { SoreSpot } from "@/lib/workouts/sore";
+import { OTHER_BLOCK, OTHER_LABEL, blockOf, dayGroupOf } from "@/lib/workouts/day-groups";
 import { CARDIO_COLOR, CONDITIONING_COLOR, CardioCard, CardioPage, ConditioningCard, ConditioningPage } from "./endurance-charts";
 import { Modal } from "./plan-file-panel";
 import type { CoreMove } from "@/lib/workouts/core-moves";
@@ -818,6 +819,18 @@ const MG_LABEL: Record<string, string> = {
   FOREARMS: "Forearms", UPPER_BACK: "Upper back", FULL_BODY: "Full body", DEADLIFT: "Deadlift", LOWER_BACK: "Lower back",
 };
 
+/** One block per key (v0.889): the body's and the unreachable movements'
+ *  blocks can share one (Other training, Back); Other training stays last. */
+function mergeBlocks(list: { key: string; label: string; items: LiftSeries[] }[]) {
+  const out: { key: string; label: string; items: LiftSeries[] }[] = [];
+  for (const b of list) {
+    const cur = out.find((x) => x.key === b.key);
+    if (cur) cur.items = [...cur.items, ...b.items].sort((a, c) => a.name.localeCompare(c.name));
+    else out.push({ ...b, items: [...b.items] });
+  }
+  return [...out.filter((b) => b.key !== OTHER_BLOCK), ...out.filter((b) => b.key === OTHER_BLOCK)];
+}
+
 /** Series grouped by the muscle group they are planned under, alphabetically. */
 /**
  * One block per muscle group — plus one block per movement that has no group.
@@ -829,12 +842,13 @@ const MG_LABEL: Record<string, string> = {
  * "Other" bucket: it is a peer, not a leftover.
  */
 function byMuscleGroup(series: LiftSeries[]): { key: string; label: string; items: LiftSeries[] }[] {
+  // v0.889 (owner): the lift groups, Lower back under Back, and everything
+  // with no group — weighted holds, slams, club swings — in one Other
+  // training block after them, instead of a block each.
   const map = new Map<string, { label: string; items: LiftSeries[] }>();
   for (const s of series) {
-    // No group: keyed by the movement, so each gets a block of its own.
-    const grouped = s.muscleGroup != null;
-    const key = grouped ? s.muscleGroup! : `__mv:${s.exerciseId}`;
-    const label = grouped ? (MG_LABEL[s.muscleGroup!] ?? s.muscleGroup!) : s.name;
+    const key = blockOf(s.muscleGroup);
+    const label = key === OTHER_BLOCK ? OTHER_LABEL : (MG_LABEL[key] ?? key);
     const cur = map.get(key);
     map.set(key, { label, items: [...(cur?.items ?? []), s] });
   }
@@ -844,7 +858,7 @@ function byMuscleGroup(series: LiftSeries[]): { key: string; label: string; item
       label,
       items: items.sort((a, b) => a.name.localeCompare(b.name)),
     }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+    .sort((a, b) => (a.key === OTHER_BLOCK ? 1 : 0) - (b.key === OTHER_BLOCK ? 1 : 0) || a.label.localeCompare(b.label));
 }
 
 /**
@@ -1106,7 +1120,7 @@ function LiftBlocks({
           )}
         </div>
       ))}
-      {[...groups, ...orphanGroups].map((g) => (
+      {mergeBlocks([...groups, ...orphanGroups]).map((g) => (
         <div key={g.key}>
           <p
             className="text-sm font-semibold"
@@ -1244,7 +1258,9 @@ function LiftDetailPanel({
   // movement — the question is which day you trained, not which bar you held.
   // Matches byMuscleGroup: an ungrouped movement is its own series on the
   // attendance grid too, so it gets its own colour rather than sharing one.
-  const groupOf = (s: LiftSeries) => s.muscleGroup ?? `__mv:${s.exerciseId}`;
+  // v0.889 (owner): only the lift groups; Lower back counts as Back, and a
+  // movement with no group stays off the grid (it's under Other training).
+  const groupOf = (s: LiftSeries): string | null => dayGroupOf(s.muscleGroup);
   // One label resolver for the sort, the tooltips and the legend, so an
   // ungrouped movement reads as its own name everywhere instead of its key.
   const gLabels = new Map<string, string>();
@@ -1252,11 +1268,14 @@ function LiftDetailPanel({
   for (const s of all) {
     if (s.points.length === 0) continue;
     const g = groupOf(s);
-    if (!gLabels.has(g)) gLabels.set(g, s.muscleGroup != null ? (MG_LABEL[g] ?? g) : s.name);
+    if (!g) continue;
+    if (!gLabels.has(g)) gLabels.set(g, MG_LABEL[g] ?? g);
     if (!groupsSeen.includes(g)) groupsSeen.push(g);
   }
   for (const d of extraDays) {
-    for (const g of d.groups) {
+    for (const g0 of d.groups) {
+      const g = dayGroupOf(g0);
+      if (!g) continue;
       if (!gLabels.has(g)) gLabels.set(g, MG_LABEL[g] ?? g);
       if (!groupsSeen.includes(g)) groupsSeen.push(g);
     }
@@ -1275,6 +1294,7 @@ function LiftDetailPanel({
   const movesByDate = new Map<string, Map<string, string[]>>();
   for (const s of all) {
     const g = groupOf(s);
+    if (!g) continue;
     for (const p of s.points) {
       const list = byDate.get(p.date) ?? [];
       if (!list.includes(g)) list.push(g);
@@ -1288,8 +1308,11 @@ function LiftDetailPanel({
   }
   for (const d of extraDays) {
     const list = byDate.get(d.date) ?? [];
-    for (const g of d.groups) if (!list.includes(g)) list.push(g);
-    byDate.set(d.date, list);
+    for (const g0 of d.groups) {
+      const g = dayGroupOf(g0);
+      if (g && !list.includes(g)) list.push(g);
+    }
+    if (list.length) byDate.set(d.date, list);
   }
   const trained = byDate;
   const restSet = new Set(restDays);

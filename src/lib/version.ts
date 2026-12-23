@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.888.0";
+export const APP_VERSION = "0.889.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -235,6 +235,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.889.0",
+    summary: [
+      "Workout days shows only the lift groups again: Arms, Back, Chest, Core, Deadlift, Full body, Legs, Shoulders. Lower back counts as Back. Weighted holds, slams and club swings no longer get a color each; on the progress page they're together under Other training, after the lift groups. A Russian twist saved without a group charts under Core, as the library files it.",
+    ],
+  },
+  {
     version: "0.888.0",
     summary: [
       "McGill Big 3, done McGill's way: every rep is a 10-second hold, in a 6-4-2 pyramid done round by round (all three movements at 6, then at 4, then at 2). The side plank and bird dog are each side, and the curl-up switches the bent leg halfway. Start runs it for you: each hold counted down, a short reset between holds, a rest between rounds, and the holds done fill the sets. After an Easy day with every rung done, it adds a rep to each rung (7-5-3, then 8-6-4, up to 10-8-6); the holds stay at 10 seconds.",
@@ -429,13 +435,6 @@ export const CHANGES: Change[] = [
       "Recurring tasks stay on paused days (the dog's vitamin still needs doing); the pause sweep no longer removes them, which also ends a back-and-forth that pinged every phone.",
       "Notifications aren't lost on a dropped connection: the app confirms what it showed, and anything not confirmed comes again after 2 minutes. Held ones that came due while the server was down still go out.",
       "A push error only forgets a phone when Google says the phone's registration is gone; waiting refresh pings collapse into one for a sleeping phone; refresh pings are capped at 20 an hour.",
-    ],
-  },
-  {
-    version: "0.876.12",
-    summary: [
-      "Every timer shows Get ready on its own screen before you start, like the warm-up timer; a hold done one side at a time also shows its time to switch sides.",
-      "A hold's Timer button times one set (or one side pair) at a time; sets aren't run back to back.",
     ],
   },
 ];

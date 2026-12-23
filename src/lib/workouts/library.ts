@@ -462,3 +462,14 @@ export { watchUrl } from "@/lib/workouts/watch";
  *  v0.677.1): timed as usual, with the weight held beside each time. */
 export const isWeightedHold = (p: { name?: string } | null | undefined) =>
   !!p && /farmer hold|bear-hug hold|overhead kettlebell hold|plate pinch hold/i.test(p.name ?? "");
+
+/**
+ * The muscle group the library files a lift under (v0.889), by name; null
+ * when it isn't a library lift. A household copy saved without a group (a
+ * Russian twist) takes the library's, so it charts with its group rather
+ * than as a category of its own.
+ */
+export function liftGroupFor(name: string): MuscleGroup | null {
+  const k = nameKey(name);
+  return LIBRARY.find((e) => e.category === "WEIGHTS" && nameKey(e.name) === k)?.muscleGroup ?? null;
+}
