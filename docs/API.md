@@ -1295,6 +1295,12 @@ time; a target set adds `warmup: true` on a 5/3/1 warm-up set (40/50/60% ×
 types (Push, Pull, Hinge, Core, Legs, Hamstrings). The week's activity readout
 gives rowing in metres and other distance in the household unit.
 
+v0.888: the movement set log adds `pyramid` (`{ "hold": 10, "side": "each"|"legs"|null }`,
+null when not a pyramid) for a pyramid-holds movement (scheme `pyramid:6-4-2x10`, McGill
+Big 3): its target sets are the rungs (reps = holds), `sides` is false, and its target
+scheme reads "6-4-2 · 10 s holds each side". The app runs the day's pyramid movements
+round by round with its guided timer.
+
 v0.642: the movement set log adds `sides` (true for a movement done a side at
 a time — a set per side). Core workouts' side-at-a-time movements always have
 an even number of sets.

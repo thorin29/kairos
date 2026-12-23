@@ -18,6 +18,7 @@ import { LIBRARY, nameKey } from "@/lib/workouts/library";
 import { PFT_PLANK_MAX_SEC, PFT_PLANK_MIN_SEC } from "@/lib/workouts/heat";
 import { addDays } from "@/lib/dates";
 import { clockText } from "@/lib/workouts/timer";
+import { pyramidSide, pyramidSideText } from "@/lib/workouts/pyramid";
 
 /** How a movement is logged in a core workout. */
 export type CoreKind = "REPS" | "TIME" | "WEIGHT";
@@ -33,6 +34,10 @@ export type CoreMove = {
   /** Reps (REPS, WEIGHT) or seconds (TIME). */
   min: number;
   max: number;
+  /** Pyramid holds (v0.888): the rungs (6-4-2), a set each, every rep a
+   *  `hold`-second hold, done round by round with the workout's others. */
+  pyramid?: number[];
+  hold?: number;
 };
 
 export type CoreWorkout = {
@@ -111,11 +116,21 @@ export const CORE_LIBRARY: readonly CoreWorkout[] = [
     ["Club swipe", "WEIGHT", 3, 8, 10],
     ["Russian twist", "WEIGHT", 3, 20, 30],
   ]),
-  lib("mcgill", "McGill Big 3", 10, "No equipment", [
-    ["McGill curl-up", "REPS", 3, 5, 6],
-    ["Side plank", "TIME", 4, 10, 30],
-    ["Bird dog", "REPS", 3, 5, 6],
-  ]),
+  // McGill's way (v0.888): 10-second holds in a 6-4-2 pyramid, round by
+  // round — every movement at 6, then at 4, then at 2 — moving up a rep a
+  // rung, never longer holds. The side plank and bird dog are each side.
+  {
+    ...lib("mcgill", "McGill Big 3", 15, "No equipment", []),
+    moves: ["McGill curl-up", "Side plank", "Bird dog"].map((name) => ({
+      name,
+      kind: "REPS" as const,
+      sets: 3,
+      min: 6,
+      max: 6,
+      pyramid: [6, 4, 2],
+      hold: 10,
+    })),
+  },
 ];
 
 /**
@@ -457,11 +472,13 @@ export function libraryKeyFor(name: string): string | null {
 
 /** A move's set scheme, as plan entries store it (programs.ts). */
 export function coreScheme(m: CoreMove): string {
+  if (m.pyramid?.length) return `pyramid:${m.pyramid.join("-")}x${m.hold ?? 10}`;
   if (m.kind === "TIME") return `hold:${m.sets}x${m.min}-${m.max}`;
   return m.min === m.max ? `same:${m.sets}x${m.min}` : `range:${m.sets}x${m.min}-${m.max}`;
 }
 
 export function coreMetric(m: CoreMove): "REPS" | "DURATION" | "WEIGHT" {
+  if (m.pyramid?.length) return "REPS";
   if (m.kind === "TIME") return "DURATION";
   // A move done with a ball or a bell takes its weight too (v0.676.1), even
   // in an own workout saved as reps only.
@@ -497,6 +514,10 @@ export const worksEachSide = (name: string) =>
 
 /** "3 × 8–12", "3 × 0:30–0:45", "1 × 1:10–3:45", "3 × 40 yd" (a carry). */
 export function coreMoveLabel(m: CoreMove): string {
+  if (m.pyramid?.length) {
+    const side = pyramidSideText(pyramidSide(m.name));
+    return `${m.pyramid.join("-")} · ${m.hold ?? 10} s holds${side ? ` ${side}` : ""}`;
+  }
   const f = m.kind === "TIME" ? clockText : String;
   const base = m.min === m.max ? `${m.sets} × ${f(m.min)}` : `${m.sets} × ${f(m.min)}–${f(m.max)}`;
   if (m.kind === "WEIGHT" && /\bcarry\b|farmer/i.test(m.name)) return `${base} yd`;

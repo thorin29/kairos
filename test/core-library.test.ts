@@ -35,6 +35,8 @@ describe("core library", () => {
         const key = libraryKeyFor(m.name);
         expect(key, `${w.name}: ${m.name}`).not.toBeNull();
         const entry = LIBRARY.find((e) => e.key === key)!;
+        // Pyramid holds (v0.888) count holds as reps, a side plank too.
+        if (m.pyramid) continue;
         const want = m.kind === "TIME" ? "DURATION" : m.kind;
         expect(entry.metric, `${w.name}: ${m.name}`).toBe(want);
         void kindOf;
@@ -130,7 +132,8 @@ describe("sides and clock entry (v0.642)", () => {
     expect(switchesSides("Suitcase carry")).toBe(true);
     expect(switchesSides("Plank")).toBe(false);
     expect(switchesSides("Farmer carry")).toBe(false);
-    for (const w of CORE_LIBRARY) for (const m of w.moves) if (switchesSides(m.name)) expect(m.sets % 2, `${w.name}: ${m.name}`).toBe(0);
+    // A pyramid's sets are its rungs, both sides in each (v0.888).
+    for (const w of CORE_LIBRARY) for (const m of w.moves) if (switchesSides(m.name) && !m.pyramid) expect(m.sets % 2, `${w.name}: ${m.name}`).toBe(0);
     expect(cleanCoreMoves([{ name: "Side plank", kind: "TIME", sets: 3, min: 30, max: 45 }])[0].sets).toBe(4);
   });
 

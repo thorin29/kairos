@@ -9,6 +9,9 @@ import { useRouter } from "next/navigation";
 import { planWeekday } from "@/lib/workouts/day-swap";
 import { clockText as clockFromSeconds, secondsFromTyped } from "@/lib/workouts/clock-entry";
 import { SidesTimer } from "./sides-timer";
+import { PyramidTimer } from "./pyramid-timer";
+import { parseScheme, type Scheme } from "@/lib/workouts/programs";
+import { pyramidSide, type PyramidMove } from "@/lib/workouts/pyramid";
 import { useTimerSettings } from "./timer-kit";
 import { STEP_BACK_EVENT } from "@/components/step-back-link";
 import { PRIMARY_BTN, SECONDARY_BTN, SECONDARY_LG, SECONDARY_SM } from "./buttons";
@@ -133,6 +136,10 @@ type SectionHandle = {
   /** Timer times into its open timed sets, in order. */
   fillSeconds: (seconds: number[]) => void;
   feel: (effort: Effort | null, hurt: HurtArea | null) => void;
+  /** Pyramid holds (v0.888): today's rungs, and the guided timer's reps
+   *  into the sets in order (null leaves a set open). */
+  rungs: () => number[];
+  fillReps: (reps: (number | null)[]) => void;
 };
 
 type OpenMovement = {
@@ -1773,6 +1780,21 @@ function CoreLogger({
   const [effort, setEffort] = useState<Effort | null>(null);
   const [hurt, setHurt] = useState<HurtArea | null>(null);
   const timed = moves.some((m) => m.metric === "DURATION");
+  // Pyramid holds (v0.888): the McGill Big 3, round by round with its own timer.
+  const pyramid = moves
+    .map((m) => ({ m, s: parseScheme(m.ex.scheme) }))
+    .filter((x): x is { m: (typeof moves)[number]; s: Extract<Scheme, { kind: "PYRAMID" }> } => x.s?.kind === "PYRAMID");
+  const [guided, setGuided] = useState<{ handles: SectionHandle[]; moves: PyramidMove[]; hold: number } | null>(null);
+  const startGuided = () => {
+    const list = pyramid
+      .map(({ m, s }) => {
+        const h = sections.current.get(m.ex.poolExerciseId);
+        const rungs = h?.rungs() ?? [];
+        return h ? { h, move: { name: h.name(), rungs: rungs.length ? rungs : s.rungs, side: pyramidSide(h.name()) } } : null;
+      })
+      .filter((x): x is { h: SectionHandle; move: PyramidMove } => !!x && x.move.rungs.length > 0);
+    if (list.length) setGuided({ handles: list.map((x) => x.h), moves: list.map((x) => x.move), hold: pyramid[0].s.hold });
+  };
   // Log logs what's typed; Back keeps it as a draft (v0.665).
   const finish = async (logTyped: boolean) => {
     setLeaving(true);
@@ -1791,6 +1813,15 @@ function CoreLogger({
         {late ? dayLabel(dateISO) : "Today"}
       </button>
       <h2 className="font-display text-2xl font-semibold">{title}</h2>
+      {pyramid.length > 0 && !skipped && (
+        <section className="rounded-2xl border border-hairline bg-surface px-4 py-3 text-sm">
+          <p className="font-semibold">Round by round</p>
+          <p className="mt-1 text-muted">
+            Every rep is a {pyramid[0].s.hold}-second hold. Do each movement at its first number, then each at the second,
+            then the third. Start runs it for you.
+          </p>
+        </section>
+      )}
       {moves.map(({ ex, metric }) => (
         <MovementLogger
           key={ex.poolExerciseId}
@@ -1832,7 +1863,10 @@ function CoreLogger({
             for (const s of ordered()) void s.skip(want);
           }}
         />
-        <PlanActionTile
+        {pyramid.length > 0 ? (
+          <PlanActionTile icon={TimerIcon} label="Start" onClick={startGuided} disabled={skipped} />
+        ) : (
+          <PlanActionTile
           icon={TimerIcon}
           label="Timer"
           onClick={() => {
@@ -1842,7 +1876,8 @@ function CoreLogger({
             if (h) setTiming({ h, sides: h.sides(), sets: h.sides() ? Math.min(2, h.openTimed()) : 1, name: h.name() });
           }}
           disabled={!timed || skipped}
-        />
+          />
+        )}
         <PlanActionTile
           icon={CheckIcon}
           label={leaving ? "Saving" : "Log"}
@@ -1865,6 +1900,15 @@ function CoreLogger({
           }}
           onClose={() => setTiming(null)}
         />      )}
+      {guided && (
+        <PyramidTimer
+          title={title.replace(/^Core · /, "")}
+          moves={guided.moves}
+          hold={guided.hold}
+          onDone={(done) => guided.handles.forEach((h, i) => h.fillReps(done[i] ?? []))}
+          onClose={() => setGuided(null)}
+        />
+      )}
     </div>
   );
 }
@@ -2099,6 +2143,12 @@ function MovementLogger({
       );
     },
     feel: (e: Effort | null, h: HurtArea | null) => saveFeedback(e, h),
+    rungs: () => (skipped ? [] : (log?.target?.sets ?? []).map((x) => x.reps ?? 0)),
+    fillReps: (list: (number | null)[]) => {
+      setRows((cur) =>
+        cur.map((x, i) => (i < list.length && list[i] != null && !x.saved ? { ...x, r: String(list[i]), saved: false } : x)),
+      );
+    },
   };
   useEffect(() => {
     embedded?.(slotId, {
@@ -2109,6 +2159,8 @@ function MovementLogger({
       name: () => handleRef.current!.name(),
       fillSeconds: (list) => handleRef.current!.fillSeconds(list),
       feel: (e, h) => handleRef.current!.feel(e, h),
+      rungs: () => handleRef.current!.rungs(),
+      fillReps: (list) => handleRef.current!.fillReps(list),
     });
   }, [embedded, slotId]);
 

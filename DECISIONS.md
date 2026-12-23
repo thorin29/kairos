@@ -1,5 +1,14 @@
 # Decisions
 
+## 0.888.0 / app 0.650.0 — McGill Big 3 as pyramid holds
+
+McGill Big 3 ran as ordinary grouped sets: 3 × 5–6 curl-ups, side planks of 10–30 seconds, 3 × 5–6 bird dogs, progressing by longer holds. That isn't McGill's method. His Big 3 uses 10-second holds where each hold is a rep, in a descending (Russian) pyramid with short rests, usually done as a circuit at each rung, and progresses by adding reps, not hold time (Harvard Health, ACE, McGill's own writing).
+
+- New scheme `pyramid:6-4-2x10` (`PYRAMID`): a set per rung, its reps the holds. A core move can carry `pyramid` and `hold`; the library's McGill Big 3 is the first. The side plank is logged as reps here (holds per side), not as time, and its rows don't alternate Left/Right.
+- Start on the core day runs a guided timer round by round: curl-up (left knee bent, then right), side plank and bird dog left/right in turn, a 5-second reset between holds and 30 seconds between rounds (both adjustable, remembered on the device). Stopping keeps what was held; later rounds stay open.
+- Progression: last time's rungs when all were done, plus one on every rung after an Easy day, up to 10-8-6. The owner's starting point is the standard 6-4-2.
+- The movement log adds `pyramid {hold, side}` so the app can run the same timer.
+
 ## 2026-12 — The plan library (0.887.0)
 
 Seven ready-made plans to pick and start, like workout programs

@@ -1,4 +1,5 @@
 import "server-only";
+import { pyramidSide, pyramidSideText } from "@/lib/workouts/pyramid";
 import { DAY_NOTE, dayNotesFor, getDayNote, setDayNote } from "@/lib/workouts/day-notes";
 import { calculatorStock } from "@/lib/workouts/library-run";
 import { bestStrength, MAX_TEST_DROP, maxTestSets } from "@/lib/workouts/strength";
@@ -2088,6 +2089,11 @@ export type MovementLog = {
   holdWeight?: number | null;
   /** Done a side at a time, a set per side (v0.642): its timer switches sides. */
   sides?: boolean;
+  /** Pyramid holds (v0.888): each rep's seconds, and how the sides go —
+   *  "each" (left and right every rep), "legs" (switch the bent knee
+   *  halfway) or null. The guided timer runs the day's pyramid movements
+   *  round by round. Absent when not a pyramid. */
+  pyramid?: { hold: number; side: "each" | "legs" | null } | null;
   /** Loaded on a bar (v0.791), from the movement's equipment: "barbell" or
    *  "ez". Its set rows offer the plate calculator in place of remove. */
   bar?: "barbell" | "ez" | null;
@@ -2279,13 +2285,19 @@ export async function loadMovementLog(
   // A shuttle carry (v0.732): lengths of the garage, down and back.
   const repsUnit = isShuttle(poolRow) ? "lengths" : isCarry(poolRow) ? (unit === "kg" ? "m" : "yd") : null;
   if (repsUnit && target && !/[a-z]$/i.test(target.scheme)) target = { ...target, scheme: `${target.scheme} ${repsUnit}` };
+  // Pyramid holds (v0.888): a set a rung, not a set a side; say how the
+  // sides go ("each side", "switch legs halfway").
+  const plannedScheme = parseScheme((await plannedSlotFor(userId, dateISO, slotId))?.scheme);
+  const pyramid = plannedScheme?.kind === "PYRAMID";
+  const pyramidText = pyramid ? pyramidSideText(pyramidSide(poolRow?.name ?? "")) : "";
+  if (target && pyramidText && !target.scheme.includes(pyramidText)) target = { ...target, scheme: `${target.scheme} ${pyramidText}` };
   // Both sides in each set (v0.834): say so.
-  if (target && poolRow && worksEachSide(poolRow.name) && !/each side/i.test(target.scheme)) {
+  if (target && !pyramid && poolRow && worksEachSide(poolRow.name) && !/each side/i.test(target.scheme)) {
     target = { ...target, scheme: `${target.scheme} each side` };
   }
   // A lighter day (a suggestion answered): today's targets, or last time's
   // sets, at 80% (90% easing back in), in place of the usual hints.
-  if (light) {
+  if (light && !pyramid) {
     const base =
       target?.sets ??
       (last?.sets ?? [])
@@ -2326,7 +2338,8 @@ export async function loadMovementLog(
           })) as { weight: number | null } | null
         )?.weight ?? null)
       : null,
-    sides: switchesSides(poolRow?.name ?? ""),
+    sides: !pyramid && switchesSides(poolRow?.name ?? ""),
+    pyramid: plannedScheme?.kind === "PYRAMID" ? { hold: plannedScheme.hold, side: pyramidSide(poolRow?.name ?? "") } : null,
   };
 }
 

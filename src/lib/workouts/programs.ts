@@ -13,6 +13,7 @@ import type { MuscleGroup } from "@/lib/workouts/catalog";
 import type { Pattern } from "@/lib/workouts/library";
 import { bellAtOrUnder, nextBell } from "@/lib/workouts/bells";
 import { maxTestSets } from "@/lib/workouts/strength";
+import { pyramidRungs } from "@/lib/workouts/pyramid";
 
 /** One set of a "work up to a top set" week: reps at a share of the training
  *  max; `plus` is a 5/3/1 "+" set, as many good reps as you can (v0.620). */
@@ -45,7 +46,10 @@ export type Scheme =
   | { kind: "CLUBS" }
   /** The Max test week's main lift (v0.869): warm-ups, then singles up to a
    *  1-rep max (NSCA), from the training max. Stored "max". */
-  | { kind: "MAX" };
+  | { kind: "MAX" }
+  /** Pyramid holds (v0.888): reps of `hold` seconds, coming down in rungs
+   *  (McGill's 6-4-2), done round by round. Stored "pyramid:6-4-2x10". */
+  | { kind: "PYRAMID"; rungs: number[]; hold: number };
 
 export function schemeKey(s: Scheme): string {
   if (s.kind === "WAVE") return s.start ? `wave:${s.start}` : "wave";
@@ -56,6 +60,7 @@ export function schemeKey(s: Scheme): string {
   if (s.kind === "CARRY") return "carry";
   if (s.kind === "CLUBS") return "clubs";
   if (s.kind === "MAX") return "max";
+  if (s.kind === "PYRAMID") return `pyramid:${s.rungs.join("-")}x${s.hold}`;
   return `same:${s.sets}x${s.reps}`;
 }
 
@@ -76,6 +81,11 @@ export function parseScheme(raw: string | null | undefined): Scheme | null {
   if (m) return { kind: "RANGE", sets: +m[1], min: +m[2], max: +m[3] };
   m = /^hold:(\d+)x(\d+)-(\d+)$/.exec(raw);
   if (m) return { kind: "HOLD", sets: +m[1], min: +m[2], max: +m[3] };
+  m = /^pyramid:(\d{1,2}(?:-\d{1,2}){0,5})x(\d{1,2})$/.exec(raw);
+  if (m) {
+    const rungs = m[1].split("-").map(Number);
+    if (rungs.every((r) => r >= 1 && r <= 20) && +m[2] >= 3) return { kind: "PYRAMID", rungs, hold: +m[2] };
+  }
   m = /^same:(\d+)x(\d+)$/.exec(raw);
   if (m) return { kind: "SAME", sets: +m[1], reps: +m[2] };
   return null;
@@ -111,7 +121,7 @@ export function cleanPlanScheme(raw: unknown, todayISO: string, current?: string
     return `wave:${s.start ?? todayISO}`;
   }
   // The Odd squad block kinds are set by the program, not picked in a plan.
-  if (s.kind === "LADDER" || s.kind === "DENSITY" || s.kind === "CARRY" || s.kind === "CLUBS" || s.kind === "MAX") return schemeKey(s);
+  if (s.kind === "LADDER" || s.kind === "DENSITY" || s.kind === "CARRY" || s.kind === "CLUBS" || s.kind === "MAX" || s.kind === "PYRAMID") return schemeKey(s);
   if (s.sets < 1 || s.sets > 10) return null;
   if (s.kind === "RANGE" && !(s.min >= 1 && s.max >= s.min && s.max <= 50)) return null;
   if (s.kind === "SAME" && !(s.reps >= 1 && s.reps <= 50)) return null;
@@ -129,6 +139,7 @@ export function schemeLabel(s: Scheme): string {
   if (s.kind === "CARRY") return "Shuttle carry";
   if (s.kind === "CLUBS") return "Clubs";
   if (s.kind === "MAX") return "Work up to a heavy single";
+  if (s.kind === "PYRAMID") return `${s.rungs.join("-")} · ${s.hold} s holds`;
   return `${s.sets} × ${s.reps}`;
 }
 
@@ -1019,6 +1030,12 @@ export function targetsFor(input: {
       { weight: at(0.85), reps: 3 },
       { weight: best, reps: 3, top: true },
     ];
+  }
+
+  if (scheme.kind === "PYRAMID") {
+    // Pyramid holds (v0.888): a set a rung, its reps the holds; moves up a
+    // rep a rung after an Easy day with every rung done.
+    return pyramidRungs(scheme.rungs, last.map((s) => s.reps), !!input.lastEasy).map((reps) => ({ weight: null, reps }));
   }
 
   if (scheme.kind === "HOLD") {
