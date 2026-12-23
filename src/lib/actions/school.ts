@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { syncPlanUnitDone } from "@/lib/school/plan-unit-sync";
+import { afterSchoolTask } from "@/lib/school/plan-unit-sync";
 import {
   meetingEventData,
   persistClass,
@@ -851,8 +851,7 @@ export async function setTestScore(input: {
 }
 
 /** Admin toggle for whether a piece of school work is completed. Sets the task
- *  status and keeps the linked plan unit's done flag in sync (it drives pace and
- *  the plan view). Used by the completion-edit mode on the School work page. */
+ *  status; the linked plan unit reads its done from the task (unit-done.ts). Used by the completion-edit mode on the School work page. */
 export async function setSchoolWorkComplete(
   taskId: string,
   complete: boolean,
@@ -860,7 +859,7 @@ export async function setSchoolWorkComplete(
   await requireAdmin();
   const task = await prisma.task.findUnique({
     where: { id: taskId },
-    // Only userId now: the plan unit is resolved by syncPlanUnitDone, which
+    // Only userId now: the plan unit is resolved by afterSchoolTask, which
     // does its own lookup so every completion path gets the same behaviour.
     select: { userId: true },
   });
@@ -874,7 +873,7 @@ export async function setSchoolWorkComplete(
   });
   // The parameter, not `task.id` — this `select` does not include `id`, and a
   // field missing from a select is invisible until the real build typechecks it.
-  await syncPlanUnitDone(taskId, complete);
+  await afterSchoolTask(taskId);
   revalidatePath("/admin/school/work");
   revalidatePath("/");
   revalidatePath(`/person/${task.userId}`);

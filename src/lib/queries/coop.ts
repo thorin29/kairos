@@ -3,7 +3,7 @@ import { CoopStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { currentSeasonWindow, resolveSeasonWindow } from "@/lib/season";
 import { getCoopFloor, getCoopVoteCloseDay, getMonthGoalDays, getSeasonConfig, getUse24HourTime } from "@/lib/settings";
-import { formatDueShort, householdTz, localParts, todayISO } from "@/lib/dates";
+import { formatDueShort, householdTz, localParts, todayISO, addDays } from "@/lib/dates";
 import {
   resolveCoop,
   runnerUp,
@@ -353,7 +353,7 @@ export async function loadCoop(
   // the first three days of the new month.
   const lastPast = history[0];
   const justMissed =
-    lastPast?.outcome === "MISSED" && today < addDaysISO(seasonKey, 3) ? lastPast.winner : null;
+    lastPast?.outcome === "MISSED" && today < addDays(seasonKey, 3) ? lastPast.winner : null;
 
   const closeISO = closeISOFor(seasonKey);
 
@@ -380,12 +380,6 @@ export async function loadCoop(
     justMissed,
     history,
   };
-}
-
-function addDaysISO(iso: string, n: number): string {
-  const d = new Date(`${iso}T00:00:00.000Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
 }
 
 const PROPOSAL_SELECT = {

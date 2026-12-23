@@ -1,11 +1,12 @@
 import "server-only";
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { appSecret } from "@/lib/secret";
 import { requireDevice } from "@/lib/api/device-auth";
 import { apiError } from "@/lib/api/errors";
 import { USER_COOKIE, webSessionUser } from "@/lib/web-gate";
+import { safeEqual } from "@/lib/safe-equal";
 
 /**
  * The phone app shows Places as the web pages in a WebView (v0.762). Web
@@ -28,12 +29,6 @@ const tickets = new Map<string, { userId: string; deviceId: string; expires: num
 
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 const hmac = (payload: string, key: string) => createHmac("sha256", key).update(payload).digest("hex");
-
-function safeEqual(a: string, b: string): boolean {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-}
 
 export function createTicket(userId: string, deviceId: string): string {
   const now = Date.now();

@@ -5,10 +5,11 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { fromDateColumn, toDateColumn } from "@/lib/dates";
 import { CATEGORY_LABEL, type WorkoutCategory } from "@/lib/workouts/catalog";
-import { dayProgramBlocks, loadDayPlanProgress, OPEN_KEY, openSlot, planSlot } from "@/lib/queries/workout-log";
+import { dayProgramBlocks, loadDayPlanProgress, openSlot, planSlot } from "@/lib/queries/workout-log";
 import { topSet } from "@/lib/workouts/sets";
 import { dayIntentFor } from "@/lib/workouts/suggest-run";
 import type { WorkoutCategory as DbWorkoutCategory } from "@/generated/prisma/client";
+import { DAY_NOTE, enduranceNote, setDayNote } from "@/lib/workouts/day-notes";
 
 /** Reported back when a movement/plan is already logged that day, so the caller
  *  can ask "update or cancel" instead of silently duplicating or overwriting.
@@ -936,16 +937,8 @@ export async function logMovementSets(
     await prisma.workoutMovementSkip.deleteMany({ where: { userId, date, slot: slotId } });
   }
   const mark = openSlot(plannedWorkoutId, slotId);
-  if (opts?.open && rows.length > 0) {
-    await prisma.workoutSuggestionAnswer.upsert({
-      where: { userId_date_key_slot: { userId, date, key: OPEN_KEY, slot: mark } },
-      create: { userId, date, key: OPEN_KEY, slot: mark, answer: "1" },
-      update: { answer: "1" },
-    });
-  } else {
-    await prisma.workoutSuggestionAnswer.deleteMany({ where: { userId, date, key: OPEN_KEY, slot: mark } });
-  }
-  await markCircuit(userId, date, plannedWorkoutId);
+  await setDayNote(userId, dateISO, DAY_NOTE.openMove, opts?.open && rows.length > 0 ? "1" : null, mark);
+  await markCircuit(userId, dateISO, plannedWorkoutId);
   await settleWorkoutTask(userId, dateISO, { fallbackComplete: true });
   return "ok";
 }
@@ -956,7 +949,8 @@ export async function logMovementSets(
  * "<minutes>|<name>"); cleared when nothing in it is logged any more. High
  * reps elsewhere never count.
  */
-async function markCircuit(userId: string, date: Date, plannedWorkoutId: string): Promise<void> {
+async function markCircuit(userId: string, dateISO: string, plannedWorkoutId: string): Promise<void> {
+  const date = toDateColumn(dateISO);
   if (isExtraId(plannedWorkoutId)) return;
   const row = (await prisma.plannedWorkout.findUnique({
     where: { id: plannedWorkoutId },
@@ -968,17 +962,16 @@ async function markCircuit(userId: string, date: Date, plannedWorkoutId: string)
   const logged = (await prisma.sessionSet.count({
     where: { poolExerciseId: { in: ids }, session: { userId, date, isRest: false } },
   })) as number;
-  const where = { userId_date_key_slot: { userId, date, key: "endurance", slot: plannedWorkoutId } };
   if (logged === 0) {
-    await prisma.workoutSuggestionAnswer.deleteMany({ where: { userId, date, key: "endurance", slot: plannedWorkoutId } });
+    await setDayNote(userId, dateISO, DAY_NOTE.endurance, null, plannedWorkoutId);
     return;
   }
   const kind = day.kind === "carry" ? "carry" : "endurance";
   const id = day.rotation?.[day.at ?? 0];
   const { coreWorkoutsFor } = await import("@/lib/workouts/core-run");
   const w = (await coreWorkoutsFor(userId, kind)).find((x) => x.id === id);
-  const answer = `${w?.minutes ?? 15}|${(w?.name ?? (kind === "carry" ? "Carries" : "Circuit")).slice(0, 60)}`;
-  await prisma.workoutSuggestionAnswer.upsert({ where, create: { userId, date, key: "endurance", slot: plannedWorkoutId, answer }, update: { answer } });
+  const answer = enduranceNote(w?.minutes ?? 15, w?.name ?? (kind === "carry" ? "Carries" : "Circuit"));
+  await setDayNote(userId, dateISO, DAY_NOTE.endurance, answer, plannedWorkoutId);
 }
 
 /** Delete one of the caller's own workout sessions (for the Recent page's

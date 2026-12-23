@@ -1,19 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import { noSchoolDaysFor } from "@/lib/school/school-days";
+import { fromDateColumn, isoWeekday } from "@/lib/dates";
 
-function dISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
 function addDay(iso: string): string {
   const x = new Date(`${iso}T00:00:00Z`);
   x.setUTCDate(x.getUTCDate() + 1);
   return x.toISOString().slice(0, 10);
 }
-function isoWeekday(iso: string): number {
-  const wd = new Date(`${iso}T00:00:00Z`).getUTCDay(); // 0=Sun..6=Sat
-  return wd === 0 ? 7 : wd;
-}
-
 export type TermCompileOption = {
   termId: string;
   termName: string;
@@ -122,13 +115,13 @@ export async function loadTermCompile(
       subject: u.plan.class.subject?.name ?? u.plan.class.name,
       label: u.label,
       type: u.type as CompileItem["type"],
-      date: dISO(u.scheduledDate as Date),
+      date: fromDateColumn(u.scheduledDate as Date),
     }));
 
   // Redistribution canvas: every Mon–Fri school day in the term (minus holidays
   // and pauses), plus any day that already holds an item so nothing is hidden.
-  const start = dISO(term.startDate);
-  const end = dISO(term.endDate);
+  const start = fromDateColumn(term.startDate);
+  const end = fromDateColumn(term.endDate);
   const skip = await noSchoolDaysFor([{ start, end }]);
   const withItems = new Set(items.map((i) => i.date));
   const days: string[] = [];

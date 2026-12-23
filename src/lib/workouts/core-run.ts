@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { dayOfWeek, fromDateColumn, toDateColumn, todayISO } from "@/lib/dates";
+import { addDays, dayOfWeek, fromDateColumn, toDateColumn, todayISO } from "@/lib/dates";
 import { generateWorkoutTasks } from "@/lib/workouts/generate";
 import { applyLibrary } from "@/lib/workouts/library-run";
 import { testedThisMonth } from "@/lib/workouts/test-history";
@@ -21,7 +21,6 @@ import {
   rotationLibrary,
   type RotationKind,
   libraryKeyFor,
-  plusDays,
   rotationStepsAhead,
   stepCoreDay,
   switchesSides,
@@ -316,15 +315,15 @@ async function repairEarlyStep(e: Entry & { userId: string }, today: string): Pr
   if (dayOfWeek(e.day.since) === e.dayOfWeek) return day;
   let lastDay: string | null = null;
   for (let k = 1; k <= 7 && !lastDay; k++) {
-    const d = plusDays(e.day.since, -k);
+    const d = addDays(e.day.since, -k);
     if (dayOfWeek(d) === e.dayOfWeek) lastDay = d;
   }
-  if (!lastDay || plusDays(lastDay, 7) <= today) return day;
+  if (!lastDay || addDays(lastDay, 7) <= today) return day;
   const prevAt = (day.at - 1 + day.rotation.length) % day.rotation.length;
   const prev = await coreWorkoutFor(e.userId, day.rotation[prevAt]);
   if (!prev) return day;
   const ids = (await resolveMoves(e.userId, coreDayMoves(prev, true, rotationKindOf(day.kind)))).map((m) => m.poolExerciseId);
-  const hit = await loggedDays(e.userId, ids, lastDay, plusDays(lastDay, 1));
+  const hit = await loggedDays(e.userId, ids, lastDay, addDays(lastDay, 1));
   if (hit.length === 0) return day;
   return {
     ...day,
@@ -430,7 +429,7 @@ export async function projectedRotation(
 ): Promise<ProjectedRotation | null> {
   const day = cleanCoreDay(raw, today);
   if (!day || dayISO <= today) return null;
-  const logged = await loggedDays(userId, plannedIds, day.since, plusDays(today, 1));
+  const logged = await loggedDays(userId, plannedIds, day.since, addDays(today, 1));
   const ahead = rotationStepsAhead(dayISO, logged, today);
   if (ahead <= 0) return null;
   let at = (day.at + ahead) % day.rotation.length;

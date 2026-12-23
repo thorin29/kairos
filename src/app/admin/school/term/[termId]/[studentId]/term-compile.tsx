@@ -4,18 +4,10 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { publishTermSchedule, type TermMove } from "@/lib/actions/term-schedule";
 import type { TermCompileData, CompileItem } from "@/lib/queries/term-compile";
+import { isoWeekday, addDays } from "@/lib/dates";
 
-function isoWeekday(iso: string): number {
-  const wd = new Date(`${iso}T00:00:00Z`).getUTCDay();
-  return wd === 0 ? 7 : wd;
-}
-function addDaysISO(iso: string, n: number): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
 function mondayOf(iso: string): string {
-  return addDaysISO(iso, 1 - isoWeekday(iso));
+  return addDays(iso, 1 - isoWeekday(iso));
 }
 function fmtDay(iso: string): string {
   return new Intl.DateTimeFormat("en-US", {

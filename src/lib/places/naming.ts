@@ -1,5 +1,5 @@
 import "server-only";
-import { SIZES, cleanKind, radiusFor, rematchAround } from "@/lib/places/visits";
+import { SIZES, cleanKind, radiusFor } from "@/lib/places/visits";
 import { prisma } from "@/lib/prisma";
 import { getSetting } from "@/lib/settings";
 import { PLACES_LOOKUP_KEY } from "@/lib/places/config";
@@ -92,10 +92,7 @@ export async function saveFamilyName(input: {
       kind: cleanKind(input.kind),
     },
   });
+  // Visits around it are named when read (0.885.0): nothing to rewrite.
   bustPlaceMemo();
-  // Visits around it now belong to it (v0.795).
-  await rematchAround({ lat: input.lat, lng: input.lng }, radiusM).catch((e) =>
-    console.warn(`[visits] rematch failed: ${(e as Error).message}`),
-  );
   return { error: null };
 }

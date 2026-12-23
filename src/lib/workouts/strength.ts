@@ -1,4 +1,5 @@
 import { bellAtOrUnder } from "@/lib/workouts/bells";
+import { daysBetween } from "@/lib/dates";
 
 /**
  * Where a lift starts when a program begins (v0.866): one strength number per
@@ -31,9 +32,9 @@ export type Strength = {
   recent: boolean;
 };
 
-export const epley = (weight: number, reps: number) => weight * (1 + reps / 30);
+/** Estimated one-rep max (Epley); reps past `capReps` count as that many. */
+export const epley = (weight: number, reps: number, capReps = Infinity) => weight * (1 + Math.min(reps, capReps) / 30);
 
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 
 /** The best estimate from the last 8 weeks, else the newest day's best. */
 export function bestStrength(sets: readonly StrengthSet[], todayISO: string): Strength | null {

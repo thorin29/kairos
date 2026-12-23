@@ -1,10 +1,10 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { zoneCenters, zoneNear } from "@/lib/places/zones";
 import { addDays, fromDateColumn, toDateColumn, todayISO } from "@/lib/dates";
 import { boxAround, metres, shortAddress, type Pt } from "@/lib/places/geo";
 import { loadDay } from "@/lib/places/history";
 import type { DayStopItem } from "@/lib/places/history-types";
+import { nameIndex, nameVisit, type NameIndex, type NameRow, type VisitName } from "@/lib/places/visit-names";
 import { placeType, typeLabel, typeRadiusM, type PlacesListRow, type PlaceVisitRow, type VisitSearch } from "@/lib/places/visits-types";
 import { getSetting } from "@/lib/settings";
 
@@ -14,20 +14,19 @@ import { getSetting } from "@/lib/settings";
  * yet (PlaceSpot). Search reads these rows only; it never asks Google.
  *
  * Finished days are written by the background timer, oldest missing first, a
- * few per run, so all past history fills in on its own. A correction to a day
- * writes that day again. Google's name for an unconfirmed spot is kept only
+ * few per run, so all past history fills in on its own. Late points or a
+ * correction write that day again. A visit stores only the stop (and the
+ * spot under it); which confirmed place it is gets decided when it's read
+ * (visit-names.ts, 0.885.0), so confirming or changing a place rewrites
+ * nothing. Google's name for an unconfirmed spot is kept only
  * while its lookup is under 30 days old (Google's caching limit); confirming
  * makes the family's choice a PlaceName, kept for good.
  */
 
 /** Place sizes on the confirm page: neighbouring shops need Small. */
 export const SIZES = { small: 60, normal: 120, large: 250 } as const;
-/** Two places this close in distance from a stop are a toss-up: "Which one?". */
-const TIE_M = 25;
 /** Same name this close: the same place saved twice (v0.827). */
 const TWIN_M = 150;
-/** A stop Google names as a confirmed place, this far past its edge at most, is that place (v0.827; ~100 ft). */
-const AUTO_EDGE_M = 30;
 /** An unconfirmed stop this close to an existing spot is the same spot. */
 const SPOT_M = 50;
 /** Google lets its answers be kept 30 days. */
@@ -36,59 +35,7 @@ const KEEP_MS = 30 * 24 * 60 * 60_000;
 const PER_TICK = 6;
 const PAGE = 50;
 
-type NameRow = {
-  id: string;
-  lat: number;
-  lng: number;
-  radiusM: number;
-  userId: string | null;
-  name?: string | null;
-  googlePlaceId?: string | null;
-};
-
-/** Two confirmed places that are really one (same Google place or name; v0.826.2). */
-function samePlace(a: NameRow, b: NameRow): boolean {
-  if (a.googlePlaceId && a.googlePlaceId === b.googlePlaceId) return true;
-  // Same name within a few metres of each other: one place, whatever ids Google gave.
-  const n = (x: NameRow) => (x.name ?? "").trim().toLowerCase();
-  return n(a) !== "" && n(a) === n(b);
-}
-
-async function namesNear(p: Pt, userId: string): Promise<NameRow[]> {
-  const b = boxAround(p, 300);
-  return (await prisma.placeName.findMany({
-    where: {
-      name: { not: null },
-      OR: [{ userId: null }, { userId }],
-      lat: { gte: b.minLat, lte: b.maxLat },
-      lng: { gte: b.minLng, lte: b.maxLng },
-    },
-    select: { id: true, lat: true, lng: true, radiusM: true, userId: true, name: true, googlePlaceId: true },
-  })) as NameRow[];
-}
-
-/** A stop's middle wanders a little: just past a confirmed place's edge still
- *  counts when no other place is closer (0.879.3). A quarter of its reach,
- *  at most 20 m. */
-export const EDGE_SLACK_M = 20;
-const slack = (radiusM: number) => Math.min(EDGE_SLACK_M, radiusM / 4);
-
-/** The confirmed place a stop belongs to, and a second one when it's a toss-up. */
-export function pickPlace(rows: NameRow[], p: Pt): { placeNameId: string | null; altPlaceNameId: string | null } {
-  const all = rows.map((r) => ({ r, d: metres(p, { lat: r.lat, lng: r.lng }) }));
-  let inside = all.filter((x) => x.d <= x.r.radiusM).sort((a, b) => a.d - b.d);
-  if (inside.length === 0) {
-    inside = all.filter((x) => x.d <= x.r.radiusM + slack(x.r.radiusM)).sort((a, b) => a.d - b.d);
-  }
-  if (inside.length === 0) return { placeNameId: null, altPlaceNameId: null };
-  // The same place confirmed twice is no toss-up (v0.826.2).
-  const other = inside.slice(1).find((x) => !samePlace(x.r, inside[0].r));
-  // Small places side by side (v0.831: shops in one building) need a closer
-  // call: half the smaller place's reach, at most TIE_M.
-  const tie = other ? Math.min(TIE_M, Math.min(inside[0].r.radiusM, other.r.radiusM) / 2) : TIE_M;
-  const alt = other && other.d - inside[0].d < tie ? other.r.id : null;
-  return { placeNameId: inside[0].r.id, altPlaceNameId: alt };
-}
+export { pickPlace, EDGE_SLACK_M } from "@/lib/places/visit-names";
 
 /** The newest Google answer for a spot that's still within 30 days. */
 async function lookupNear(p: Pt, withinM = 30): Promise<{ name: string | null; address: string | null; placeId: string | null; at: Date } | null> {
@@ -155,28 +102,6 @@ async function spotFor(p: Pt, typed: { name: string | null; address: string | nu
   return row.id;
 }
 
-/**
- * A stop outside every confirmed circle that Google names as a place the
- * family already confirmed, just past its edge: that place, nothing to
- * confirm (v0.827). Same Google place only, never just the same name, and
- * the place keeps its size.
- */
-async function confirmedByGoogle(p: Pt, spotId: string, userId: string): Promise<string | null> {
-  const spot = (await prisma.placeSpot.findUnique({ where: { id: spotId }, select: { googlePlaceId: true } })) as {
-    googlePlaceId: string | null;
-  } | null;
-  if (!spot?.googlePlaceId) return null;
-  const rows = (await prisma.placeName.findMany({
-    where: { googlePlaceId: spot.googlePlaceId, OR: [{ userId: null }, { userId }] },
-    select: { id: true, lat: true, lng: true, radiusM: true },
-  })) as { id: string; lat: number; lng: number; radiusM: number }[];
-  const hit = rows
-    .map((r) => ({ r, d: metres(p, r) }))
-    .filter((x) => x.d <= x.r.radiusM + AUTO_EDGE_M)
-    .sort((a, b) => a.d - b.d)[0];
-  return hit?.r.id ?? null;
-}
-
 /** Write one person's finished day as visits (again, if it was written). */
 export async function snapshotDay(userId: string, dayISO: string): Promise<number> {
   const day = await loadDay(userId, dayISO, { names: false, snap: false });
@@ -196,8 +121,6 @@ export async function snapshotDay(userId: string, dayISO: string): Promise<numbe
     lat: number;
     lng: number;
     zone: string | null;
-    placeNameId: string | null;
-    altPlaceNameId: string | null;
     spotId: string | null;
   }[] = [];
   for (const s of stops) {
@@ -205,21 +128,9 @@ export async function snapshotDay(userId: string, dayISO: string): Promise<numbe
     // A visit moved by hand stays as it was.
     if (pinned.some((v) => Math.abs(v.arrivedAt.getTime() - arrivedAt.getTime()) < 10 * 60_000)) continue;
     const p = { lat: s.lat, lng: s.lng };
-    let placeNameId: string | null = null;
-    let altPlaceNameId: string | null = null;
-    let spotId: string | null = null;
-    if (!s.zone) {
-      ({ placeNameId, altPlaceNameId } = pickPlace(await namesNear(p, userId), p));
-      if (!placeNameId) {
-        const typed = s.editId && s.place?.name ? { name: s.place.name, address: s.place.address ?? null } : null;
-        spotId = await spotFor(p, typed);
-        const known = typed ? null : await confirmedByGoogle(p, spotId, userId);
-        if (known) {
-          placeNameId = known;
-          spotId = null;
-        }
-      }
-    }
+    // Every stop outside a zone sits on a spot. Whether a confirmed place
+    // covers it is decided when it's read (visit-names.ts).
+    const typed = s.editId && s.place?.name ? { name: s.place.name, address: s.place.address ?? null } : null;
     rows.push({
       userId,
       day: dayCol,
@@ -228,9 +139,7 @@ export async function snapshotDay(userId: string, dayISO: string): Promise<numbe
       lat: s.lat,
       lng: s.lng,
       zone: s.zone ?? null,
-      placeNameId,
-      altPlaceNameId,
-      spotId,
+      spotId: s.zone ? null : await spotFor(p, typed),
     });
   }
   await prisma.$transaction([
@@ -245,7 +154,6 @@ export async function snapshotDay(userId: string, dayISO: string): Promise<numbe
   return rows.length;
 }
 
-/** After a correction: write that day again if it's finished; today waits. */
 /**
  * Points arrived for days already saved (a phone that was offline, or sends
  * in batches, 0.877.0): forget those days so the timer saves them again with
@@ -258,6 +166,7 @@ export async function redoDaysFor(userId: string, ats: Date[]): Promise<void> {
   await prisma.placeSnapshot.deleteMany({ where: { userId, day: { in: days.map(toDateColumn) } } });
 }
 
+/** After a correction: write that day again if it's finished; today waits. */
 export async function resnapshotAt(userId: string, at: Date): Promise<void> {
   const iso = todayISO(at);
   if (iso >= todayISO()) return;
@@ -276,34 +185,6 @@ async function tidy(): Promise<void> {
     data: { label: null, address: null, labelAt: null },
   });
   await prisma.placeSpot.deleteMany({ where: { visits: { none: {} }, createdAt: { lt: new Date(Date.now() - 60 * 60_000) } } });
-  if (await redoCoveredSpots()) fullWalkOn = null;
-}
-
-/**
- * Unnamed-spot visits that a zone or a confirmed place now covers (0.879.3):
- * a zone made bigger, a place confirmed next door, or the rules here getting
- * kinder. Their days are written again, so the visit takes the zone or the
- * place and the spot, left with nothing, goes. Uses the same test the
- * writing does, on the visit's own spot, so a day isn't redone for nothing.
- * Visits moved by hand stay. True when any day was opened again.
- */
-async function redoCoveredSpots(): Promise<boolean> {
-  const visits = (await prisma.placeVisit.findMany({
-    where: { spotId: { not: null }, pinned: false },
-    select: { userId: true, day: true, lat: true, lng: true },
-  })) as { userId: string; day: Date; lat: number; lng: number }[];
-  if (visits.length === 0) return false;
-  const centers = await zoneCenters();
-  const days = new Map<string, { userId: string; day: Date }>();
-  for (const v of visits) {
-    const key = `${v.userId}:${v.day.toISOString()}`;
-    if (days.has(key)) continue;
-    const p = { lat: v.lat, lng: v.lng };
-    if (zoneNear(centers, p) || pickPlace(await namesNear(p, v.userId), p).placeNameId) days.set(key, { userId: v.userId, day: v.day });
-  }
-  if (days.size === 0) return false;
-  await prisma.placeSnapshot.deleteMany({ where: { OR: [...days.values()].map((d) => ({ userId: d.userId, day: d.day })) } });
-  return true;
 }
 
 /** Days that failed to write (v0.797): skipped until the server restarts, so
@@ -364,89 +245,89 @@ export async function snapshotTick(): Promise<void> {
   if (full && budget > 0) fullWalkOn = today;
 }
 
-/** A place was confirmed or changed: re-match the visits around it. */
-export async function rematchAround(p: Pt, radiusM: number): Promise<void> {
-  const b = boxAround(p, radiusM + SPOT_M);
-  const visits = (await prisma.placeVisit.findMany({
-    where: { pinned: false, zone: null, lat: { gte: b.minLat, lte: b.maxLat }, lng: { gte: b.minLng, lte: b.maxLng } },
-    select: { id: true, userId: true, lat: true, lng: true, placeNameId: true, altPlaceNameId: true, spotId: true },
-  })) as { id: string; userId: string; lat: number; lng: number; placeNameId: string | null; altPlaceNameId: string | null; spotId: string | null }[];
-  for (const v of visits) {
-    const p2 = { lat: v.lat, lng: v.lng };
-    const got = pickPlace(await namesNear(p2, v.userId), p2);
-    if (!got.placeNameId && v.spotId) got.placeNameId = await confirmedByGoogle(p2, v.spotId, v.userId);
-    if (got.placeNameId === v.placeNameId && got.altPlaceNameId === v.altPlaceNameId && (got.placeNameId ? !v.spotId : true)) continue;
-    await prisma.placeVisit.update({
-      where: { id: v.id },
-      data: got.placeNameId
-        ? { placeNameId: got.placeNameId, altPlaceNameId: got.altPlaceNameId, spotId: null }
-        : { placeNameId: null, altPlaceNameId: null, spotId: v.spotId ?? (await spotFor(p2, null)) },
-    });
-  }
-  await prisma.placeSpot.deleteMany({ where: { visits: { none: {} } } });
+// ---------- reading ----------
+
+/** Every confirmed place, indexed for naming visits. A family has hundreds at
+ *  most, so naming happens in memory. */
+async function loadNames(): Promise<NameIndex & { info: Map<string, { name: string | null; address: string | null; kind: string | null }> }> {
+  const rows = (await prisma.placeName.findMany({
+    where: { name: { not: null } },
+    select: { id: true, lat: true, lng: true, radiusM: true, userId: true, name: true, address: true, googlePlaceId: true, kind: true },
+  })) as (NameRow & { name: string | null; address: string | null; kind: string | null })[];
+  return { ...nameIndex(rows), info: new Map(rows.map((r) => [r.id, { name: r.name, address: r.address, kind: r.kind }])) };
 }
 
-// ---------- reading ----------
+type SpotInfo = { id: string; label: string | null; address: string | null; labelAt: Date | null; googlePlaceId: string | null };
 
 type VisitRow = {
   id: string;
+  userId: string;
+  day: Date;
   arrivedAt: Date;
   leftAt: Date;
   lat: number;
   lng: number;
   zone: string | null;
-  user: { id: string; name: string; displayName: string | null; color: string; avatarPath: string | null; avatarPosition: string };
-  placeName: { id: string; name: string | null; address: string | null } | null;
-  altPlaceName: { id: string; name: string | null; address: string | null } | null;
-  spot: { id: string; label: string | null; address: string | null; labelAt: Date | null } | null;
+  pinned: boolean;
+  placeNameId: string | null;
+  spot: SpotInfo | null;
 };
 
 const VISIT_SELECT = {
   id: true,
+  userId: true,
+  day: true,
   arrivedAt: true,
   leftAt: true,
   lat: true,
   lng: true,
   zone: true,
-  user: { select: { id: true, name: true, displayName: true, color: true, avatarPath: true, avatarPosition: true } },
-  placeName: { select: { id: true, name: true, address: true } },
-  altPlaceName: { select: { id: true, name: true, address: true } },
-  spot: { select: { id: true, label: true, address: true, labelAt: true } },
+  pinned: true,
+  placeNameId: true,
+  spot: { select: { id: true, label: true, address: true, labelAt: true, googlePlaceId: true } },
 } as const;
 
 function fresh(at: Date | null): boolean {
   return at == null || Date.now() - at.getTime() < KEEP_MS;
 }
 
-function toRow(v: VisitRow): PlaceVisitRow {
-  const spotName = v.spot && fresh(v.spot.labelAt) ? v.spot.label : null;
-  const spotAddr = v.spot && fresh(v.spot.labelAt) ? v.spot.address : null;
+type Person = PlaceVisitRow["person"];
+
+function toRow(v: VisitRow, n: VisitName, names: Awaited<ReturnType<typeof loadNames>>, person: Person): PlaceVisitRow {
+  const ok = v.spot != null && fresh(v.spot.labelAt);
+  const place = n.kind === "name" ? names.info.get(n.placeNameId) : undefined;
+  const alt = n.kind === "name" && n.altPlaceNameId ? names.info.get(n.altPlaceNameId) : undefined;
+  const same = (a?: string | null, b?: string | null) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
   return {
     id: v.id,
     arrivedAt: v.arrivedAt.toISOString(),
     leftAt: v.leftAt.toISOString(),
     lat: v.lat,
     lng: v.lng,
-    person: {
-      id: v.user.id,
-      name: v.user.displayName || v.user.name,
-      color: v.user.color,
-      avatarPath: v.user.avatarPath,
-      avatarPosition: v.user.avatarPosition,
-    },
-    place: v.zone ?? v.placeName?.name ?? spotName ?? null,
-    address: v.zone ? null : shortAddress(v.placeName?.address ?? spotAddr ?? null),
-    confirmed: Boolean(v.zone || v.placeName),
-    placeKey: v.zone ? `zone:${v.zone}` : v.placeName ? `name:${v.placeName.id}` : v.spot ? `spot:${v.spot.id}` : null,
+    person,
+    place: n.kind === "zone" ? n.zone : n.kind === "name" ? (place?.name ?? null) : n.kind === "spot" && ok ? v.spot!.label : null,
+    address: n.kind === "zone" ? null : shortAddress(n.kind === "name" ? (place?.address ?? null) : ok ? v.spot!.address : null),
+    confirmed: n.kind === "zone" || n.kind === "name",
+    placeKey: n.key,
     // Two of the same name isn't a choice (v0.826.2).
     choices:
-      v.altPlaceName && v.placeName && (v.altPlaceName.name ?? "").trim().toLowerCase() !== (v.placeName.name ?? "").trim().toLowerCase()
+      n.kind === "name" && n.altPlaceNameId && alt && !same(alt.name, place?.name)
         ? [
-            { id: v.placeName.id, name: v.placeName.name },
-            { id: v.altPlaceName.id, name: v.altPlaceName.name },
+            { id: n.placeNameId, name: place?.name ?? null },
+            { id: n.altPlaceNameId, name: alt.name },
           ]
         : null,
   };
+}
+
+async function people(ids: string[]): Promise<Map<string, Person>> {
+  const users = (await prisma.user.findMany({
+    where: { id: { in: [...new Set(ids)] } },
+    select: { id: true, name: true, displayName: true, color: true, avatarPath: true, avatarPosition: true },
+  })) as { id: string; name: string; displayName: string | null; color: string; avatarPath: string | null; avatarPosition: string }[];
+  return new Map(
+    users.map((u) => [u.id, { id: u.id, name: u.displayName || u.name, color: u.color, avatarPath: u.avatarPath, avatarPosition: u.avatarPosition }]),
+  );
 }
 
 /** Search visits by place name, the family's names, address or zone. */
@@ -459,29 +340,10 @@ export async function searchVisits(input: {
   placeKey?: string | null;
   offset: number;
 }): Promise<VisitSearch> {
-  const q = input.q.trim().slice(0, 80);
-  const text = q
-    ? {
-        OR: [
-          { zone: { contains: q, mode: "insensitive" as const } },
-          { placeName: { is: { name: { contains: q, mode: "insensitive" as const } } } },
-          { placeName: { is: { address: { contains: q, mode: "insensitive" as const } } } },
-          { spot: { is: { label: { contains: q, mode: "insensitive" as const }, OR: [{ labelAt: null }, { labelAt: { gte: new Date(Date.now() - KEEP_MS) } }] } } },
-          { spot: { is: { address: { contains: q, mode: "insensitive" as const }, OR: [{ labelAt: null }, { labelAt: { gte: new Date(Date.now() - KEEP_MS) } }] } } },
-        ],
-      }
-    : {};
+  const q = input.q.trim().slice(0, 80).toLowerCase();
   const key = input.placeKey ?? null;
-  const byPlace = key?.startsWith("zone:")
-    ? { zone: key.slice(5) }
-    : key?.startsWith("name:")
-      ? { placeNameId: key.slice(5) }
-      : key?.startsWith("spot:")
-        ? { spotId: key.slice(5) }
-        : {};
   const where = {
-    ...text,
-    ...byPlace,
+    ...(key?.startsWith("zone:") ? { zone: key.slice(5) } : {}),
     ...(input.userIds.length > 0 ? { userId: { in: input.userIds.slice(0, 20) } } : {}),
     ...(input.sinceISO || input.untilISO
       ? {
@@ -492,76 +354,96 @@ export async function searchVisits(input: {
         }
       : {}),
   };
-  const [rows, total] = await Promise.all([
-    prisma.placeVisit.findMany({ where, orderBy: { arrivedAt: "desc" }, skip: Math.max(0, input.offset), take: PAGE, select: VISIT_SELECT }) as Promise<VisitRow[]>,
-    prisma.placeVisit.count({ where }),
+  const [rows, names] = await Promise.all([
+    prisma.placeVisit.findMany({ where, orderBy: { arrivedAt: "desc" }, select: VISIT_SELECT }) as Promise<VisitRow[]>,
+    loadNames(),
   ]);
-  return { visits: rows.map(toRow), total, more: input.offset + rows.length < total };
+  const has = (s: string | null | undefined) => !!s && s.toLowerCase().includes(q);
+  const hits = rows
+    .map((v) => ({ v, n: nameVisit(v, names) }))
+    .filter(({ v, n }) => {
+      if (key && n.key !== key) return false;
+      if (!q) return true;
+      if (n.kind === "zone") return has(n.zone);
+      if (n.kind === "name") {
+        const i = names.info.get(n.placeNameId);
+        return has(i?.name) || has(i?.address);
+      }
+      return n.kind === "spot" && fresh(v.spot!.labelAt) && (has(v.spot!.label) || has(v.spot!.address));
+    });
+  const page = hits.slice(Math.max(0, input.offset), Math.max(0, input.offset) + PAGE);
+  const who = await people(page.map((h) => h.v.userId));
+  const visits = page.flatMap(({ v, n }) => {
+    const p = who.get(v.userId);
+    return p ? [toRow(v, n, names, p)] : [];
+  });
+  return { visits, total: hits.length, more: input.offset + page.length < hits.length };
 }
 
 /** Every place with visits, for "All places". */
 export async function listPlaces(
   opts: { viewerId?: string | null; everything?: boolean; fromISO?: string | null; toISO?: string | null } = {},
 ): Promise<{ rows: PlacesListRow[]; toConfirm: number; whichOne: number }> {
+  const [visits, names, spots] = await Promise.all([
+    prisma.placeVisit.findMany({ select: VISIT_SELECT }) as Promise<VisitRow[]>,
+    loadNames(),
+    prisma.placeSpot.findMany({ select: { id: true, label: true, address: true, labelAt: true, lat: true, lng: true } }) as Promise<
+      { id: string; label: string | null; address: string | null; labelAt: Date | null; lat: number; lng: number }[]
+    >,
+  ]);
   // Dates (v0.812) count only visits in that stretch; a place with none drops.
-  const dated = opts.fromISO || opts.toISO;
-  const inDates = {
-    ...(dated ? { day: { ...(opts.fromISO ? { gte: toDateColumn(opts.fromISO) } : {}), ...(opts.toISO ? { lte: toDateColumn(opts.toISO) } : {}) } } : {}),
+  const dated = !!(opts.fromISO || opts.toISO);
+  const inDates = (d: Date) => {
+    const iso = fromDateColumn(d);
+    return (!opts.fromISO || iso >= opts.fromISO) && (!opts.toISO || iso <= opts.toISO);
   };
   // Someone who can't confirm everything sees only spots they stopped at.
-  const mineOnly = opts.everything === false && opts.viewerId ? { userId: opts.viewerId } : {};
-  const [byName, bySpot, byZone, names, spots, whichOne] = await Promise.all([
-    prisma.placeVisit.groupBy({ by: ["placeNameId"], where: { placeNameId: { not: null }, ...inDates }, _count: { _all: true }, _max: { arrivedAt: true } }),
-    prisma.placeVisit.groupBy({ by: ["spotId"], where: { spotId: { not: null }, ...inDates, ...mineOnly }, _count: { _all: true }, _max: { arrivedAt: true } }),
-    prisma.placeVisit.groupBy({ by: ["zone"], where: { zone: { not: null }, ...inDates }, _count: { _all: true }, _max: { arrivedAt: true } }),
-    prisma.placeName.findMany({ where: { name: { not: null } }, select: { id: true, name: true, address: true, kind: true, lat: true, lng: true, radiusM: true, userId: true } }),
-    prisma.placeSpot.findMany({ select: { id: true, label: true, address: true, labelAt: true, lat: true, lng: true } }),
-    prisma.placeVisit.count({ where: { altPlaceNameId: { not: null } } }),
-  ]);
-  // Who stopped at each spot (v0.813), for those who confirm everyone's.
-  const whoAt = new Map<string, string[]>();
-  if (opts.everything) {
-    const pairs = (await prisma.placeVisit.findMany({ where: { spotId: { not: null }, ...inDates }, distinct: ["spotId", "userId"], select: { spotId: true, userId: true } })) as { spotId: string | null; userId: string }[];
-    const users = (await prisma.user.findMany({
-      where: { id: { in: [...new Set(pairs.map((p) => p.userId))] } },
-      select: { id: true, name: true, displayName: true },
-    })) as { id: string; name: string; displayName: string | null }[];
-    const nameOf = new Map(users.map((u) => [u.id, u.displayName || u.name]));
-    for (const p of pairs) {
-      if (!p.spotId) continue;
-      const n = nameOf.get(p.userId);
-      if (n) whoAt.set(p.spotId, [...(whoAt.get(p.spotId) ?? []), n].sort());
-    }
+  const mineOnly = opts.everything === false && opts.viewerId ? opts.viewerId : null;
+  const stats = new Map<string, { count: number; last: Date; who: Set<string> }>();
+  let whichOne = 0;
+  for (const v of visits) {
+    const n = nameVisit(v, names);
+    if (n.kind === "name" && n.altPlaceNameId) whichOne++;
+    if (!n.key || !inDates(v.day)) continue;
+    if (n.kind === "spot" && mineOnly && v.userId !== mineOnly) continue;
+    const s = stats.get(n.key) ?? { count: 0, last: v.arrivedAt, who: new Set<string>() };
+    s.count++;
+    if (v.arrivedAt > s.last) s.last = v.arrivedAt;
+    s.who.add(v.userId);
+    stats.set(n.key, s);
   }
-  const nameStat = new Map(byName.map((g) => [g.placeNameId as string, g]));
-  const spotStat = new Map(bySpot.map((g) => [g.spotId as string, g]));
+  // Who stopped at each spot (v0.813), for those who confirm everyone's.
+  const who = opts.everything ? await people([...stats.entries()].filter(([k]) => k.startsWith("spot:")).flatMap(([, s]) => [...s.who])) : new Map<string, Person>();
+
   const rows: PlacesListRow[] = [];
-  for (const n of names as { id: string; name: string | null; address: string | null; kind: string | null; lat: number; lng: number; radiusM: number; userId: string | null }[]) {
-    const g = nameStat.get(n.id);
+  for (const n of names.rows) {
+    const g = stats.get(`name:${n.id}`);
     if (dated && !g) continue;
+    const i = names.info.get(n.id)!;
     rows.push({
       key: `name:${n.id}`,
-      name: n.name ?? "",
-      address: shortAddress(n.address),
+      name: i.name ?? "",
+      address: shortAddress(i.address),
       confirmed: true,
-      kind: typeLabel(n.kind),
-      type: n.kind,
-      visits: g?._count._all ?? 0,
-      last: g?._max.arrivedAt?.toISOString() ?? null,
+      kind: typeLabel(i.kind),
+      type: i.kind,
+      visits: g?.count ?? 0,
+      last: g?.last.toISOString() ?? null,
       lat: n.lat,
       lng: n.lng,
       radiusM: n.radiusM,
       justOne: n.userId != null,
     });
   }
-  for (const s of spots as { id: string; label: string | null; address: string | null; labelAt: Date | null; lat: number; lng: number }[]) {
-    const g = spotStat.get(s.id);
+  for (const s of spots) {
+    const g = stats.get(`spot:${s.id}`);
     if (!g) continue;
     if (!s.label || !fresh(s.labelAt)) {
       const got = await nameSpotLater(s);
       if (got) Object.assign(s, got);
     }
     const ok = fresh(s.labelAt);
+    const whoAt = opts.everything ? [...g.who].map((id) => who.get(id)?.name).filter((x): x is string => !!x).sort() : [];
     rows.push({
       key: `spot:${s.id}`,
       name: (ok ? s.label : null) ?? "",
@@ -569,25 +451,26 @@ export async function listPlaces(
       confirmed: false,
       kind: "",
       type: null,
-      visits: g._count._all,
-      last: g._max.arrivedAt?.toISOString() ?? null,
+      visits: g.count,
+      last: g.last.toISOString(),
       lat: s.lat,
       lng: s.lng,
       radiusM: SPOT_M,
       justOne: false,
-      ...(whoAt.has(s.id) ? { who: whoAt.get(s.id) } : {}),
+      ...(whoAt.length > 0 ? { who: whoAt } : {}),
     });
   }
-  for (const z of byZone) {
+  for (const [key, g] of stats) {
+    if (!key.startsWith("zone:")) continue;
     rows.push({
-      key: `zone:${z.zone}`,
-      name: z.zone as string,
+      key,
+      name: key.slice(5),
       address: null,
       confirmed: true,
       kind: "Zone",
       type: null,
-      visits: z._count._all,
-      last: z._max.arrivedAt?.toISOString() ?? null,
+      visits: g.count,
+      last: g.last.toISOString(),
       lat: null,
       lng: null,
       radiusM: null,
@@ -601,12 +484,10 @@ export async function listPlaces(
 
 /** "Which one?": the family picked the place for a visit. */
 export async function chooseForVisit(visitId: string, placeNameId: string): Promise<{ error: string | null }> {
-  const v = (await prisma.placeVisit.findUnique({
-    where: { id: visitId },
-    select: { placeNameId: true, altPlaceNameId: true },
-  })) as { placeNameId: string | null; altPlaceNameId: string | null } | null;
+  const v = (await prisma.placeVisit.findUnique({ where: { id: visitId }, select: VISIT_SELECT })) as VisitRow | null;
   if (!v) return { error: "That visit is gone." };
-  if (placeNameId !== v.placeNameId && placeNameId !== v.altPlaceNameId) return { error: "Pick one of the two." };
+  const n = nameVisit(v, await loadNames());
+  if (n.kind !== "name" || (placeNameId !== n.placeNameId && placeNameId !== n.altPlaceNameId)) return { error: "Pick one of the two." };
   await prisma.placeVisit.update({ where: { id: visitId }, data: { placeNameId, altPlaceNameId: null, spotId: null, pinned: true } });
   return { error: null };
 }
@@ -673,14 +554,11 @@ export async function confirmSpot(
       : { name: s.label, lat: { gte: b.minLat, lte: b.maxLat }, lng: { gte: b.minLng, lte: b.maxLng } },
     select: { id: true, lat: true, lng: true, radiusM: true },
   })) as { id: string; lat: number; lng: number; radiusM: number } | null;
-  if (same) {
-    await rematchAround(s, Math.max(same.radiusM, radiusM) + metres(s, same));
-    return { error: null };
-  }
+  // Its visits are named when read, so there's nothing else to do.
+  if (same) return { error: null };
   await prisma.placeName.create({
     data: { name: s.label, address: s.address, googlePlaceId: s.googlePlaceId, lat: c.lat, lng: c.lng, radiusM, kind: cleanKind(kind) },
   });
-  await rematchAround(c, radiusM + metres(s, c));
   return { error: null };
 }
 
@@ -709,7 +587,6 @@ export async function updatePlace(
       ...(moved > 0 ? { lat: c.lat, lng: c.lng } : {}),
     },
   });
-  if ((radiusM && radiusM !== p.radiusM) || moved > 0) await rematchAround(p, Math.max(radiusM ?? p.radiusM, p.radiusM) + moved);
   return { error: null };
 }
 

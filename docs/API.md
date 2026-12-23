@@ -1469,11 +1469,9 @@ title is then the day's own plan name ("Core · Core strength").
 v0.662 Sport days: `GET /api/v1/workouts` adds `sportDay` — `{ label,
 forSport, routine }` when the caller has a sport-flagged calendar event that
 day (owner, participant, or a sport feed's owner/member), else null.
-`POST /api/v1/workouts/warmup-for` `{ date, forSport }`: true makes that
-day's Warm-up the sport's routine (Hockey legs; Quick 5 minutes for another
-sport, v0.745); false (the default) keeps
-the planned workout's. With `forSport` false the day shows the sport's
-warm-up as an optional extra; skipping the Warm-up is "none".
+`POST /api/v1/workouts/warmup-for` `{ date, forSport }` is accepted and
+ignored since 0.885.0 (the planned Warm-up hasn't gone to a sport since
+v0.744).
 v0.671: `label` is the sport the event's title, event type or calendar names
 (v0.745: the type's or calendar's picked sport first, and "Sport" when none
 names one, no longer Hockey);

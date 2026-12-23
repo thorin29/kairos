@@ -1,3 +1,4 @@
+import { addDays } from "@/lib/dates";
 /**
  * The Hockey page's one rule for turning an ice-time feed into what is shown:
  * which days, which columns, what each "Add" button fills in. Both the web
@@ -81,12 +82,6 @@ function link(v: unknown): string | null {
 
 function dayDiff(a: string, b: string): number {
   return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
-}
-
-function addDays(iso: string, n: number): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
 }
 
 const loose = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

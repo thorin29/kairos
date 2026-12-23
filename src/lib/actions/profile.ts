@@ -10,39 +10,10 @@ import { toDateColumn, todayISO } from "@/lib/dates";
 import { checkBirthday } from "@/lib/birthday";
 import { requireAdminOrSelf } from "@/lib/gate";
 import { isAdmin } from "@/lib/session";
+import { looksLikeImage } from "@/lib/image-check";
 
 const UPLOADS = path.join(process.env.DATA_DIR || "/app/data", "uploads");
 const MAX_BYTES = 5 * 1024 * 1024;
-
-/** Confirm the file's leading bytes match the claimed image type, so a
- *  non-image can't be stored just by sending an image MIME string. */
-function looksLikeImage(b: Buffer, mime: string): boolean {
-  if (b.length < 12) return false;
-  switch (mime) {
-    case "image/jpeg":
-      return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-    case "image/png":
-      return (
-        b[0] === 0x89 &&
-        b[1] === 0x50 &&
-        b[2] === 0x4e &&
-        b[3] === 0x47 &&
-        b[4] === 0x0d &&
-        b[5] === 0x0a &&
-        b[6] === 0x1a &&
-        b[7] === 0x0a
-      );
-    case "image/gif":
-      return b.slice(0, 6).toString("latin1").match(/^GIF8[79]a$/) !== null;
-    case "image/webp":
-      return (
-        b.slice(0, 4).toString("latin1") === "RIFF" &&
-        b.slice(8, 12).toString("latin1") === "WEBP"
-      );
-    default:
-      return false;
-  }
-}
 
 const EXTENSIONS: Record<string, string> = {
   "image/jpeg": ".jpg",

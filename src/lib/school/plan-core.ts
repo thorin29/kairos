@@ -6,13 +6,10 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { Category, Prisma, SchoolWorkType, TaskStatus } from "@/generated/prisma/client";
-import { todayISO, toDateColumn, addDays } from "@/lib/dates";
+import { todayISO, toDateColumn, addDays, fromDateColumn } from "@/lib/dates";
 import { spreadUnits, spreadUnitsFit, type PlanUnit } from "@/lib/school/plan-builder";
 import { noSchoolDaysFor } from "@/lib/school/school-days";
-
-function dISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
+import { unitDone } from "@/lib/school/unit-done";
 
 /**
  * After a student works ahead, pull the plan's remaining *future* work earlier
@@ -45,7 +42,7 @@ export async function reschedulePlanForward(planId: string, today: string): Prom
           done: true,
           scheduledDate: true,
           workId: true,
-          work: { select: { taskId: true } },
+          work: { select: { taskId: true, task: { select: { status: true } } } },
         },
       },
     },
@@ -59,14 +56,14 @@ export async function reschedulePlanForward(planId: string, today: string): Prom
   });
   const windows = plan.bothTerms ? allTerms : allTerms.filter((t) => t.id === plan.class.termId);
   if (windows.length === 0) return;
-  const terms = windows.map((t) => ({ start: dISO(t.startDate), end: dISO(t.endDate) }));
+  const terms = windows.map((t) => ({ start: fromDateColumn(t.startDate), end: fromDateColumn(t.endDate) }));
   const skip = await noSchoolDaysFor(terms);
   const weekdays = plan.weekdays.split("").map(Number);
 
   // Undone units that are today-or-future or unscheduled overflow. Overdue and
   // today's items keep their dates.
   const movable = plan.units.filter(
-    (u) => !u.done && (u.scheduledDate == null || dISO(u.scheduledDate) > today),
+    (u) => !unitDone(u) && (u.scheduledDate == null || fromDateColumn(u.scheduledDate) > today),
   );
   if (movable.length === 0) return;
 
@@ -90,7 +87,7 @@ export async function reschedulePlanForward(planId: string, today: string): Prom
       const date = sched[i]?.date ?? null;
       if (!date) continue; // still doesn't fit — leave it
       const isTest = unit.type === "TEST";
-      const already = unit.scheduledDate && dISO(unit.scheduledDate) === date;
+      const already = unit.scheduledDate && fromDateColumn(unit.scheduledDate) === date;
       if (unit.workId && unit.work?.taskId) {
         if (already) continue;
         await tx.task.update({ where: { id: unit.work.taskId }, data: { dueDate: toDateColumn(date) } });

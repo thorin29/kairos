@@ -1,3 +1,5 @@
+import { addDays } from "@/lib/dates";
+import { epley } from "@/lib/workouts/strength";
 /**
  * The body map's heat view (v0.635): how much hard work each muscle group has
  * had over a stretch of weeks, and how much of it was heavy. Pure — the server
@@ -96,7 +98,6 @@ export type HeatMap = {
 };
 
 const MAX_REPS_FOR_ESTIMATE = 12;
-const epley = (w: number, reps: number) => w * (1 + Math.min(reps, MAX_REPS_FOR_ESTIMATE) / 30);
 
 /** Credit for a set that ended `rir` reps short of the limit. */
 export function creditFor(rir: number): number {
@@ -197,7 +198,7 @@ export function scoreSets(sets: readonly HeatSet[]): SetScore[] {
         continue;
       }
       if (s.weight != null && s.weight > 0) {
-        best.set(s.movement, Math.max(best.get(s.movement) ?? 0, epley(s.weight, reps)));
+        best.set(s.movement, Math.max(best.get(s.movement) ?? 0, epley(s.weight, reps, MAX_REPS_FOR_ESTIMATE)));
         top.set(s.movement, Math.max(top.get(s.movement) ?? 0, s.weight));
       } else {
         bestReps.set(s.movement, Math.max(bestReps.get(s.movement) ?? 0, reps));
@@ -216,7 +217,7 @@ export function scoreSets(sets: readonly HeatSet[]): SetScore[] {
       }
       if (s.weight != null && s.weight > 0) {
         if (s.weight < 0.5 * (top.get(s.movement) ?? 0)) continue;
-        const max = best.get(s.movement) ?? epley(s.weight, reps);
+        const max = best.get(s.movement) ?? epley(s.weight, reps, MAX_REPS_FOR_ESTIMATE);
         const limit = 30 * (max / s.weight - 1);
         out[i] = {
           credit: applyEffort(creditFor(limit - reps), s.effort),
@@ -234,11 +235,6 @@ export function scoreSets(sets: readonly HeatSet[]): SetScore[] {
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
-const addDaysISO = (iso: string, n: number) => {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
 
 /** Best weight at the rep count done most in the range, then and now. */
 function bestsFor(sets: readonly HeatSet[], group: string, from: string, today: string): HeatBest[] {
@@ -309,7 +305,7 @@ export function buildHeat(sets: readonly HeatSet[], today: string, unit = "lb"):
   }
 
   const ranges: HeatRange[] = HEAT_RANGES.map((r) => {
-    const from = addDaysISO(today, -(r.days - 1));
+    const from = addDays(today, -(r.days - 1));
     const days = r.days;
     const weeks = days / 7;
     const credit = new Map<string, number>();

@@ -8,7 +8,7 @@ import {
   schoolClosedHolidayEntries,
   getSchoolClosedHolidayKeys,
 } from "@/lib/holidays";
-import { eventParts } from "@/lib/dates";
+import { eventParts, fromDateColumn, isoWeekday } from "@/lib/dates";
 
 function addDayISO(iso: string): string {
   const x = new Date(`${iso}T00:00:00Z`);
@@ -25,9 +25,6 @@ function enumerateDays(start: string, end: string): string[] {
   return out;
 }
 
-function dISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
 /** Whole weeks a date range spans, inclusive (rounded). */
 export function weeksBetween(startISO: string, endISO: string): number {
   if (!startISO || !endISO || endISO < startISO) return 0;
@@ -80,7 +77,7 @@ export async function loadSchoolYear(): Promise<SchoolYear> {
 
   const pick = (kind: "fall" | "spring" | "summer"): YearTerm | null => {
     const t = terms.find((x) => classify(x.name) === kind);
-    return t ? { id: t.id, name: t.name, start: dISO(t.startDate), end: dISO(t.endDate) } : null;
+    return t ? { id: t.id, name: t.name, start: fromDateColumn(t.startDate), end: fromDateColumn(t.endDate) } : null;
   };
   const fall = pick("fall");
   const spring = pick("spring");
@@ -122,7 +119,7 @@ export async function loadSchoolYear(): Promise<SchoolYear> {
     fall,
     spring,
     summer,
-    breaks: breaks.map((b) => ({ id: b.id, name: b.name, start: dISO(b.startDate), end: dISO(b.endDate) })),
+    breaks: breaks.map((b) => ({ id: b.id, name: b.name, start: fromDateColumn(b.startDate), end: fromDateColumn(b.endDate) })),
     fallWeeks,
     springWeeks,
     summerWeeks,
@@ -171,8 +168,8 @@ export async function loadYearCalendar(): Promise<YearCalendar> {
       plannedBreaks: [],
     };
   }
-  const start = dISO(terms[0].startDate);
-  const end = terms.reduce((m, t) => (dISO(t.endDate) > m ? dISO(t.endDate) : m), dISO(terms[0].endDate));
+  const start = fromDateColumn(terms[0].startDate);
+  const end = terms.reduce((m, t) => (fromDateColumn(t.endDate) > m ? fromDateColumn(t.endDate) : m), fromDateColumn(terms[0].endDate));
 
   const [breaks, pauses] = await Promise.all([
     prisma.schoolBreak.findMany({ select: { name: true, startDate: true, endDate: true } }),
@@ -185,7 +182,7 @@ export async function loadYearCalendar(): Promise<YearCalendar> {
   type BreakRow = { name: string; startDate: Date; endDate: Date };
   type PauseRow = { title: string | null; startsAt: Date; endsAt: Date };
   const plannedBreaks = (breaks as BreakRow[])
-    .map((b) => ({ name: b.name, start: dISO(b.startDate), end: dISO(b.endDate) }))
+    .map((b) => ({ name: b.name, start: fromDateColumn(b.startDate), end: fromDateColumn(b.endDate) }))
     .filter((b) => b.end >= start && b.start <= end);
 
   // All-day PAUSE events store an exclusive end; the last covered day is the
@@ -211,8 +208,8 @@ export async function loadYearCalendar(): Promise<YearCalendar> {
     terms: terms.map((t) => ({
       name: t.name,
       kind: classify(t.name) ?? "other",
-      start: dISO(t.startDate),
-      end: dISO(t.endDate),
+      start: fromDateColumn(t.startDate),
+      end: fromDateColumn(t.endDate),
     })),
     holidays,
     vacations,
@@ -229,11 +226,6 @@ export type ClassBar = {
   termEnd: string; // the class's term end — days after this are "past term end"
 };
 export type StudentBars = { studentId: string; studentName: string; bars: ClassBar[] };
-
-function dowOf(s: string): number {
-  const wd = new Date(`${s}T00:00:00Z`).getUTCDay();
-  return wd === 0 ? 7 : wd;
-}
 
 /** Per student, one bar per published class: the days it's scheduled (its color)
  *  and any overflow projected past the term end (red). Powers the calendar's
@@ -262,7 +254,7 @@ export async function loadStudentBars(): Promise<StudentBars[]> {
     prisma.term.findMany({ orderBy: { startDate: "asc" }, select: { id: true, endDate: true } }),
   ]);
 
-  const maxEnd = allTerms.reduce((m, t) => (dISO(t.endDate) > m ? dISO(t.endDate) : m), "");
+  const maxEnd = allTerms.reduce((m, t) => (fromDateColumn(t.endDate) > m ? fromDateColumn(t.endDate) : m), "");
   // No-school days across the overflow horizon (past the last term), so projected
   // overflow lands on real school days — same weekend + holiday/vacation logic as
   // in-term scheduling.
@@ -280,7 +272,7 @@ export async function loadStudentBars(): Promise<StudentBars[]> {
     let d = termEnd ? addDayISO(termEnd) : "";
     let guard = 0;
     while (d && days.length < count && guard < 500) {
-      if (dowOf(d) <= 5 && !noSchool.has(d)) days.push(d);
+      if (isoWeekday(d) <= 5 && !noSchool.has(d)) days.push(d);
       d = addDayISO(d);
       guard += 1;
     }
@@ -323,10 +315,10 @@ export async function loadStudentBars(): Promise<StudentBars[]> {
     const bars: ClassBar[] = ordered.map((p) => {
       const termEnd = p.bothTerms
         ? maxEnd
-        : dISO(allTerms.find((t) => t.id === p.class.termId)?.endDate ?? new Date(0)) || maxEnd;
+        : fromDateColumn(allTerms.find((t) => t.id === p.class.termId)?.endDate ?? new Date(0)) || maxEnd;
       const scheduledDays = p.units
         .filter((u) => u.scheduledDate)
-        .map((u) => dISO(u.scheduledDate as Date));
+        .map((u) => fromDateColumn(u.scheduledDate as Date));
       // A paused class has no schedule, so nothing of it projects as overflow.
       const overflowCount = p.paused ? 0 : p.units.filter((u) => !u.done && !u.scheduledDate).length;
 
@@ -369,7 +361,7 @@ export async function loadBreakReminders(
     select: { id: true, name: true, startDate: true, endDate: true },
   });
   const upcoming = breaks
-    .map((b) => ({ id: b.id, name: b.name, start: dISO(b.startDate), end: dISO(b.endDate) }))
+    .map((b) => ({ id: b.id, name: b.name, start: fromDateColumn(b.startDate), end: fromDateColumn(b.endDate) }))
     .filter((b) => b.start >= today && b.start <= limit);
   if (upcoming.length === 0) return [];
 
@@ -395,8 +387,8 @@ export type VacationPrompt = { eventId: string; title: string; start: string; en
 export async function loadVacationPrompts(today: string): Promise<VacationPrompt[]> {
   const terms = await prisma.term.findMany({ select: { startDate: true, endDate: true } });
   if (terms.length === 0) return [];
-  const winStart = terms.reduce((m, t) => (dISO(t.startDate) < m ? dISO(t.startDate) : m), dISO(terms[0].startDate));
-  const winEnd = terms.reduce((m, t) => (dISO(t.endDate) > m ? dISO(t.endDate) : m), dISO(terms[0].endDate));
+  const winStart = terms.reduce((m, t) => (fromDateColumn(t.startDate) < m ? fromDateColumn(t.startDate) : m), fromDateColumn(terms[0].startDate));
+  const winEnd = terms.reduce((m, t) => (fromDateColumn(t.endDate) > m ? fromDateColumn(t.endDate) : m), fromDateColumn(terms[0].endDate));
 
   const [pauses, decided] = await Promise.all([
     prisma.event.findMany({ where: { kind: "PAUSE" }, select: { id: true, title: true, startsAt: true, endsAt: true } }),

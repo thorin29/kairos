@@ -1,3 +1,5 @@
+import { addDays } from "@/lib/dates";
+import { epley } from "@/lib/workouts/strength";
 /**
  * The training heat map (v0.664; replaces the volume heat map's ranges): one
  * picture of how each muscle group is doing, built week by week from the
@@ -99,11 +101,10 @@ export function weekStart(iso: string): string {
   const dow = (d.getUTCDay() + 6) % 7;
   return new Date(d.getTime() - dow * DAY).toISOString().slice(0, 10);
 }
-const plusDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 
 function weeksFrom(first: string, today: string): string[] {
   const out: string[] = [];
-  for (let w = weekStart(first); w <= today; w = plusDays(w, 7)) out.push(w);
+  for (let w = weekStart(first); w <= today; w = addDays(w, 7)) out.push(w);
   return out;
 }
 
@@ -111,17 +112,16 @@ function weeksFrom(first: string, today: string): string[] {
 export function weekPaused(week: string, pauses: readonly Pause[]): boolean {
   let n = 0;
   for (let i = 0; i < 7; i++) {
-    const d = plusDays(week, i);
+    const d = addDays(week, i);
     if (pauses.some((p) => d >= p.from && d <= p.to)) n++;
   }
   return n >= 4;
 }
 
-const epley = (w: number, reps: number) => w * (1 + Math.min(reps, 12) / 30);
 /** A set's strength score: estimated max, longest hold, or most reps. */
 function strengthOf(s: TrainSet): { kind: "w" | "t" | "r"; v: number } | null {
   const reps = s.reps ?? 0;
-  if (reps > 0 && s.weight != null && s.weight > 0) return { kind: "w", v: epley(s.weight, reps) };
+  if (reps > 0 && s.weight != null && s.weight > 0) return { kind: "w", v: epley(s.weight, reps, 12) };
   if (reps > 0) return { kind: "r", v: reps };
   if ((s.seconds ?? 0) > 0) return { kind: "t", v: s.seconds as number };
   return null;
@@ -147,12 +147,12 @@ const bestIn = (m: Move, from: string, to: string) => {
  * weeks. Null when no movement has both.
  */
 function progress(moves: readonly Move[], w: string, back: number, since: string): Progress | null {
-  const recentFrom = plusDays(w, -14);
-  let from = plusDays(w, -7 * (back + 2));
-  let to = plusDays(w, -7 * back);
+  const recentFrom = addDays(w, -14);
+  let from = addDays(w, -7 * (back + 2));
+  let to = addDays(w, -7 * back);
   if (since && since > from) {
     from = since;
-    if (to < plusDays(since, 14)) to = plusDays(since, 14);
+    if (to < addDays(since, 14)) to = addDays(since, 14);
   }
   if (to >= recentFrom) return null;
   const rs: { name: string; r: number }[] = [];
@@ -174,9 +174,9 @@ function sinceStart(moves: readonly Move[], curWeek: string): string | null {
   const rs: number[] = [];
   for (const m of moves) {
     const first = [...m.weekBest.keys()].sort()[0];
-    if (!first || first > plusDays(curWeek, -56)) continue;
-    const base = bestIn(m, first, plusDays(first, 14));
-    const now = bestIn(m, plusDays(curWeek, -35), curWeek);
+    if (!first || first > addDays(curWeek, -56)) continue;
+    const base = bestIn(m, first, addDays(first, 14));
+    const now = bestIn(m, addDays(curWeek, -35), curWeek);
     if (base > 0 && now > 0) rs.push(now / base);
   }
   if (rs.length === 0) return null;
@@ -234,7 +234,7 @@ export function buildTrainingHeat(
       direct.set(w, Math.max(direct.get(w) ?? 0, MIN_CREDIT));
     }
     const hadDirect = (w: string) => {
-      for (let k = 0; k < 12; k++) if ((direct.get(plusDays(w, -7 * k)) ?? 0) > 0) return true;
+      for (let k = 0; k < 12; k++) if ((direct.get(addDays(w, -7 * k)) ?? 0) > 0) return true;
       return false;
     };
     const trainedIn = (w: string) => {
@@ -446,7 +446,7 @@ function buildEndurance(
   const done = counted.filter((w) => w !== curWeek);
   const last4 = done.slice(-4);
   const avg = last4.length ? Math.round(last4.reduce((t, w) => t + (load.get(w) ?? 0), 0) / last4.length) : 0;
-  const kinds = [...new Set(mine.filter((c) => c.date >= plusDays(today, -28)).map((c) => c.kind))].slice(0, 3);
+  const kinds = [...new Set(mine.filter((c) => c.date >= addDays(today, -28)).map((c) => c.kind))].slice(0, 3);
   let line: string;
   if (paused) line = "Paused";
   else if (missed > 0) line = `${level > 0 ? "cooling" : "cooled"} · ${Math.round(load.get(curWeek) ?? 0)} hard minutes this week`;
@@ -480,7 +480,7 @@ export function muscleWeek(main: readonly TrainSet[], curWeek: string, today: st
       const weighted = m.sets.filter((s) => (s.weight ?? 0) > 0 && (s.reps ?? 0) > 0);
       let detail: string;
       if (weighted.length) {
-        const top = weighted.reduce((a, b) => (epley(b.weight!, b.reps!) > epley(a.weight!, a.reps!) ? b : a));
+        const top = weighted.reduce((a, b) => (epley(b.weight!, b.reps!, 12) > epley(a.weight!, a.reps!, 12) ? b : a));
         detail = `Top set ${top.weight} \u00d7 ${top.reps}`;
       } else if (m.sets.some((s) => (s.reps ?? 0) > 0)) detail = `Most reps ${Math.max(...m.sets.map((s) => s.reps ?? 0))}`;
       else detail = `Longest ${clock(Math.max(...m.sets.map((s) => s.seconds ?? 0)))}`;

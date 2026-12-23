@@ -139,24 +139,26 @@ function nextPlanOf(v: unknown): NextPlan | null {
 
 /** The person's running programs (v0.749: two can run at once), the first
  *  started first: it's the plan's own program (other days, warm-up, cardio). */
+const PROGRAM_SELECT = {
+  id: true,
+  programKey: true,
+  startedOn: true,
+  blockStartedOn: true,
+  days: true,
+  trainingMaxes: true,
+  previousPlan: true,
+  cycle: true,
+  lastRaises: true,
+  seventhWeek: true,
+  nextPlan: true,
+  startWeights: true,
+} as const;
+
 export async function loadActivePrograms(userId: string): Promise<ActiveProgram[]> {
   const rows = (await prisma.personProgram.findMany({
     where: { userId, status: "ACTIVE" },
     orderBy: { createdAt: "asc" },
-    select: {
-      id: true,
-      programKey: true,
-      startedOn: true,
-      blockStartedOn: true,
-      days: true,
-      trainingMaxes: true,
-      previousPlan: true,
-      cycle: true,
-      lastRaises: true,
-      seventhWeek: true,
-      nextPlan: true,
-      startWeights: true,
-    },
+    select: PROGRAM_SELECT,
   })) as ProgramRow[];
   return withHolds(userId, rows.map(toActive).filter((p): p is ActiveProgram => !!p));
 }
@@ -172,30 +174,6 @@ async function withHolds(userId: string, progs: ActiveProgram[]): Promise<Active
   const { workoutPausesFor } = await import("@/lib/workouts/pause-run");
   const holds = (await workoutPausesFor(userId, from)).map((p) => ({ from: p.from, to: p.to }));
   return progs.map((p) => ({ ...p, holds: holds.filter((h) => h.to >= p.blockStartedOn) }));
-}
-
-/** The person's first running program, if any. */
-export async function loadActiveProgram(userId: string): Promise<ActiveProgram | null> {
-  const row = (await prisma.personProgram.findFirst({
-    where: { userId, status: "ACTIVE" },
-    orderBy: { createdAt: "asc" },
-    select: {
-      id: true,
-      programKey: true,
-      startedOn: true,
-      blockStartedOn: true,
-      days: true,
-      trainingMaxes: true,
-      previousPlan: true,
-      cycle: true,
-      lastRaises: true,
-      seventhWeek: true,
-      nextPlan: true,
-      startWeights: true,
-    },
-  })) as ProgramRow | null;
-  const p = row ? toActive(row) : null;
-  return p ? (await withHolds(userId, [p]))[0] : null;
 }
 
 function numbersOf(v: unknown): Record<string, number> {
@@ -230,34 +208,36 @@ function toActive(row: ProgramRow): ActiveProgram | null {
   };
 }
 
-/** The program running on a day: the active one from its start, else an
- *  earlier one that was running then (changed or ended since) (v0.627). */
-async function loadProgramOn(userId: string, dateISO: string): Promise<ActiveProgram | null> {
+/** The programs running on a day, the first started first: active ones
+ *  from their start, and ones changed or ended since that were running then
+ *  (v0.627). */
+async function programsOn(userId: string, dateISO: string): Promise<ActiveProgram[]> {
   const rows = (await prisma.personProgram.findMany({
     where: { userId, startedOn: { lte: toDateColumn(dateISO) } },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      programKey: true,
-      startedOn: true,
-      blockStartedOn: true,
-      days: true,
-      trainingMaxes: true,
-      previousPlan: true,
-      status: true,
-      endedOn: true,
-      cycle: true,
-      lastRaises: true,
-      seventhWeek: true,
-      nextPlan: true,
-      startWeights: true,
-    },
+    orderBy: { createdAt: "asc" },
+    select: { ...PROGRAM_SELECT, status: true, endedOn: true },
   })) as (ProgramRow & { status: string; endedOn: Date | null })[];
-  const row = rows.find((r) =>
-    r.status === "ACTIVE" ? true : r.endedOn != null && dateISO < fromDateColumn(r.endedOn),
-  );
-  const p = row ? toActive(row) : null;
-  return p ? (await withHolds(userId, [p]))[0] : null;
+  const running = rows.filter((r) => (r.status === "ACTIVE" ? true : r.endedOn != null && dateISO < fromDateColumn(r.endedOn)));
+  return withHolds(userId, running.map(toActive).filter((p): p is ActiveProgram => !!p && dateISO >= p.startedOn));
+}
+
+/**
+ * The program a day's lifts come from (v0.749: with two running, the one that
+ * put work on that weekday; entries from before programs were tagged belong
+ * to the first). Null when the day has no program work.
+ */
+async function dayProgram(userId: string, dateISO: string, progs?: ActiveProgram[]): Promise<ActiveProgram | null> {
+  const running = progs ?? (await programsOn(userId, dateISO));
+  if (running.length === 0) return null;
+  const rows = (await prisma.plannedWorkout.findMany({
+    where: { userId, dayOfWeek: await planDow(userId, dateISO), isRest: false, exercises: { some: { programRole: { not: null } } } },
+    select: { programId: true },
+  })) as { programId: string | null }[];
+  if (rows.length === 0) return null;
+  const owners = new Set(rows.map((r) => r.programId ?? running[0].id));
+  // A program changed since that day: today's entries are the new one's, but
+  // the day was the old one's.
+  return running.find((p) => owners.has(p.id)) ?? running[running.length - 1];
 }
 
 /** What the day page and the Workouts page say about a person's program. */
@@ -307,29 +287,21 @@ export type ProgramInfo = {
 };
 
 /**
- * The program as the day page shows it (v0.663): only on a weekday the
- * program put work on. A day with only its own entries (a Core day beside
- * 5/3/1) is titled by what's planned, not by the program.
+ * The program as the day page shows it (v0.663): only on a weekday a program
+ * put work on, and the one that did. A day with only its own entries (a Core
+ * day beside 5/3/1) is titled by what's planned, not by the program.
  */
 export async function dayProgramInfo(userId: string, dateISO: string): Promise<ProgramInfo | null> {
-  const p = await programInfoFor(userId, dateISO);
-  return p && (await dayHasProgramWork(userId, dateISO)) ? p : null;
+  const p = await dayProgram(userId, dateISO);
+  return p ? infoOf(userId, p, dateISO) : null;
 }
 
-/** The program put work on this weekday (an entry with a program lift). */
-export async function dayHasProgramWork(userId: string, dateISO: string): Promise<boolean> {
-  const n = (await prisma.plannedExercise.count({
-    where: { programRole: { not: null }, plannedWorkout: { userId, dayOfWeek: await planDow(userId, dateISO), isRest: false } },
-  })) as number;
-  return n > 0;
-}
-
+/** The first program running that day, for the program card: a day before
+ *  it started isn't part of it (v0.625), but one an earlier program covered
+ *  is (v0.627). The others are `alsoPrograms`. */
 export async function programInfoFor(userId: string, dateISO: string): Promise<ProgramInfo | null> {
-  // The program running that day: a day before it started isn't part of it
-  // (v0.625), but one an earlier program covered is (v0.627).
-  const p = await loadProgramOn(userId, dateISO);
-  if (!p || dateISO < p.startedOn) return null;
-  return infoOf(userId, p, dateISO);
+  const [p] = await programsOn(userId, dateISO);
+  return p ? infoOf(userId, p, dateISO) : null;
 }
 
 /** The programs running beside the first (v0.749), each with its setup. */
@@ -337,12 +309,6 @@ export async function alsoPrograms(userId: string): Promise<(ProgramInfo & { set
   const today = todayISO();
   const rest = (await loadActivePrograms(userId)).slice(1);
   return Promise.all(rest.map(async (p) => ({ ...(await infoOf(userId, p, today)), setup: await currentSetup(userId, p) })));
-}
-
-/** Every running program (v0.749), the first started first. */
-export async function programInfosFor(userId: string, dateISO: string): Promise<ProgramInfo[]> {
-  const all = (await loadActivePrograms(userId)).filter((p) => p.startedOn <= dateISO);
-  return Promise.all(all.map((p) => infoOf(userId, p, dateISO)));
 }
 
 async function infoOf(userId: string, p: ActiveProgram, dateISO: string): Promise<ProgramInfo> {
@@ -556,9 +522,11 @@ async function raiseSteps(userId: string, program: Program): Promise<Record<stri
 }
 
 /** LIGHT / TEST for a day in an active program's light or test week; null otherwise. */
+/** The day's own program when it has program work (v0.749), else the first. */
 export async function programIntentFor(userId: string, dateISO: string): Promise<"LIGHT" | "TEST" | null> {
-  const p = await loadActiveProgram(userId);
-  if (!p || dateISO < p.startedOn) return null;
+  const running = await programsOn(userId, dateISO);
+  const p = (await dayProgram(userId, dateISO, running)) ?? running[0];
+  if (!p) return null;
   return weekIntent(p.program, programWeek(p.program, p.blockStartedOn, dateISO, p.holds));
 }
 
@@ -854,7 +822,7 @@ export type CurrentSetup = {
 };
 
 export async function currentSetup(userId: string, loaded?: ActiveProgram | null): Promise<CurrentSetup | null> {
-  const p = loaded === undefined ? await loadActiveProgram(userId) : loaded;
+  const p = loaded === undefined ? ((await loadActivePrograms(userId))[0] ?? null) : loaded;
   if (!p || p.days.length !== p.program.days.length) return null;
   const rows = (
     (await prisma.plannedWorkout.findMany({
@@ -926,7 +894,7 @@ export async function currentSetup(userId: string, loaded?: ActiveProgram | null
  *  program ends: it reads the plan as it is. Never throws. */
 async function snapshotVersion(userId: string): Promise<void> {
   try {
-    const p = await loadActiveProgram(userId);
+    const p = (await loadActivePrograms(userId))[0];
     // A builder program starts over when picked again (v0.732): no version.
     if (!p || p.program.builder) return;
     const setup = await currentSetup(userId, p);
@@ -1775,7 +1743,8 @@ export async function nextBlock(
   raises?: Record<string, number>,
   programId?: string,
 ): Promise<void> {
-  const p = programId ? ((await loadActivePrograms(userId)).find((a) => a.id === programId) ?? null) : await loadActiveProgram(userId);
+  const all = await loadActivePrograms(userId);
+  const p = (programId ? all.find((a) => a.id === programId) : all[0]) ?? null;
   if (!p) return;
   const today = todayISO();
   const done = blocksDone(p.program, p.blockStartedOn, today, p.holds);
@@ -2007,9 +1976,11 @@ export async function setSeventhWeek(userId: string, programId: string | null, k
   return true;
 }
 
-/** Set (or clear, with 0) one lift's training max. */
+/** Set (or clear, with 0) one lift's training max, on the program that has
+ *  that lift (v0.749: two can run), else the first. */
 export async function setTrainingMax(userId: string, poolExerciseId: string, weight: number): Promise<void> {
-  const p = await loadActiveProgram(userId);
+  const all = await loadActivePrograms(userId);
+  const p = all.find((x) => poolExerciseId in x.trainingMaxes) ?? all[0];
   if (!p || !poolExerciseId) return;
   const maxes = { ...p.trainingMaxes };
   if (weight > 0) maxes[poolExerciseId] = weight;

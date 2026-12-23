@@ -3,13 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { toDateColumn } from "@/lib/dates";
+import { toDateColumn, fromDateColumn } from "@/lib/dates";
 import { setSchoolClosedHolidayKeys } from "@/lib/holidays";
 import { rescheduleAllPublishedPlansForward } from "@/lib/actions/class-plans";
-
-function dISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
 
 type TermInput = { start: string; end: string } | null;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -64,7 +60,7 @@ export async function saveSchoolYear(input: SaveYearInput): Promise<{ error: str
   });
   const wasConfirmed = (name: string, start: string, end: string) =>
     existing.some(
-      (e) => e.name === name && dISO(e.startDate) === start && dISO(e.endDate) === end && e.confirmed,
+      (e) => e.name === name && fromDateColumn(e.startDate) === start && fromDateColumn(e.endDate) === end && e.confirmed,
     );
   await prisma.$transaction([
     prisma.schoolBreak.deleteMany({}),

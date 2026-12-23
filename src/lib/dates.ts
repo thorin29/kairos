@@ -70,6 +70,11 @@ export function dayOfWeek(iso: string): number {
   return new Date(`${iso}T00:00:00.000Z`).getUTCDay();
 }
 
+/** 1 = Monday .. 7 = Sunday (ISO weekday), for a YYYY-MM-DD string. */
+export function isoWeekday(iso: string): number {
+  return dayOfWeek(iso) || 7;
+}
+
 /** Whole days from one calendar day to another; positive when `toISO` is later. */
 export function daysBetween(fromISO: string, toISO: string): number {
   const a = new Date(`${fromISO}T00:00:00.000Z`).getTime();
@@ -130,6 +135,11 @@ export function formatShortYear(iso: string): string {
     day: "numeric",
     year: "2-digit",
   }).format(new Date(`${iso}T00:00:00.000Z`));
+}
+
+/** "3:05 PM" in the household's time zone. */
+export function clockTime(d: Date): string {
+  return fmt("en-US", { timeZone: householdTz(), hour: "numeric", minute: "2-digit" }).format(d);
 }
 
 export function householdTz(): string {

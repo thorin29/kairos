@@ -1,3 +1,4 @@
+import { addDays } from "@/lib/dates";
 /**
  * Character growth: how much each day is worth, which companion it belongs to,
  * and what earned it. The one rule for the live read in progression, retiring
@@ -54,12 +55,6 @@ export function emptyDay(): DayBucket {
   };
 }
 
-function addDaysISO(iso: string, n: number): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-
 /** A day with everything due finished (streaks, "perfect"). */
 export function isCleanDay(b: DayBucket): boolean {
   return b.assigned > 0 && b.missed === 0 && b.complete === b.assigned;
@@ -99,7 +94,7 @@ export function growthSince(
   let g = 0;
   for (const [iso, b] of days) if (dayInRange(iso, r)) g += dayCredit(b);
   for (const [wkISO, b] of weeks) {
-    const end = addDaysISO(wkISO, 6);
+    const end = addDays(wkISO, 6);
     if (end >= fromISO && end < today && isPerfectWeek(b)) g += WEEK_GROWTH;
   }
   return g;
@@ -153,7 +148,7 @@ export function recentCompletion(
   let sum = 0;
   let count = 0;
   for (let i = 1; i <= n; i++) {
-    const b = days.get(addDaysISO(today, -i));
+    const b = days.get(addDays(today, -i));
     if (!b || b.effort <= 0) continue;
     sum += dayCredit(b);
     count += 1;

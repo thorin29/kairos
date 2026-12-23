@@ -14,6 +14,7 @@ import {
   type StretchDayPlan,
   type StretchRole,
 } from "@/lib/workouts/stretch-plan";
+import { holdsOf } from "@/lib/workouts/plan-holds";
 
 /** General stretching's "where it fits" step (v0.844). */
 export type StretchSetup = {
@@ -43,13 +44,6 @@ function splitsRoles(rows: Row[]): SplitsRole[] | null {
   });
 }
 
-function holdsOf(rows: Row[], dow: number): string {
-  const own = rows.filter((r) => r.dayOfWeek === dow && !stretchRow(r) && r.category !== "WARMUP" && r.category !== "CARDIO");
-  if (own.some((r) => r.isRest)) return "Rest";
-  const names = [...new Set(own.map((r) => r.name.split(" · ")[0]))];
-  return names.length ? names.join(" · ").slice(0, 40) : "Nothing planned";
-}
-
 export async function stretchSetup(userId: string): Promise<StretchSetup> {
   const rows = await planRows(userId);
   const mine = rows.filter(stretchRow);
@@ -68,7 +62,7 @@ export async function stretchSetup(userId: string): Promise<StretchSetup> {
     );
   }
   return {
-    days: days.map((d) => ({ ...d, holds: holdsOf(rows, d.dow) })),
+    days: days.map((d) => ({ ...d, holds: holdsOf(rows, d.dow, (r) => !stretchRow(r) && r.category !== "WARMUP" && r.category !== "CARDIO") })),
     active: mine.length > 0,
     lookedAt: splits
       ? "Your weekly plan, rest days and Goalie splits."

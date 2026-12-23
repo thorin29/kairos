@@ -1,5 +1,47 @@
 # Decisions
 
+## 2026-12 — Simpler, second pass (0.885.0)
+
+Area-by-area review for code doing a simple job in a complicated way
+(claude/simplification-review.md in the project). One web release:
+
+- **Visits are named when read (src/lib/places/visit-names.ts).** A visit
+  stored its final name (zone, confirmed place, toss-up, spot), so every
+  naming change rewrote history: `rematchAround` on every place confirm or
+  edit, an hourly `redoCoveredSpots`, and migrations wiping saved days. Now a
+  visit keeps the stop, its zone tag and the spot under it; `nameVisit` picks
+  the confirmed place each read (in memory: a family has hundreds of places
+  at most). A pinned visit keeps the place chosen by hand. Zone edits still
+  retag points and redo those days, because points' zones shape the stops.
+  Migration 208 clears stored places on unpinned visits and redoes days with
+  a visit that has no spot yet.
+- **Plan unit done from its task (src/lib/school/unit-done.ts).**
+  `ClassPlanUnit.done` was a copy of the task's status that every completion
+  path had to update (one didn't, which was a real bug) and two screens
+  repaired. It now means only "ticked done without a task"; `unitDone` reads
+  the task. `afterSchoolTask` keeps the paused-class hook. Migration 209
+  clears the copies.
+- **One set of program functions.** `loadActiveProgram`, the single
+  `loadProgramOn`, `dayHasProgramWork` and the unused `programInfosFor` went.
+  `programsOn` lists the programs running on a day; `dayProgram` picks the one
+  whose planned work is on that weekday. Fixed on the way: the Programs page
+  showed the newest program as the main card and again under "also", the
+  light/test intent read only the first program, and a training max change
+  always went to the first program.
+- **Day notes (src/lib/workouts/day-notes.ts).** Adjust today, warm-up
+  switches, the sport warm-up, workout time, planned parts and the rest are
+  named in `DAY_NOTE` and read and written through four functions instead of
+  hand-built upserts. The "warm up for the sport" choice (unused since
+  v0.744) is no longer saved; the route still accepts it.
+- **Shared helpers.** Date copies replaced by `src/lib/dates.ts` (new
+  `isoWeekday`, `clockTime`); `safeEqual`, `looksLikeImage` (the stricter
+  check everywhere), `epley` (with a rep cap) and `holdsOf` each have one copy.
+- **Kept: the app's offline overlays.** The review proposed saving edited
+  screens to the cache instead. Not done: each screen's overlay is a short
+  table of queued requests, and it's needed because a fresh load can land
+  before the queue sends, and offline creates carry temporary ids that later
+  requests refer to.
+
 ## 2026-12 — Simpler where it was overbuilt (0.884.0, app 0.647.0)
 
 The owner asked for over-engineered implementations made simpler, not

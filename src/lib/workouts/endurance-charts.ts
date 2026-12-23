@@ -20,6 +20,7 @@
  *  - this month's sessions and time, and new bests in the last 30 days.
  */
 import { WORKOUT_TYPE_LABEL, hiitResult, type WorkoutType } from "@/lib/workouts/catalog";
+import { clockText } from "@/lib/workouts/timer";
 
 const DAY = 86_400_000;
 const WEEKS = 12;
@@ -37,11 +38,7 @@ const median = (xs: number[]): number | null => {
 
 /** "7:52", "1:02:10". */
 export function clock(sec: number): string {
-  const t = Math.max(0, Math.round(sec));
-  const h = Math.floor(t / 3600);
-  const m = Math.floor((t % 3600) / 60);
-  const s = t % 60;
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+  return clockText(Math.round(sec));
 }
 /** A rowing split with tenths: "1:56.3". */
 export function split(sec: number): string {

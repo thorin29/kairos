@@ -7,6 +7,7 @@ import { apiOk, apiError } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
 import { prisma } from "@/lib/prisma";
 import { isUploaded } from "@/lib/avatars";
+import { looksLikeImage } from "@/lib/image-check";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,26 +21,6 @@ const EXT: Record<string, string> = {
   "image/webp": ".webp",
   "image/gif": ".gif",
 };
-
-/** Leading-bytes check so a non-image can't be stored via a spoofed MIME. */
-function looksLikeImage(b: Buffer, mime: string): boolean {
-  if (b.length < 12) return false;
-  switch (mime) {
-    case "image/jpeg":
-      return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-    case "image/png":
-      return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
-    case "image/webp":
-      return (
-        b.slice(0, 4).toString("latin1") === "RIFF" &&
-        b.slice(8, 12).toString("latin1") === "WEBP"
-      );
-    case "image/gif":
-      return /^GIF8[79]a$/.test(b.slice(0, 6).toString("latin1"));
-    default:
-      return false;
-  }
-}
 
 /**
  * Set the enrolled person's avatar photo and/or its framing from their device.

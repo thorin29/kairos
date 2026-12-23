@@ -1,8 +1,9 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { appSecret } from "@/lib/secret";
 import { getSetting } from "@/lib/settings";
+import { safeEqual } from "@/lib/safe-equal";
 
 /**
  * The web's sign-in gate (v0.699), one implementation for proxy.ts (Node
@@ -26,12 +27,6 @@ const ADMIN_PIN_KEY = "adminPinHash";
 
 function hmac(payload: string, key: string): string {
   return createHmac("sha256", key).update(payload).digest("hex");
-}
-
-function safeEqual(a: string, b: string): boolean {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
 }
 
 // --- first run --------------------------------------------------------------

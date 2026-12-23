@@ -1,6 +1,5 @@
 import "server-only";
-import { prisma } from "@/lib/prisma";
-import { fromDateColumn, toDateColumn } from "@/lib/dates";
+import { DAY_NOTE, dayNotesFor } from "@/lib/workouts/day-notes";
 import { lightFactor } from "@/lib/workouts/suggest";
 
 /**
@@ -12,14 +11,6 @@ import { lightFactor } from "@/lib/workouts/suggest";
  * leaves a program's own lifts at full weight. `to` is exclusive.
  */
 export async function lightDaysFor(userId: string, from: string | null, to: string): Promise<Set<string>> {
-  const rows = (await prisma.workoutSuggestionAnswer.findMany({
-    where: {
-      userId,
-      key: "day",
-      slot: "",
-      date: from ? { gte: toDateColumn(from), lt: toDateColumn(to) } : { lt: toDateColumn(to) },
-    },
-    select: { date: true, answer: true },
-  })) as { date: Date; answer: string }[];
-  return new Set(rows.filter((r) => lightFactor(r.answer) != null).map((r) => fromDateColumn(r.date)));
+  const rows = await dayNotesFor(userId, DAY_NOTE.adjust, { from: from ?? undefined, before: to, slot: "" });
+  return new Set(rows.filter((r) => lightFactor(r.answer) != null).map((r) => r.date));
 }

@@ -18,6 +18,7 @@ import {
   type SplitsDayPlan,
   type SplitsRole,
 } from "@/lib/workouts/splits-plan";
+import { holdsOf } from "@/lib/workouts/plan-holds";
 
 /** What Kairos looked at, for the "where it fits" step. */
 export type SplitsSetup = {
@@ -64,14 +65,6 @@ async function weekInfo(userId: string, rows: Row[]): Promise<SplitsDayInfo[]> {
   });
 }
 
-/** What's on each day besides splits: "Legs", "Chest · Back", "Rest". */
-function holdsOf(rows: Row[], dow: number): string {
-  const own = rows.filter((r) => r.dayOfWeek === dow && !splitsRow(r) && r.category !== "WARMUP" && r.category !== "CARDIO" && r.category !== "ROWING");
-  if (own.some((r) => r.isRest)) return "Rest";
-  const names = [...new Set(own.map((r) => r.name.split(" · ")[0]))];
-  return names.length ? names.join(" · ").slice(0, 40) : "Nothing planned";
-}
-
 export async function splitsSetup(userId: string): Promise<SplitsSetup> {
   const rows = await planRows(userId);
   const mine = rows.filter(splitsRow);
@@ -87,7 +80,7 @@ export async function splitsSetup(userId: string): Promise<SplitsSetup> {
     days = proposeSplitsWeek(await weekInfo(userId, rows));
   }
   return {
-    days: days.map((d) => ({ ...d, holds: holdsOf(rows, d.dow) })),
+    days: days.map((d) => ({ ...d, holds: holdsOf(rows, d.dow, (r) => !splitsRow(r) && r.category !== "WARMUP" && r.category !== "CARDIO" && r.category !== "ROWING") })),
     active: mine.length > 0,
     lookedAt: "Your weekly plan, rest days and hockey on your calendar for the next 4 weeks.",
   };

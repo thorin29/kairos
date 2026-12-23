@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.884.0";
+export const APP_VERSION = "0.885.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -220,6 +220,8 @@ export const MIGRATIONS = [
   "205_reroute_drives",
   "206_health_history",
   "207_redraw_drives",
+  "208_visits_named_on_read",
+  "209_unit_done_from_task",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -230,6 +232,15 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.885.0",
+    summary: [
+      "Family map: a visit's place is worked out when it's shown, so confirming, moving or resizing a place updates every past visit at once. Days that need it are saved again in the background.",
+      "School plans: a lesson counts as done when its task is done, so reopening a task reopens the lesson everywhere.",
+      "Two programs at once: each day uses the program that put work on it (its light or test week too), the Programs page shows the first program's card with the others beside it, and a training max change goes to the program with that lift.",
+      "Behind the scenes: workout day notes and shared date, time and image helpers each live in one place.",
+    ],
+  },
   {
     version: "0.884.0",
     summary: [
@@ -413,12 +424,5 @@ export const CHANGES: Change[] = [
   {
     version: "0.876.6",
     summary: ["The weight calculator loads your plates the way people load a bar: the heaviest plates first, so a 45 put on for one set stays on for the next (165 is 45 + 10 + 5 a side, not 35 + 25)."],
-  },
-  {
-    version: "0.876.5",
-    summary: [
-      "A drive still going at midnight is one drive: it stays on the day it started and ends where you arrived (\u201cArrived 12:01 AM\u201d), and the next day starts there instead of in the road.",
-      "The last two weeks of visits are written again with this, so spots it made mid-road go away on their own.",
-    ],
   },
 ];

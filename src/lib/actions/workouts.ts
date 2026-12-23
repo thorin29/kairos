@@ -56,7 +56,6 @@ import {
   setDayWarmupSwap,
   setPlanWarmup,
   warmupsForDay,
-  setWarmupForSport,
   setSportWarmupState,
   sportDayView,
   type SportDayView,
@@ -749,16 +748,6 @@ export async function restDay(userId: string, dateISO: string): Promise<void> {
   await requireCanActFor(userId);
   if (!userId || !/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) return;
   await setRestDay(userId, dateISO);
-  refresh();
-}
-
-/** A sport day's Warm-up (v0.662): for the sport, or for the planned workout. */
-export async function setWarmupForSportAction(userId: string, dateISO: string, forSport: boolean): Promise<void> {
-  await requireInteractive();
-  await requireCanActFor(userId);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) return;
-  await setWarmupForSport(userId, dateISO, forSport);
-  await settleWorkoutTask(userId, dateISO, { fromSkip: true });
   refresh();
 }
 

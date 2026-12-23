@@ -12,6 +12,7 @@
 
 import { BOOK_BY_NAME } from "@/lib/bible/books";
 import { versesIn } from "@/lib/bible/verses";
+import { daysBetween } from "@/lib/dates";
 
 /** A stretch of one book. Segments are read in the order they're listed. */
 export type Selection = {
@@ -83,12 +84,6 @@ function shift(iso: string, days: number): string {
 
 function weekdayOf(iso: string): number {
   return new Date(`${iso}T00:00:00Z`).getUTCDay();
-}
-
-function daysBetween(a: string, b: string): number {
-  return Math.round(
-    (Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS,
-  );
 }
 
 // --- chapters ------------------------------------------------------------

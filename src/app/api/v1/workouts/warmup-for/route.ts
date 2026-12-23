@@ -1,16 +1,16 @@
 import type { NextRequest } from "next/server";
 import { apiOk, apiError } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
-import { setSportWarmupState, setWarmupForSport } from "@/lib/workouts/warmup-run";
+import { setSportWarmupState } from "@/lib/workouts/warmup-run";
 import { settleWorkoutTask } from "@/lib/workouts/mark";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** A sport day's Warm-up (v0.662). Body: { date, forSport } — true warms up for
- *  the day's sport (its routine, that day only), false for the planned
- *  workout. The whole answer each time, so safe to replay. With `state`
- *  instead (v0.671): "done", "skip" or null marks the sport warm-up's card. */
+/** A sport day's warm-up card (v0.671). Body: { date, state }: "done", "skip"
+ *  or null. The whole answer each time, so safe to replay. A body with
+ *  `forSport` (v0.662) is accepted and ignored: the planned Warm-up hasn't
+ *  been handed to a sport since v0.744 (0.885.0 stopped saving it). */
 export async function POST(req: NextRequest) {
   const authed = await requireDevice(req);
   if ("response" in authed) return authed.response;
@@ -23,7 +23,5 @@ export async function POST(req: NextRequest) {
     await settleWorkoutTask(authed.device.person.id, date, { fromSkip: st !== "done" });
     return apiOk({ date, status: "saved" });
   }
-  await setWarmupForSport(authed.device.person.id, date, b?.forSport === true);
-  await settleWorkoutTask(authed.device.person.id, date, { fromSkip: true });
   return apiOk({ date, status: "saved" });
 }

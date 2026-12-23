@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { householdTz } from "@/lib/dates";
+import { clockTime } from "@/lib/dates";
 import { everyonesPrefs } from "@/lib/notify-prefs";
 import { companionsDuring } from "@/lib/places/together-db";
 import { notify } from "@/lib/push";
@@ -66,7 +66,6 @@ async function isActive(aboutUserId: string, recipientId: string, kind: string):
   return row?.active ?? false;
 }
 
-const clock = (d: Date) => new Intl.DateTimeFormat("en-US", { timeZone: householdTz(), hour: "numeric", minute: "2-digit" }).format(d);
 
 /** After a child's newest report arrives. */
 export async function checkSafety(
@@ -120,7 +119,7 @@ export async function checkSafety(
       const limit = p.speed[userId];
       if (!best || !limit || mph <= limit || (await isActive(userId, p.id, "speed"))) continue;
       await setState(userId, p.id, "speed", true);
-      await notify([p.id], { kind: "safety", title: `${who.name} is going ${mph} mph`, body: `Over ${limit} mph · ${clock(best.at)}`, link: "/places" });
+      await notify([p.id], { kind: "safety", title: `${who.name} is going ${mph} mph`, body: `Over ${limit} mph · ${clockTime(best.at)}`, link: "/places" });
     }
   }
 
@@ -130,7 +129,7 @@ export async function checkSafety(
       const low = await isActive(userId, p.id, "battery");
       if (!low && point.battery < p.lowBattery) {
         await setState(userId, p.id, "battery", true);
-        await notify([p.id], { kind: "safety", title: `${who.name}'s phone is at ${point.battery}%`, body: clock(point.at), link: "/places" });
+        await notify([p.id], { kind: "safety", title: `${who.name}'s phone is at ${point.battery}%`, body: clockTime(point.at), link: "/places" });
       } else if (low && point.battery >= p.lowBattery + BATTERY_RESET) {
         await setState(userId, p.id, "battery", false);
       }
@@ -163,7 +162,7 @@ export async function checkStale(): Promise<void> {
       await notify([p.id], {
         kind: "safety",
         title: died ? `${name}'s phone may have died` : `No update from ${name}'s phone`,
-        body: died ? `It was at ${last.battery}% at ${clock(last.at)}` : `Last one at ${clock(last.at)}`,
+        body: died ? `It was at ${last.battery}% at ${clockTime(last.at)}` : `Last one at ${clockTime(last.at)}`,
         link: "/places",
       });
     }
@@ -195,7 +194,7 @@ export async function sharingChanged(userId: string, on: boolean, reason: "off" 
     await notify([p.id], {
       kind: "safety",
       title: reason === "permission" ? `Location was turned off for Kairos on ${who.name}'s phone` : `${who.name} turned off location sharing`,
-      body: clock(new Date()),
+      body: clockTime(new Date()),
       link: "/places",
     });
   }

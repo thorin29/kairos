@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { dayOfWeek, toDateColumn } from "@/lib/dates";
+import { dayOfWeek } from "@/lib/dates";
+import { DAY_NOTE, getDayNote, setDayNote } from "@/lib/workouts/day-notes";
 
 /**
  * When a person does their planned workout (v0.744), so a day's workouts can
@@ -10,7 +11,6 @@ import { dayOfWeek, toDateColumn } from "@/lib/dates";
  */
 
 const USUAL_KEY = (userId: string) => `workoutTimes:${userId}`;
-const DAY_KEY = "workoutTime";
 
 /** "12:00" or 720 → 720; null when it can't be read. */
 export function parseTime(raw: unknown): number | null {
@@ -59,29 +59,14 @@ export async function workoutTimeFor(
   userId: string,
   dateISO: string,
 ): Promise<{ time: number | null; usual: number | null; changed: boolean }> {
-  const [usual, dayRow] = await Promise.all([
-    usualWorkoutTimes(userId),
-    prisma.workoutSuggestionAnswer.findUnique({
-      where: { userId_date_key_slot: { userId, date: toDateColumn(dateISO), key: DAY_KEY, slot: "" } },
-      select: { answer: true },
-    }),
-  ]);
+  const [usual, dayNote] = await Promise.all([usualWorkoutTimes(userId), getDayNote(userId, dateISO, DAY_NOTE.workoutTime)]);
   const u = usual[dayOfWeek(dateISO)];
-  const own = dayRow ? parseTime(dayRow.answer) : null;
+  const own = dayNote ? parseTime(dayNote) : null;
   return { time: own ?? u, usual: u, changed: own != null };
 }
 
 /** Sets (or, with null, clears) one day's workout time. */
 export async function setWorkoutTimeFor(userId: string, dateISO: string, time: unknown): Promise<void> {
-  const date = toDateColumn(dateISO);
   const t = parseTime(time);
-  if (t == null) {
-    await prisma.workoutSuggestionAnswer.deleteMany({ where: { userId, date, key: DAY_KEY, slot: "" } });
-    return;
-  }
-  await prisma.workoutSuggestionAnswer.upsert({
-    where: { userId_date_key_slot: { userId, date, key: DAY_KEY, slot: "" } },
-    create: { userId, date, key: DAY_KEY, slot: "", answer: String(t) },
-    update: { answer: String(t) },
-  });
+  await setDayNote(userId, dateISO, DAY_NOTE.workoutTime, t == null ? null : String(t));
 }

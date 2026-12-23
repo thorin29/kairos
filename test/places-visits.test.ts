@@ -48,3 +48,41 @@ describe("just past a confirmed place's edge (0.879.3)", () => {
     expect(pickPlace([place("a", 0, 60), place("b", 110, 60)], at(65)).placeNameId).toBe("b");
   });
 });
+
+import { nameIndex, nameVisit } from "@/lib/places/visit-names";
+
+describe("visits named when read (0.885.0)", () => {
+  const visit = (over: Partial<Parameters<typeof nameVisit>[0]> = {}) => ({
+    userId: "u1",
+    ...at(0),
+    zone: null,
+    pinned: false,
+    placeNameId: null,
+    spot: { id: "s1", googlePlaceId: null },
+    ...over,
+  });
+  it("a zone wins", () => {
+    expect(nameVisit(visit({ zone: "Home" }), nameIndex([place("a", 0, 120)])).key).toBe("zone:Home");
+  });
+  it("a place confirmed later names the spot's past visits with no rewrite", () => {
+    expect(nameVisit(visit(), nameIndex([])).key).toBe("spot:s1");
+    expect(nameVisit(visit(), nameIndex([place("a", 10, 120)])).key).toBe("name:a");
+  });
+  it("a moved-by-hand visit keeps the chosen place", () => {
+    const v = visit({ pinned: true, placeNameId: "b", spot: null });
+    expect(nameVisit(v, nameIndex([place("a", 0, 120), place("b", 900, 60)])).key).toBe("name:b");
+  });
+  it("Google's same place just past the edge counts (v0.827)", () => {
+    const p = { ...place("a", 0, 60), googlePlaceId: "g1" };
+    const v = visit({ ...at(85), spot: { id: "s1", googlePlaceId: "g1" } });
+    expect(nameVisit(v, nameIndex([p])).key).toBe("name:a");
+    expect(nameVisit({ ...v, ...at(100) }, nameIndex([p])).key).toBe("spot:s1");
+  });
+  it("someone else's own place doesn't name my visit", () => {
+    expect(nameVisit(visit(), nameIndex([{ ...place("a", 0, 120), userId: "u2" }])).key).toBe("spot:s1");
+  });
+  it("keeps the toss-up for Which one?", () => {
+    const n = nameVisit(visit(at(14)), nameIndex([place("a", 0, 60), place("b", 30, 60)]));
+    expect(n).toMatchObject({ kind: "name", placeNameId: "a", altPlaceNameId: "b" });
+  });
+});

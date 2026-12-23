@@ -19,6 +19,7 @@ import { Modal } from "./plan-file-panel";
 import { CoreRotationPicker } from "./core-days";
 import { listExercisePool, loadWarmupRoutines } from "@/lib/actions/workouts";
 import type { PoolEntry } from "@/lib/queries/workouts";
+import { clockText } from "@/lib/workouts/timer";
 
 /**
  * The pieces every program setup shares (v0.747), so the classic programs and
@@ -534,11 +535,10 @@ function PickRow({
   );
 }
 
-const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 const MINUTE_CHOICES = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90, 120].map((m) => [String(m), `${m} min`] as const);
 const ROUND_CHOICES = Array.from({ length: 20 }, (_, i) => [String(i + 1), String(i + 1)] as const);
-const WORK_CHOICES = [20, 30, 40, 45, 60, 90, 120, 180, 240, 300].map((x) => [String(x), clock(x)] as const);
-const REST_CHOICES = [10, 15, 20, 30, 45, 60, 90, 120, 180].map((x) => [String(x), clock(x)] as const);
+const WORK_CHOICES = [20, 30, 40, 45, 60, 90, 120, 180, 240, 300].map((x) => [String(x), clockText(x)] as const);
+const REST_CHOICES = [10, 15, 20, 30, 45, 60, 90, 120, 180].map((x) => [String(x), clockText(x)] as const);
 
 /** The week before Start: each weekday and what's on it. */
 export function ReviewWeek({ days }: { days: { day: number; parts: string[] }[] }) {

@@ -1,25 +1,19 @@
 import { prisma } from "@/lib/prisma";
-import { todayISO } from "@/lib/dates";
+import { todayISO, fromDateColumn, isoWeekday } from "@/lib/dates";
 import { rollPausedPlans } from "@/lib/school/plan-pause";
 import { noSchoolDaysFor } from "@/lib/school/school-days";
 import { spreadUnits, spreadUnitsFit } from "@/lib/school/plan-builder";
 import { loadSubjectColors, displaySubjectColor } from "@/lib/school/subject-colors";
+import { unitDone } from "@/lib/school/unit-done";
 
-function dISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
 function addDayISO(iso: string): string {
   const x = new Date(`${iso}T00:00:00Z`);
   x.setUTCDate(x.getUTCDate() + 1);
   return x.toISOString().slice(0, 10);
 }
-function isoDow(iso: string): number {
-  const wd = new Date(`${iso}T00:00:00Z`).getUTCDay();
-  return wd === 0 ? 7 : wd;
-}
 type Win = { start: string; end: string };
 function isSchoolDay(day: string, weekdays: Set<number>, skip: Set<string>, wins: Win[]): boolean {
-  return weekdays.has(isoDow(day)) && !skip.has(day) && wins.some((w) => day >= w.start && day <= w.end);
+  return weekdays.has(isoWeekday(day)) && !skip.has(day) && wins.some((w) => day >= w.start && day <= w.end);
 }
 /** School days (in the plan's weekdays, within its terms, minus no-school days)
  *  in [fromISO, toISO] inclusive. */
@@ -103,11 +97,11 @@ export async function loadSchoolProgress(userId: string): Promise<SchoolProgress
   const lastTerm = allTerms.length
     ? allTerms.reduce((m, t) => (t.endDate > m.endDate ? t : m))
     : null;
-  const targetISO = spring ? dISO(spring.endDate) : lastTerm ? dISO(lastTerm.endDate) : null;
+  const targetISO = spring ? fromDateColumn(spring.endDate) : lastTerm ? fromDateColumn(lastTerm.endDate) : null;
 
   // No-school days across the whole year (a superset — the spread only checks
   // the days it actually visits, all inside a plan's own windows).
-  const allWins: Win[] = allTerms.map((t) => ({ start: dISO(t.startDate), end: dISO(t.endDate) }));
+  const allWins: Win[] = allTerms.map((t) => ({ start: fromDateColumn(t.startDate), end: fromDateColumn(t.endDate) }));
   const skip = allWins.length ? await noSchoolDaysFor(allWins) : new Set<string>();
 
   const progress: SchoolProgress[] = plans
@@ -118,16 +112,10 @@ export async function loadSchoolProgress(userId: string): Promise<SchoolProgress
         ? allWins
         : allTerms
             .filter((t) => t.id === p.class.termId)
-            .map((t) => ({ start: dISO(t.startDate), end: dISO(t.endDate) }));
+            .map((t) => ({ start: fromDateColumn(t.startDate), end: fromDateColumn(t.endDate) }));
       const winsEnd = wins.length ? wins.reduce((m, w) => (w.end > m ? w.end : m), wins[0].end) : today;
 
-      // A lesson is done if it was pre-completed on upload (unit.done) OR its
-      // generated task has been completed. The two aren't kept in sync, so a
-      // normally-completed lesson has done=false but a COMPLETE task — check both,
-      // or past lessons the student finished get counted as "behind".
-      const isDone = (u: { done: boolean; work: { task: { status: string } | null } | null }) =>
-        u.done || u.work?.task?.status === "COMPLETE";
-      const undone = p.units.filter((u) => !isDone(u)).sort((a, b) => a.seq - b.seq);
+      const undone = p.units.filter((u) => !unitDone(u)).sort((a, b) => a.seq - b.seq);
       const remaining = undone.length;
       const doneCount = p.units.length - remaining;
       const color = subjectColors.get(p.class.subject?.name ?? "") ?? null;
@@ -163,7 +151,7 @@ export async function loadSchoolProgress(userId: string): Promise<SchoolProgress
           let d = finishISO ?? winsEnd;
           while (overflow > 0) {
             d = addDayISO(d);
-            if (weekdays.has(isoDow(d)) && !skip.has(d)) {
+            if (weekdays.has(isoWeekday(d)) && !skip.has(d)) {
               finishISO = d;
               overflow -= 1;
             }
@@ -176,9 +164,9 @@ export async function loadSchoolProgress(userId: string): Promise<SchoolProgress
       // offset of pre-completed units, plus elapsed school days at the rate).
       const scheduledDates = p.units
         .filter((u) => u.scheduledDate)
-        .map((u) => dISO(u.scheduledDate as Date))
+        .map((u) => fromDateColumn(u.scheduledDate as Date))
         .sort();
-      const effectiveStart = p.startDate ? dISO(p.startDate) : scheduledDates[0] ?? null;
+      const effectiveStart = p.startDate ? fromDateColumn(p.startDate) : scheduledDates[0] ?? null;
       const preDone = p.units.filter((u) => u.done && !u.scheduledDate).length;
       let pace: "ahead" | "behind" | null = null;
       const scheduled = p.units.filter((u) => u.scheduledDate);
@@ -188,10 +176,10 @@ export async function loadSchoolProgress(userId: string): Promise<SchoolProgress
         // pending/just-done today is on schedule), and ahead if a unit dated
         // AFTER today is already done. Otherwise on schedule (no tag).
         const behindCount = scheduled.filter(
-          (u) => !isDone(u) && dISO(u.scheduledDate as Date) < today,
+          (u) => !unitDone(u) && fromDateColumn(u.scheduledDate as Date) < today,
         ).length;
         const aheadCount = scheduled.filter(
-          (u) => isDone(u) && dISO(u.scheduledDate as Date) > today,
+          (u) => unitDone(u) && fromDateColumn(u.scheduledDate as Date) > today,
         ).length;
         if (behindCount > 0) pace = "behind";
         else if (aheadCount > 0) pace = "ahead";

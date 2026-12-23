@@ -2,6 +2,13 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.885.0
+
+- Family map: a visit's place is worked out when it's shown, so confirming, moving or resizing a place updates every past visit at once. Days that need it are saved again in the background.
+- School plans: a lesson counts as done when its task is done, so reopening a task reopens the lesson everywhere.
+- Two programs at once: each day uses the program that put work on it (its light or test week too), the Programs page shows the first program's card with the others beside it, and a training max change goes to the program with that lift.
+- Behind the scenes: workout day notes and shared date, time and image helpers each live in one place.
+
 ## 0.884.0
 
 - Family map: drives are drawn on roads piece by piece. Stretches with frequent reports are snapped to the road, quiet gaps are routed, and a piece that doesn't fit is drawn as recorded without turning the rest of the drive into straight lines. Every drive is redrawn once.

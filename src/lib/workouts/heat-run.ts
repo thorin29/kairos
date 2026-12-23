@@ -26,6 +26,7 @@ import { buildTrainingHeat, type CardioEntry, type Pause, type TrainingHeat } fr
 import { lightFactor } from "@/lib/workouts/suggest";
 import { parseAdjust } from "@/lib/workouts/adjust";
 import { CARDIO_CATEGORIES } from "@/lib/workouts/blocks";
+import { DAY_NOTE, dayNotesFor, parseEndurance } from "@/lib/workouts/day-notes";
 
 /** Groups that have a place on the body. Full body has none. */
 const ON_BODY = new Set(["CHEST", "BACK", "ARMS", "LEGS", "SHOULDERS", "CORE", "DEADLIFT"]);
@@ -145,14 +146,9 @@ export async function loadHeat(userId: string, todayISO: string, unit: string): 
 /** Endurance circuits and carry finishers logged (v0.754): their minutes,
  *  marked when something in them was logged (mark.ts). */
 async function circuitEntries(userId: string): Promise<CardioEntry[]> {
-  const rows = (await prisma.workoutSuggestionAnswer.findMany({
-    where: { userId, key: "endurance" },
-    select: { date: true, answer: true },
-  })) as { date: Date; answer: string }[];
-  return rows.flatMap((r) => {
-    const [m, ...name] = r.answer.split("|");
-    const minutes = Number(m);
-    return minutes > 0 ? [{ date: fromDateColumn(r.date), minutes, effort: null, kind: name.join("|") || "circuit", type: "circuit" as const }] : [];
+  return (await dayNotesFor(userId, DAY_NOTE.endurance)).flatMap((r) => {
+    const e = parseEndurance(r.answer);
+    return e ? [{ date: r.date, minutes: e.minutes, effort: null, kind: e.name || "circuit", type: "circuit" as const }] : [];
   });
 }
 
@@ -173,15 +169,11 @@ async function restedDays(userId: string, todayISO: string): Promise<string[]> {
 
 /** Days made lighter (Lighter today, or an Adjust today choice). */
 async function adjustedDays(userId: string): Promise<{ days: Set<string>; marks: { date: string; label: string }[] }> {
-  const rows = (await prisma.workoutSuggestionAnswer.findMany({
-    where: { userId, key: "day" },
-    select: { date: true, answer: true },
-  })) as { date: Date; answer: string }[];
   const marks: { date: string; label: string }[] = [];
-  for (const r of rows) {
+  for (const r of await dayNotesFor(userId, DAY_NOTE.adjust)) {
     const adj = parseAdjust(r.answer);
     const label = adj ? ADJUST_LABEL[adj.mode] ?? "Adjusted" : lightFactor(r.answer) != null ? "Lighter" : null;
-    if (label) marks.push({ date: fromDateColumn(r.date), label });
+    if (label) marks.push({ date: r.date, label });
   }
   marks.sort((a, b) => (a.date < b.date ? -1 : 1));
   return { days: new Set(marks.map((m) => m.date)), marks };

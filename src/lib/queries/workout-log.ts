@@ -1,4 +1,5 @@
 import "server-only";
+import { DAY_NOTE, dayNotesFor, getDayNote, setDayNote } from "@/lib/workouts/day-notes";
 import { calculatorStock } from "@/lib/workouts/library-run";
 import { bestStrength, MAX_TEST_DROP, maxTestSets } from "@/lib/workouts/strength";
 import { loadableAtOrUnder, ownedPlates } from "@/lib/workouts/plates";
@@ -45,7 +46,7 @@ import {
   type Program,
 } from "@/lib/workouts/programs";
 import {
-  dayHasProgramWork,
+  dayProgramInfo,
   loadActivePrograms,
   loadGarageFeet,
   plannedSlotFor,
@@ -213,7 +214,6 @@ export type PlannedMovement = {
 };
 
 /** The day-scoped marker for a movement left with sets to go (v0.716). */
-export const OPEN_KEY = "moveOpen";
 export const openSlot = (plannedWorkoutId: string, slotId: string) => `${plannedWorkoutId}|${slotId}`;
 
 
@@ -696,7 +696,7 @@ export async function loadTodayPlannedWorkouts(
       select: { name: true, category: true },
     }),
     prisma.workoutSuggestionAnswer.findMany({
-      where: { userId, date: day, key: OPEN_KEY },
+      where: { userId, date: day, key: DAY_NOTE.openMove },
       select: { slot: true },
     }),
   ])) as [{ slot: string }[], { name: string | null; category: string | null }[], { slot: string }[]];
@@ -2511,11 +2511,7 @@ const lowerOf = (m: { muscleGroup: string | null } | null) => m?.muscleGroup ===
 /** The max test's card (v0.868; the Max test week since v0.869), until it's been read today: the NSCA
  *  rules for attempts, and for a squat or bench, pins or a spotter first. */
 async function maxTestCard(userId: string, dateISO: string, slot: string, name: string, lower: boolean) {
-  const read = await prisma.workoutSuggestionAnswer.findFirst({
-    where: { userId, date: toDateColumn(dateISO), key: "max-test", slot },
-    select: { key: true },
-  });
-  if (read) return null;
+  if (await getDayNote(userId, dateISO, DAY_NOTE.maxTest, slot)) return null;
   const pinned = /squat|bench/i.test(name);
   const drop = lower ? MAX_TEST_DROP.lower : MAX_TEST_DROP.upper;
   return {
@@ -2934,8 +2930,7 @@ export async function loadDayLogState(
   const logged = await loggedOtherFor(userId, dateISO, planned, restPlanned, extraNames);
   // The program titles only days it put work on (v0.663); a day with just
   // its own entries (a Core day beside 5/3/1) is titled by them.
-  const active = await programInfoFor(userId, dateISO);
-  const program = active && (await dayHasProgramWork(userId, dateISO)) ? active : null;
+  const [program, active] = await Promise.all([dayProgramInfo(userId, dateISO), programInfoFor(userId, dateISO)]);
 
   const tests = await lastTestsFor(userId, slots as string[], day);
   const movements: Record<string, DayMovementState> = {};
@@ -3205,8 +3200,6 @@ const KIND_ORDER: DayKind[] = ["lift", "core", "iso", "conditioning", "cardio", 
 
 // --- planned parts (v0.745) ----------------------------------------------------
 
-const PLANNED_PARTS_KEY = "plannedParts";
-
 /**
  * How many parts the plan has on a day, counted like Weekly training's bars:
  * lifting, core, holds, conditioning, cardio and mobility once each. Warm-ups
@@ -3249,17 +3242,8 @@ export async function plannedPartsFor(userId: string, dateISO: string): Promise<
  *  rewrites the week's Planned line. Written only when it changed. */
 export async function snapshotPlannedParts(userId: string, dateISO: string): Promise<void> {
   const parts = String(await plannedPartsFor(userId, dateISO));
-  const key = { userId, date: toDateColumn(dateISO), key: PLANNED_PARTS_KEY, slot: "" };
-  const had = (await prisma.workoutSuggestionAnswer.findUnique({
-    where: { userId_date_key_slot: key },
-    select: { answer: true },
-  })) as { answer: string } | null;
-  if (had?.answer === parts) return;
-  await prisma.workoutSuggestionAnswer.upsert({
-    where: { userId_date_key_slot: key },
-    create: { ...key, answer: parts },
-    update: { answer: parts },
-  });
+  if ((await getDayNote(userId, dateISO, DAY_NOTE.plannedParts)) === parts) return;
+  await setDayNote(userId, dateISO, DAY_NOTE.plannedParts, parts);
 }
 
 /** Today's planned parts for everyone with a plan (the task generator). */
@@ -3278,13 +3262,10 @@ async function plannedLine(userId: string, today: string, starts: string[]): Pro
   const thisWeek = starts[starts.length - 1];
   const end = addDays(thisWeek, 6);
   const [saved, sports] = await Promise.all([
-    prisma.workoutSuggestionAnswer.findMany({
-      where: { userId, key: PLANNED_PARTS_KEY, slot: "", date: { gte: toDateColumn(from), lte: toDateColumn(end) } },
-      select: { date: true, answer: true },
-    }) as Promise<{ date: Date; answer: string }[]>,
+    dayNotesFor(userId, DAY_NOTE.plannedParts, { from, to: end, slot: "" }),
     sportDaysBetween(userId, from, end),
   ]);
-  const byDay = new Map(saved.map((r) => [fromDateColumn(r.date), Number(r.answer) || 0]));
+  const byDay = new Map(saved.map((r) => [r.date, Number(r.answer) || 0]));
   const out: (number | null)[] = [];
   for (const start of starts) {
     const days = Array.from({ length: 7 }, (_, j) => addDays(start, j));

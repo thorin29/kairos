@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/session";
 import { getSetting, setSetting, FAMILY_AVATAR, FAMILY_AVATAR_POS } from "@/lib/settings";
 import { AVATAR_ICONS, ICON_PREFIX, isUploaded } from "@/lib/avatars";
+import { looksLikeImage } from "@/lib/image-check";
 
 const UPLOADS = path.join(process.env.DATA_DIR || "/app/data", "uploads");
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -16,16 +17,6 @@ const EXTENSIONS: Record<string, string> = {
   "image/webp": ".webp",
   "image/gif": ".gif",
 };
-
-/** Leading-byte check so a non-image can't be stored via a spoofed MIME. */
-function looksLikeImage(b: Buffer, mime: string): boolean {
-  if (mime === "image/jpeg") return b[0] === 0xff && b[1] === 0xd8;
-  if (mime === "image/png") return b[0] === 0x89 && b[1] === 0x50;
-  if (mime === "image/webp")
-    return b.slice(0, 4).toString("ascii") === "RIFF";
-  if (mime === "image/gif") return b.slice(0, 3).toString("ascii") === "GIF";
-  return false;
-}
 
 export type FamilyAvatarState = { error: string | null; saved: boolean };
 

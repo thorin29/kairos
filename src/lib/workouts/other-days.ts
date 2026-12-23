@@ -1,4 +1,5 @@
 import { CARDIO_CATEGORIES } from "@/lib/workouts/blocks";
+import { clockText } from "@/lib/workouts/timer";
 
 /**
  * The days a program doesn't use (v0.748): each is Rest (kept out of every
@@ -107,7 +108,6 @@ export function enduranceIds(p: EndurancePick): string[] {
   return p.ids;
 }
 
-const clockOf = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
 /** The plan entry's name, which says it all: "Long steady · Row 40 min",
  *  "Intervals · Bike 8 × 1:00 / 1:00". */
@@ -115,7 +115,7 @@ export function enduranceName(p: Exclude<EndurancePick, { mode: "circuit" }>): s
   const c = ENDURANCE_CARDIO.find((x) => x.key === p.cardio)?.label ?? "Cardio";
   return p.mode === "steady"
     ? `Long steady \u00b7 ${c} ${p.minutes} min`
-    : `Intervals \u00b7 ${c} ${p.rounds} \u00d7 ${clockOf(p.work)} / ${clockOf(p.rest)}`;
+    : `Intervals \u00b7 ${c} ${p.rounds} \u00d7 ${clockText(p.work)} / ${clockText(p.rest)}`;
 }
 
 /** A Long steady or Intervals entry (its cardio row, named for it). */

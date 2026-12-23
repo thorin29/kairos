@@ -1,11 +1,12 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { addDays, toDateColumn, todayISO } from "@/lib/dates";
+import { addDays, todayISO } from "@/lib/dates";
 import { Prisma } from "@/generated/prisma/client";
 import { cleanCoreDay, rotationKindOf, testMovesFor } from "@/lib/workouts/core-library";
 import { sportOn } from "@/lib/sport/day";
 import { isExtraId } from "@/lib/workouts/day-extras";
 import { setDayExtraRoutine } from "@/lib/workouts/day-extras-run";
+import { DAY_NOTE, dayNoteSlots, getDayNote, setDayNote } from "@/lib/workouts/day-notes";
 import {
   libraryRoutinesOf,
   LIB_PREFIX,
@@ -207,7 +208,6 @@ export async function setPlanWarmup(userId: string, plannedWorkoutId: string, wa
 
 // --- a one-day switch (v0.711) -------------------------------------------------
 
-const SWAP_KEY = "warmupSwap";
 const SWAP_PLAIN = "-";
 
 /** Switch one plan entry's routine for a single day; the plan and any
@@ -226,13 +226,7 @@ export async function setDayWarmupSwap(
     select: { id: true },
   });
   if (!plan) return false;
-  const date = toDateColumn(dateISO);
-  const answer = warmup || SWAP_PLAIN;
-  await prisma.workoutSuggestionAnswer.upsert({
-    where: { userId_date_key_slot: { userId, date, key: SWAP_KEY, slot: plannedWorkoutId } },
-    create: { userId, date, key: SWAP_KEY, slot: plannedWorkoutId, answer },
-    update: { answer },
-  });
+  await setDayNote(userId, dateISO, DAY_NOTE.warmupSwap, warmup || SWAP_PLAIN, plannedWorkoutId);
   return true;
 }
 
@@ -249,10 +243,7 @@ export async function daySwaps(
 ): Promise<Map<string, WarmupRoutine | null>> {
   const out = new Map<string, WarmupRoutine | null>();
   if (entries.length === 0) return out;
-  const rows = (await prisma.workoutSuggestionAnswer.findMany({
-    where: { userId, date: toDateColumn(dateISO), key: SWAP_KEY, slot: { in: entries.map((e) => e.id) } },
-    select: { slot: true, answer: true },
-  })) as { slot: string; answer: string }[];
+  const rows = [...(await dayNoteSlots(userId, dateISO, DAY_NOTE.warmupSwap, entries.map((e) => e.id)))].map(([slot, answer]) => ({ slot, answer }));
   if (rows.length === 0) return out;
   const categoryOf = new Map(entries.map((e) => [e.id, e.category]));
   let warm: { forSport: boolean; weights: boolean; tests: string[] } | null = null;
@@ -311,7 +302,6 @@ export async function warmupsForDay(
 const SPORT_WARMUP: WarmupRoutine = libraryRoutine("lib:hockey-legs") as WarmupRoutine;
 const OTHER_SPORT_WARMUP: WarmupRoutine = libraryRoutine("lib:quick-five") as WarmupRoutine;
 const sportWarmup = (label: string) => (label === "Hockey" ? SPORT_WARMUP : OTHER_SPORT_WARMUP);
-const FOR_KEY = "warmupFor";
 
 /**
  * A day with a sport on the calendar: what it's called, whether the day's
@@ -324,46 +314,15 @@ export type SportDayView = { label: string; forSport: boolean; routine: WarmupRo
 export async function sportDayView(userId: string, dateISO: string): Promise<SportDayView | null> {
   const sport = await sportOn(userId, dateISO);
   if (!sport) return null;
-  const rows = (await prisma.workoutSuggestionAnswer.findMany({
-    where: { userId, date: toDateColumn(dateISO), key: { in: [FOR_KEY, STATE_KEY] }, slot: "" },
-    select: { key: true, answer: true },
-  })) as { key: string; answer: string }[];
   // The planned Warm-up is never handed to the sport (v0.744): a sport is its
   // own workout with its own warm-up, on its own page.
-  const forSport = false;
-  const st = rows.find((r) => r.key === STATE_KEY)?.answer;
-  return { label: sport.title, forSport, routine: sportWarmup(sport.title), state: st === "done" || st === "skip" ? st : null };
+  const st = await getDayNote(userId, dateISO, DAY_NOTE.sportWarmup);
+  return { label: sport.title, forSport: false, routine: sportWarmup(sport.title), state: st === "done" || st === "skip" ? st : null };
 }
-
-const STATE_KEY = "sportWarmup";
 
 /** The day's sport warm-up ticked done, skipped, or neither (v0.671). It is
  *  never part of the plan, so this only changes its card. */
 export async function setSportWarmupState(userId: string, dateISO: string, state: "done" | "skip" | null): Promise<void> {
-  const date = toDateColumn(dateISO);
-  const where = { userId_date_key_slot: { userId, date, key: STATE_KEY, slot: "" } };
-  if (state) {
-    await prisma.workoutSuggestionAnswer.upsert({
-      where,
-      create: { userId, date, key: STATE_KEY, slot: "", answer: state },
-      update: { answer: state },
-    });
-  } else {
-    await prisma.workoutSuggestionAnswer.deleteMany({ where: { userId, date, key: STATE_KEY, slot: "" } });
-  }
+  await setDayNote(userId, dateISO, DAY_NOTE.sportWarmup, state);
 }
 
-/** The day's Warm-up for its sport (true) or for the planned workout (false). */
-export async function setWarmupForSport(userId: string, dateISO: string, forSport: boolean): Promise<void> {
-  const date = toDateColumn(dateISO);
-  const where = { userId_date_key_slot: { userId, date, key: FOR_KEY, slot: "" } };
-  if (forSport) {
-    await prisma.workoutSuggestionAnswer.upsert({
-      where,
-      create: { userId, date, key: FOR_KEY, slot: "", answer: "sport" },
-      update: { answer: "sport" },
-    });
-  } else {
-    await prisma.workoutSuggestionAnswer.deleteMany({ where: { userId, date, key: FOR_KEY, slot: "" } });
-  }
-}

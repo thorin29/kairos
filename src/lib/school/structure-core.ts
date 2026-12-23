@@ -7,7 +7,6 @@ import "server-only";
 import type { SchoolActionState } from "@/lib/actions/school";
 
 import { revalidatePath } from "next/cache";
-import { syncPlanUnitDone } from "@/lib/school/plan-unit-sync";
 import { isHexColor } from "@/lib/palette";
 import { getClassFromCalendarMode, SCHOOL_CLASS_FROM_CALENDAR } from "@/lib/settings";
 import { Category, SchoolWorkType, TaskStatus } from "@/generated/prisma/client";

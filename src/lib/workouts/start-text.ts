@@ -1,4 +1,5 @@
 import type { TargetSet } from "@/lib/workouts/programs";
+import { clockText } from "@/lib/workouts/timer";
 
 /**
  * Week 1's sets in a line (v0.866), as the Starting weights step shows them:
@@ -6,7 +7,6 @@ import type { TargetSet } from "@/lib/workouts/programs";
  * Same sets in a row fold up ("3 × 8 @ 150"); no weight yet: "3 × 8".
  */
 const w = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 function fold(sets: readonly TargetSet[]): string {
   const runs: { n: number; s: TargetSet }[] = [];
@@ -21,7 +21,7 @@ function fold(sets: readonly TargetSet[]): string {
   }
   return runs
     .map(({ n, s }) => {
-      const what = s.seconds ? clock(s.seconds) : `${s.reps}${s.plus ? "+" : ""}`;
+      const what = s.seconds ? clockText(s.seconds) : `${s.reps}${s.plus ? "+" : ""}`;
       return s.weight != null ? `${n} × ${what} @ ${w(s.weight)}` : `${n} × ${what}`;
     })
     .join(", ");

@@ -8,6 +8,7 @@ import { getSetting, setSetting } from "@/lib/settings";
 import { loadActivePrograms } from "@/lib/workouts/program-run";
 import { programByKey } from "@/lib/workouts/programs";
 import { MAIN_GROUPS, PLATEAU, plateauGroups, plateauText, type PlateauGroup, type PlateauSet } from "@/lib/workouts/plateau";
+import { DAY_NOTE, getDayNote, setDayNote } from "@/lib/workouts/day-notes";
 
 export type Plateau = {
   title: string;
@@ -83,12 +84,8 @@ export async function plateauFor(userId: string, today: string): Promise<Plateau
 export async function answerPlateau(userId: string, today: string, answer: string): Promise<void> {
   if (answer === "light") {
     for (let i = 0; i < PLATEAU.lightDays; i++) {
-      const date = toDateColumn(addDays(today, i));
-      const has = await prisma.workoutSuggestionAnswer.findUnique({
-        where: { userId_date_key_slot: { userId, date, key: "day", slot: "" } },
-        select: { answer: true },
-      });
-      if (!has) await prisma.workoutSuggestionAnswer.create({ data: { userId, date, key: "day", slot: "", answer: "deload" } });
+      const day = addDays(today, i);
+      if (!(await getDayNote(userId, day, DAY_NOTE.adjust))) await setDayNote(userId, day, DAY_NOTE.adjust, "deload");
     }
   }
   const after = answer === "light" ? PLATEAU.lightDays : 0;

@@ -1,10 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { schoolClosedHolidayEntries } from "@/lib/holidays";
-import { eventParts } from "@/lib/dates";
+import { eventParts, fromDateColumn } from "@/lib/dates";
 
-function dISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
 function addDay(iso: string): string {
   const x = new Date(`${iso}T00:00:00Z`);
   x.setUTCDate(x.getUTCDate() + 1);
@@ -60,8 +57,8 @@ export async function noSchoolDaysFor(
   // Planned breaks (fall/spring break, estimated vacations) from school-year setup.
   const breaks = await prisma.schoolBreak.findMany({ select: { startDate: true, endDate: true } });
   for (const b of breaks) {
-    let d = dISO(b.startDate);
-    const end = dISO(b.endDate);
+    let d = fromDateColumn(b.startDate);
+    const end = fromDateColumn(b.endDate);
     while (d <= end) {
       skip.add(d);
       d = addDay(d);

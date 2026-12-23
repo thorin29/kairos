@@ -12,6 +12,7 @@ import { mondayOfWeek, swappedWith } from "@/lib/workouts/day-swap";
 import { SORE_LABEL } from "@/lib/workouts/sore";
 import { loadsArea } from "@/lib/workouts/adjust";
 import { sportDaysBetween } from "@/lib/sport/day";
+import { DAY_NOTE, dayNoteSlots, getDayNote, setDayNote } from "@/lib/workouts/day-notes";
 
 /** The answers a person gave on a day: "<slot>|<key>" → answer. */
 async function answersOn(userId: string, dateISO: string): Promise<Map<string, string>> {
@@ -24,45 +25,23 @@ async function answersOn(userId: string, dateISO: string): Promise<Map<string, s
 
 /** How much lighter today is, when the person chose that (null: normal). */
 export async function dayLightFactor(userId: string, dateISO: string): Promise<number | null> {
-  const row = (await prisma.workoutSuggestionAnswer.findUnique({
-    where: { userId_date_key_slot: { userId, date: toDateColumn(dateISO), key: "day", slot: "" } },
-    select: { answer: true },
-  })) as { answer: string } | null;
-  return lightFactor(row?.answer);
+  return lightFactor(await getDayNote(userId, dateISO, DAY_NOTE.adjust));
 }
 
 /** Today's adjustment (v0.658; Go light before), or null. */
 export async function dayAdjust(userId: string, dateISO: string): Promise<Adjust | null> {
-  const row = (await prisma.workoutSuggestionAnswer.findUnique({
-    where: { userId_date_key_slot: { userId, date: toDateColumn(dateISO), key: "day", slot: "" } },
-    select: { answer: true },
-  })) as { answer: string } | null;
-  return parseAdjust(row?.answer);
+  return parseAdjust(await getDayNote(userId, dateISO, DAY_NOTE.adjust));
 }
 
 /** Adjust today; replaces any earlier choice. */
 export async function setAdjust(userId: string, dateISO: string, a: Adjust): Promise<void> {
-  const date = toDateColumn(dateISO);
-  const answer = adjustAnswer(a);
-  await prisma.workoutSuggestionAnswer.upsert({
-    where: { userId_date_key_slot: { userId, date, key: "day", slot: "" } },
-    create: { userId, date, key: "day", slot: "", answer },
-    update: { answer },
-  });
+  await setDayNote(userId, dateISO, DAY_NOTE.adjust, adjustAnswer(a));
 }
 
 /** Undo: today's plan comes back whole. */
 export async function clearAdjust(userId: string, dateISO: string): Promise<void> {
-  const date = toDateColumn(dateISO);
-  const row = (await prisma.workoutSuggestionAnswer.findUnique({
-    where: { userId_date_key_slot: { userId, date, key: "day", slot: "" } },
-    select: { answer: true },
-  })) as { answer: string } | null;
-  if (parseAdjust(row?.answer)) {
-    await prisma.workoutSuggestionAnswer.delete({
-      where: { userId_date_key_slot: { userId, date, key: "day", slot: "" } },
-    });
-  }
+  // Only an Adjust choice: a plateau's light day stays.
+  if (parseAdjust(await getDayNote(userId, dateISO, DAY_NOTE.adjust))) await setDayNote(userId, dateISO, DAY_NOTE.adjust, null);
 }
 
 /** LIGHT when today was made lighter, else the program's week (LIGHT/TEST). */
@@ -122,7 +101,7 @@ export async function answerSuggestion(
   if (key === "swap" && answer === "undo") {
     await unswapDay(userId, dateISO);
     // The day's suggestions can ask again.
-    await prisma.workoutSuggestionAnswer.deleteMany({ where: { userId, date: toDateColumn(dateISO), key: "game" } });
+    await prisma.workoutSuggestionAnswer.deleteMany({ where: { userId, date: toDateColumn(dateISO), key: DAY_NOTE.game } });
     return;
   }
   // "Work around it" (v0.675) makes today a Hurt day on that area, with stand-ins.
@@ -138,11 +117,7 @@ export async function answerSuggestion(
 /** Movements added to a day from the balance card (v0.676; the card went in
  *  0.884.0), by pool id: still read so those days show what was added. */
 export async function dayAddedIds(userId: string, dateISO: string): Promise<string[]> {
-  const rows = (await prisma.workoutSuggestionAnswer.findMany({
-    where: { userId, date: toDateColumn(dateISO), key: "add" },
-    select: { slot: true },
-  })) as { slot: string }[];
-  return rows.map((r) => r.slot).filter(Boolean);
+  return [...(await dayNoteSlots(userId, dateISO, DAY_NOTE.add)).keys()].filter(Boolean);
 }
 
 type WeightPlan = {

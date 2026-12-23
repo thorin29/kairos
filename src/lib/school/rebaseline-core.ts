@@ -6,13 +6,10 @@ import "server-only";
 // actions on their own (v0.699).
 import { prisma } from "@/lib/prisma";
 import { Category, Prisma, SchoolWorkType } from "@/generated/prisma/client";
-import { todayISO, toDateColumn } from "@/lib/dates";
+import { todayISO, toDateColumn, fromDateColumn } from "@/lib/dates";
 import { noSchoolDaysFor } from "@/lib/school/school-days";
+import { unitDone } from "@/lib/school/unit-done";
 import { rebaselinePlan, type RebaselineResult, type RebaselineUnit } from "@/lib/school/rebaseline";
-
-function dISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
 
 export type RebaselineClass = {
   planId: string;
@@ -97,7 +94,7 @@ async function workOut(
       select: { id: true, startDate: true, endDate: true },
     }),
   ]);
-  const wins = allTerms.map((t) => ({ id: t.id, start: dISO(t.startDate), end: dISO(t.endDate) }));
+  const wins = allTerms.map((t) => ({ id: t.id, start: fromDateColumn(t.startDate), end: fromDateColumn(t.endDate) }));
   // One no-school set over every term covers every plan's own windows.
   const holidays = wins.length ? await noSchoolDaysFor(wins) : new Set<string>();
 
@@ -111,9 +108,9 @@ async function workOut(
       seq: u.seq,
       type: u.type as RebaselineUnit["type"],
       load: u.load,
-      done: u.done || u.work?.task?.status === "COMPLETE",
+      done: unitDone(u),
       skipped: u.work?.task?.status === "SKIPPED",
-      scheduledDate: u.scheduledDate ? dISO(u.scheduledDate) : null,
+      scheduledDate: u.scheduledDate ? fromDateColumn(u.scheduledDate) : null,
     }));
     const result = rebaselinePlan(units, {
       today,
@@ -180,12 +177,6 @@ export async function applyRebaseline(userId: string | null): Promise<Rebaseline
   const users = new Set<string>();
 
   for (const { plan, result } of worked) {
-    // Done tasks whose unit flag never caught up: fix the flag while we're here,
-    // so every admin screen agrees on what's finished.
-    const stale = plan.units.filter((u) => !u.done && u.work?.task?.status === "COMPLETE").map((u) => u.id);
-    if (stale.length) {
-      await prisma.classPlanUnit.updateMany({ where: { id: { in: stale } }, data: { done: true } });
-    }
     if (result.status !== "ready") continue;
 
     const moved = await applyMoves(plan, result.moves);
@@ -212,7 +203,7 @@ async function applyMoves(plan: LoadedPlan, moves: { id: string; date: string }[
         const isTest = unit.type === "TEST";
         const task = unit.work?.task;
         if (unit.work && task) {
-          if (dISO(task.dueDate) === m.date && unit.scheduledDate && dISO(unit.scheduledDate) === m.date) continue;
+          if (fromDateColumn(task.dueDate) === m.date && unit.scheduledDate && fromDateColumn(unit.scheduledDate) === m.date) continue;
           // Keep where it was FIRST planned (as "do some extra work" does), so a
           // lesson reads "moved from …" rather than losing its history.
           await tx.task.update({

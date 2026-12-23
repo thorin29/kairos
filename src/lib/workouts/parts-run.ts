@@ -20,6 +20,7 @@ import {
   type PartDayPlan,
   type PartKind,
 } from "@/lib/workouts/parts-plan";
+import { holdsOf } from "@/lib/workouts/plan-holds";
 
 /** A part of the plan as Your plan lists it (v0.845). */
 export type PlanPart = {
@@ -122,13 +123,6 @@ export async function planParts(userId: string): Promise<PlanParts> {
   };
 }
 
-function holdsOf(rows: Row[], dow: number, kind: PartKind): string {
-  const own = rows.filter((r) => r.dayOfWeek === dow && !partRows(rows, kind).includes(r) && r.category !== "WARMUP");
-  if (own.some((r) => r.isRest)) return "Rest";
-  const names = [...new Set(own.map((r) => r.name.split(" · ")[0]))];
-  return names.length ? names.join(" · ").slice(0, 40) : "Nothing planned";
-}
-
 /** A part's "where it fits": its days now, or Kairos's proposal. */
 export async function partSetup(userId: string, kind: PartKind, opts: { cardioPlan?: CardioPlanKey | null } = {}): Promise<PartSetup> {
   if (kind === "splits") return splitsSetup(userId);
@@ -159,7 +153,7 @@ export async function partSetup(userId: string, kind: PartKind, opts: { cardioPl
     );
   }
   return {
-    days: plan.map((d) => ({ ...d, holds: holdsOf(rows, d.dow, kind) })),
+    days: plan.map((d) => ({ ...d, holds: holdsOf(rows, d.dow, (r) => !partRows(rows, kind).includes(r) && r.category !== "WARMUP") })),
     active: mine.length > 0,
     lookedAt: "Your weekly plan, rest days and hockey on your calendar for the next 4 weeks.",
     ...(kind === "cardio" ? { cardioPlan: running?.key ?? null } : {}),

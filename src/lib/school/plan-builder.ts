@@ -1,4 +1,5 @@
 // Curriculum plan builder: turn a class's units into a dated schedule.
+import { addDays, isoWeekday } from "@/lib/dates";
 //
 // Two pure steps, both verified against a student's Teaching Textbooks Pre-Algebra
 // (139 lessons + 17 tests -> 156 items; from Lesson 9 at 1/weekday it fills Fall
@@ -48,17 +49,7 @@ export type Scheduled = { unit: PlanUnit; date: string | null };
 function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
-function addDays(day: string, n: number): string {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return isoDate(d);
-}
 /** ISO weekday: 1=Mon .. 7=Sun. */
-function isoWeekday(day: string): number {
-  const wd = new Date(`${day}T00:00:00Z`).getUTCDay(); // 0=Sun..6=Sat
-  return wd === 0 ? 7 : wd;
-}
-
 /**
  * Spread undone units across school days. Places up to `perDay` units per day,
  * only on `weekdays` (ISO 1..7), inside one of the `terms` windows, skipping

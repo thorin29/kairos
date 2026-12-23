@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { householdTz } from "@/lib/dates";
+import { clockTime } from "@/lib/dates";
 import { commandDevices, notify } from "@/lib/push";
 import type { SosView } from "@/lib/places/live-types";
 
@@ -17,7 +17,6 @@ const HOUR = 3_600_000;
 
 export type { SosView } from "@/lib/places/live-types";
 
-const clock = (d: Date) => new Intl.DateTimeFormat("en-US", { timeZone: householdTz(), hour: "numeric", minute: "2-digit" }).format(d);
 
 async function nameOf(userId: string): Promise<string> {
   const u = (await prisma.user.findUnique({ where: { id: userId }, select: { name: true, displayName: true } })) as {
@@ -83,7 +82,7 @@ export async function startSos(
   }
   const row = made.row!;
   const name = await nameOf(userId);
-  const facts = [b.battery != null ? `Battery ${b.battery}%` : null, clock(new Date())].filter(Boolean).join(" · ");
+  const facts = [b.battery != null ? `Battery ${b.battery}%` : null, clockTime(new Date())].filter(Boolean).join(" · ");
   await notify(await sosRecipients(userId), {
     kind: "sos",
     title: b.silent ? `Silent SOS from ${name} — text, don't call` : `${name} needs help`,
@@ -105,7 +104,7 @@ export async function updateSos(userId: string, b: { battery: number | null; flo
       await notify(await sosRecipients(userId), {
         kind: "sos",
         title: `${name}'s battery is almost gone`,
-        body: `${b.battery}% · last location sent ${clock(new Date())}`,
+        body: `${b.battery}% · last location sent ${clockTime(new Date())}`,
         link: `/places?sos=${userId}`,
       });
     }
@@ -141,7 +140,7 @@ export async function endSos(targetId: string, byId: string): Promise<boolean> {
   const by = byId === targetId ? null : await nameOf(byId);
   await notify(
     (await sosRecipients(targetId)).filter((id) => id !== byId),
-    { kind: "safety", title: by ? `${name} was found` : `${name} is safe`, body: by ? `By ${by} · ${clock(new Date())}` : clock(new Date()), link: "/places" },
+    { kind: "safety", title: by ? `${name} was found` : `${name} is safe`, body: by ? `By ${by} · ${clockTime(new Date())}` : clockTime(new Date()), link: "/places" },
   );
   return true;
 }

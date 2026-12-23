@@ -1,3 +1,4 @@
+import { daysBetween } from "@/lib/dates";
 /**
  * Small numbers for a lift's row and page (v0.670). Pure.
  */
@@ -102,9 +103,6 @@ function shift(iso: string, days: number): string {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
-}
-function daysBetween(a: string, b: string): number {
-  return Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
 }
 export function mondayOf(iso: string): string {
   const d = new Date(`${iso}T12:00:00Z`);

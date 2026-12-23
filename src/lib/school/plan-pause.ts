@@ -7,16 +7,9 @@ import "server-only";
 // call `afterPlanUnitChange` have authorised already.
 import { prisma } from "@/lib/prisma";
 import { Category, Prisma, SchoolWorkType } from "@/generated/prisma/client";
-import { addDays, todayISO, toDateColumn } from "@/lib/dates";
+import { addDays, todayISO, toDateColumn, fromDateColumn, isoWeekday } from "@/lib/dates";
 import { noSchoolDaysFor } from "@/lib/school/school-days";
-
-function dISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-function isoDow(day: string): number {
-  const wd = new Date(`${day}T00:00:00Z`).getUTCDay();
-  return wd === 0 ? 7 : wd;
-}
+import { unitDone } from "@/lib/school/unit-done";
 
 /** The first day on or after `from` that the class meets: one of its weekdays
  *  and not a no-school day. Falls back to `from` if none turns up in a year. */
@@ -24,7 +17,7 @@ export function nextClassDay(from: string, weekdays: number[], holidays: Set<str
   const wd = new Set(weekdays);
   let d = from;
   for (let i = 0; i < 366; i++) {
-    if (wd.has(isoDow(d)) && !holidays.has(d)) return d;
+    if (wd.has(isoWeekday(d)) && !holidays.has(d)) return d;
     d = addDays(d, 1);
   }
   return from;
@@ -32,7 +25,7 @@ export function nextClassDay(from: string, weekdays: number[], holidays: Set<str
 
 async function allNoSchoolDays(): Promise<Set<string>> {
   const terms = await prisma.term.findMany({ select: { startDate: true, endDate: true } });
-  const wins = terms.map((t) => ({ start: dISO(t.startDate), end: dISO(t.endDate) }));
+  const wins = terms.map((t) => ({ start: fromDateColumn(t.startDate), end: fromDateColumn(t.endDate) }));
   return noSchoolDaysFor(wins);
 }
 
@@ -74,14 +67,10 @@ export async function ensurePausedNext(
   const weekdays = plan.weekdays.split("").map(Number);
 
   const status = (u: (typeof plan.units)[number]) => u.work?.task?.status ?? null;
-  const owed = plan.units.filter((u) => !u.done && status(u) !== "COMPLETE" && status(u) !== "SKIPPED");
+  const owed = plan.units.filter((u) => !unitDone(u) && status(u) !== "SKIPPED");
   const [next, ...later] = owed;
 
   await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    // Completed tasks whose unit flag never caught up.
-    const stale = plan.units.filter((u) => !u.done && status(u) === "COMPLETE").map((u) => u.id);
-    if (stale.length) await tx.classPlanUnit.updateMany({ where: { id: { in: stale } }, data: { done: true } });
-
     // Only one open item: later units lose their (pending) work and dates.
     for (const u of later) {
       if (u.work?.task) await tx.task.delete({ where: { id: u.work.task.id } }); // cascades its SchoolWork
@@ -94,11 +83,11 @@ export async function ensurePausedNext(
     const isTest = next.type === "TEST";
     const task = next.work?.task;
     if (task && next.workId) {
-      const due = dISO(task.dueDate);
+      const due = fromDateColumn(task.dueDate);
       // On pause, an item dated further out comes in to the next class day.
       const pullTo = opts.pullIn ? nextClassDay(today, weekdays, holidays) : null;
       if (due >= today && !(pullTo && due > pullTo)) {
-        if (!next.scheduledDate || dISO(next.scheduledDate) !== due) {
+        if (!next.scheduledDate || fromDateColumn(next.scheduledDate) !== due) {
           await tx.classPlanUnit.update({ where: { id: next.id }, data: { scheduledDate: task.dueDate } });
         }
         return;

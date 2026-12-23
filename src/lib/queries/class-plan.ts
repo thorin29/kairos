@@ -1,11 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { todayISO } from "@/lib/dates";
+import { todayISO, fromDateColumn } from "@/lib/dates";
 import { spreadUnits, spreadUnitsFit, type PlanUnit } from "@/lib/school/plan-builder";
 import { noSchoolDaysFor } from "@/lib/school/school-days";
-
-function dISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
+import { UNIT_DONE_SELECT, unitDone } from "@/lib/school/unit-done";
 
 export type PlanRow = {
   id: string;
@@ -50,7 +47,7 @@ export async function loadClassPlans(): Promise<PlanRow[]> {
             user: { select: { name: true } },
           },
         },
-        units: { orderBy: { seq: "asc" }, select: { label: true, type: true, load: true, done: true } },
+        units: { orderBy: { seq: "asc" }, select: { label: true, type: true, load: true, ...UNIT_DONE_SELECT } },
       },
     }),
     prisma.term.findMany({
@@ -62,17 +59,17 @@ export async function loadClassPlans(): Promise<PlanRow[]> {
   // One skip set over the union of every term window covers every plan (each
   // plan schedules against all terms or a subset of them).
   const holidays = await noSchoolDaysFor(
-    allTerms.map((t) => ({ start: dISO(t.startDate), end: dISO(t.endDate) })),
+    allTerms.map((t) => ({ start: fromDateColumn(t.startDate), end: fromDateColumn(t.endDate) })),
   );
 
   const start = todayISO();
   return plans.map((p) => {
     const windows = p.bothTerms ? allTerms : allTerms.filter((t) => t.id === p.class.termId);
-    const terms = windows.map((t) => ({ start: dISO(t.startDate), end: dISO(t.endDate) }));
+    const terms = windows.map((t) => ({ start: fromDateColumn(t.startDate), end: fromDateColumn(t.endDate) }));
     const undone: PlanUnit[] = p.units
-      .filter((u) => !u.done)
+      .filter((u) => !unitDone(u))
       .map((u) => ({ label: u.label, type: u.type as PlanUnit["type"], load: u.load }));
-    const planStart = p.startDate ? dISO(p.startDate) : start;
+    const planStart = p.startDate ? fromDateColumn(p.startDate) : start;
     const planWeekdays = p.weekdays.split("").map(Number);
     const sched = !terms.length
       ? []
@@ -87,8 +84,8 @@ export async function loadClassPlans(): Promise<PlanRow[]> {
           });
     const placed = sched.filter((s) => s.date);
     const slices = windows.map((t) => {
-      const s = dISO(t.startDate);
-      const e = dISO(t.endDate);
+      const s = fromDateColumn(t.startDate);
+      const e = fromDateColumn(t.endDate);
       const items = placed.filter((x) => x.date! >= s && x.date! <= e);
       return {
         term: t.name,
@@ -172,7 +169,7 @@ export async function loadClassPlanDetail(id: string): Promise<PlanDetail | null
       },
       units: {
         orderBy: { seq: "asc" },
-        select: { id: true, label: true, type: true, load: true, done: true, workId: true, scheduledDate: true },
+        select: { id: true, label: true, type: true, load: true, workId: true, scheduledDate: true, ...UNIT_DONE_SELECT },
       },
     },
   });
@@ -184,8 +181,8 @@ export async function loadClassPlanDetail(id: string): Promise<PlanDetail | null
   });
   const mapTerm = (t: { name: string; startDate: Date; endDate: Date }) => ({
     name: t.name,
-    start: dISO(t.startDate),
-    end: dISO(t.endDate),
+    start: fromDateColumn(t.startDate),
+    end: fromDateColumn(t.endDate),
   });
   const allTerms = allTermsRows.map(mapTerm);
   const classTermRow = allTermsRows.find((t) => t.id === p.class.termId) ?? null;
@@ -209,14 +206,14 @@ export async function loadClassPlanDetail(id: string): Promise<PlanDetail | null
       label: u.label,
       type: u.type as PlanUnitRow["type"],
       load: u.load,
-      done: u.done,
+      done: unitDone(u),
       workId: u.workId,
-      scheduledDate: u.scheduledDate ? dISO(u.scheduledDate) : null,
+      scheduledDate: u.scheduledDate ? fromDateColumn(u.scheduledDate) : null,
     })),
     terms,
     allTerms,
     classTerm: classTermRow ? mapTerm(classTermRow) : null,
     skipDays: [...skip],
-    startDate: p.startDate ? dISO(p.startDate) : todayISO(),
+    startDate: p.startDate ? fromDateColumn(p.startDate) : todayISO(),
   };
 }

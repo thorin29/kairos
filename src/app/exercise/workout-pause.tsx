@@ -6,7 +6,7 @@ import { ActionButton } from "./action-button";
 import { PauseIcon } from "@/components/icons";
 import { endPersonalPause, loadWorkoutPauses, startPersonalPause } from "@/lib/actions/workouts";
 import type { WorkoutPauseInfo } from "@/lib/workouts/pause-run";
-import { addDays } from "@/lib/dates";
+import { addDays, daysBetween } from "@/lib/dates";
 
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -24,7 +24,6 @@ const CHIP = (on: boolean) =>
     on ? "border-accent bg-accent text-on-accent" : "border-hairline hover:border-accent"
   }`;
 const MONTH_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
 
 /**
  * A month you can page through (30 days back up to a year on) for picking a pause's

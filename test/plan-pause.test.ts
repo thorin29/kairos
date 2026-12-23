@@ -21,7 +21,7 @@ let prisma: typeof import("@/lib/prisma").prisma;
 let ensurePausedNext: typeof import("@/lib/school/plan-pause").ensurePausedNext;
 let rollPausedPlans: typeof import("@/lib/school/plan-pause").rollPausedPlans;
 let resetPausedRoll: typeof import("@/lib/school/plan-pause").resetPausedRoll;
-let syncPlanUnitDone: typeof import("@/lib/school/plan-unit-sync").syncPlanUnitDone;
+let afterSchoolTask: typeof import("@/lib/school/plan-unit-sync").afterSchoolTask;
 let resumePlanSchedule: typeof import("@/lib/school/rebaseline-core").resumePlanSchedule;
 let loadRebaselinePreview: typeof import("@/lib/school/rebaseline-core").loadRebaselinePreview;
 
@@ -59,7 +59,7 @@ async function openTasks(userId: string) {
 }
 async function complete(taskId: string) {
   await prisma.task.update({ where: { id: taskId }, data: { status: "COMPLETE", completedAt: new Date() } });
-  await syncPlanUnitDone(taskId, true);
+  await afterSchoolTask(taskId);
 }
 
 describe.skipIf(!process.env.DATABASE_URL)("paused classes against the database", () => {
@@ -68,7 +68,7 @@ describe.skipIf(!process.env.DATABASE_URL)("paused classes against the database"
   beforeAll(async () => {
     ({ prisma } = await import("@/lib/prisma"));
     ({ ensurePausedNext, rollPausedPlans, resetPausedRoll } = await import("@/lib/school/plan-pause"));
-    ({ syncPlanUnitDone } = await import("@/lib/school/plan-unit-sync"));
+    ({ afterSchoolTask } = await import("@/lib/school/plan-unit-sync"));
     ({ resumePlanSchedule, loadRebaselinePreview } = await import("@/lib/school/rebaseline-core"));
   });
   beforeEach(async () => {
@@ -113,7 +113,7 @@ describe.skipIf(!process.env.DATABASE_URL)("paused classes against the database"
     // Reopening Lesson 1 makes it the one open item again.
     const l1 = await prisma.task.findFirst({ where: { userId: uid, title: "Lesson 1" } });
     await prisma.task.update({ where: { id: l1!.id }, data: { status: "PENDING", completedAt: null } });
-    await syncPlanUnitDone(l1!.id, false);
+    await afterSchoolTask(l1!.id);
     open = await openTasks(uid);
     expect(open.map((t) => t.title)).toEqual(["Lesson 1"]);
   });

@@ -6,7 +6,7 @@ import { requireInteractive, requireCanActFor } from "@/lib/gate";
 import { prisma } from "@/lib/prisma";
 import { parseClassPlanCsv, startIndexOf } from "@/lib/school/plan-csv";
 import { Category, Prisma, SchoolWorkType, TaskStatus } from "@/generated/prisma/client";
-import { todayISO, toDateColumn, addDays } from "@/lib/dates";
+import { todayISO, toDateColumn, addDays, fromDateColumn } from "@/lib/dates";
 import { spreadUnits, spreadUnitsFit, type PlanUnit } from "@/lib/school/plan-builder";
 import { noSchoolDaysFor } from "@/lib/school/school-days";
 import { pickClassColor } from "@/lib/palette";
@@ -14,10 +14,7 @@ import { getHolidayColor } from "@/lib/holidays";
 import { addSchoolWorkToTodayCore, reschedulePlanForward } from "@/lib/school/plan-core";
 import { applyRebaseline, resumePlanSchedule } from "@/lib/school/rebaseline-core";
 import { ensurePausedNext, resetPausedRoll } from "@/lib/school/plan-pause";
-
-function dISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
+import { UNIT_DONE_SELECT, unitDone } from "@/lib/school/unit-done";
 
 export type ImportResult = { created: number; messages: string[] };
 
@@ -167,7 +164,7 @@ export async function saveClassPlanDraft(input: SaveDraftInput): Promise<{ error
   await requireAdmin();
   const plan = await prisma.classPlan.findUnique({
     where: { id: input.planId },
-    select: { id: true, status: true, units: { select: { id: true } } },
+    select: { id: true, status: true, units: { select: { id: true, ...UNIT_DONE_SELECT } } },
   });
   if (!plan) return { error: "Plan not found." };
   if (plan.status === "PUBLISHED") {
@@ -180,6 +177,7 @@ export async function saveClassPlanDraft(input: SaveDraftInput): Promise<{ error
     return { error: "The unit list is out of sync — reload the page and try again." };
   }
   const doneSet = new Set(input.done.filter((id) => ids.has(id)));
+  const finished = new Set(plan.units.filter((u) => u.work?.task?.status === "COMPLETE").map((u) => u.id));
   const weekdays = input.weekdays.filter((n) => n >= 1 && n <= 7).join("") || "12345";
   const perDay = Math.min(Math.max(1, Math.round(input.perDay) || 1), 20);
   const firstUndone = order.findIndex((id) => !doneSet.has(id));
@@ -191,7 +189,9 @@ export async function saveClassPlanDraft(input: SaveDraftInput): Promise<{ error
   await prisma.$transaction([
     ...order.map((id, i) => prisma.classPlanUnit.update({ where: { id }, data: { seq: -(i + 1) } })),
     ...order.map((id, i) =>
-      prisma.classPlanUnit.update({ where: { id }, data: { seq: i, done: doneSet.has(id) } }),
+      // A unit whose task is complete is done anyway: the flag is only for
+      // units ticked done without one (unit-done.ts).
+      prisma.classPlanUnit.update({ where: { id }, data: { seq: i, done: doneSet.has(id) && !finished.has(id) } }),
     ),
     prisma.classPlan.update({
       where: { id: plan.id },
@@ -242,7 +242,7 @@ export async function publishClassPlan(planId: string): Promise<PublishResult> {
           done: true,
           workId: true,
           scheduledDate: true,
-          work: { select: { taskId: true } },
+          work: { select: { taskId: true, task: { select: { status: true } } } },
         },
       },
     },
@@ -260,16 +260,16 @@ export async function publishClassPlan(planId: string): Promise<PublishResult> {
   if (windows.length === 0) {
     return { error: "This class has no term dates to schedule against.", created: 0, unscheduled: 0 };
   }
-  const terms = windows.map((t) => ({ start: dISO(t.startDate), end: dISO(t.endDate) }));
+  const terms = windows.map((t) => ({ start: fromDateColumn(t.startDate), end: fromDateColumn(t.endDate) }));
   const skip = await noSchoolDaysFor(terms);
 
-  const undoneUnits = plan.units.filter((u) => !u.done);
+  const undoneUnits = plan.units.filter((u) => !unitDone(u));
   const undonePlan = undoneUnits.map((u) => ({
     label: u.label,
     type: u.type as PlanUnit["type"],
     load: u.load,
   }));
-  const start = plan.startDate ? dISO(plan.startDate) : todayISO();
+  const start = plan.startDate ? fromDateColumn(plan.startDate) : todayISO();
   const weekdays = plan.weekdays.split("").map(Number);
   const sched = plan.fitToTerm
     ? spreadUnitsFit(undonePlan, { startDate: start, weekdays, holidays: skip, terms })

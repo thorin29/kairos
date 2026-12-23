@@ -1,8 +1,9 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { appSecret } from "@/lib/secret";
 import { cookieSecure } from "@/lib/cookie-flags";
+import { safeEqual } from "@/lib/safe-equal";
 
 /**
  * Shared vs personal is a property of the *device*. An admin can pin it per
@@ -19,12 +20,6 @@ export type DeviceMode = "shared" | "personal";
 
 function sign(value: string, key: string): string {
   return createHmac("sha256", key).update(value).digest("hex");
-}
-
-function safeEqual(a: string, b: string): boolean {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
 }
 
 export async function setDeviceMode(mode: DeviceMode): Promise<void> {

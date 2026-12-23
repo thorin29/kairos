@@ -16,6 +16,8 @@
  */
 import { LIBRARY, nameKey } from "@/lib/workouts/library";
 import { PFT_PLANK_MAX_SEC, PFT_PLANK_MIN_SEC } from "@/lib/workouts/heat";
+import { addDays } from "@/lib/dates";
+import { clockText } from "@/lib/workouts/timer";
 
 /** How a movement is logged in a core workout. */
 export type CoreKind = "REPS" | "TIME" | "WEIGHT";
@@ -467,7 +469,6 @@ export function coreMetric(m: CoreMove): "REPS" | "DURATION" | "WEIGHT" {
   return m.kind;
 }
 
-const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
 /**
  * A movement done one side at a time, a set per side (v0.642): a side plank,
@@ -496,7 +497,7 @@ export const worksEachSide = (name: string) =>
 
 /** "3 × 8–12", "3 × 0:30–0:45", "1 × 1:10–3:45", "3 × 40 yd" (a carry). */
 export function coreMoveLabel(m: CoreMove): string {
-  const f = m.kind === "TIME" ? clock : String;
+  const f = m.kind === "TIME" ? clockText : String;
   const base = m.min === m.max ? `${m.sets} × ${f(m.min)}` : `${m.sets} × ${f(m.min)}–${f(m.max)}`;
   if (m.kind === "WEIGHT" && /\bcarry\b|farmer/i.test(m.name)) return `${base} yd`;
   return worksEachSide(m.name) ? `${base} each side` : base;
@@ -577,12 +578,6 @@ export function cleanCoreDay(raw: unknown, todayISO: string): CoreDay | null {
 }
 
 /** The ISO day `n` days after `iso`. */
-export function plusDays(iso: string, n: number): string {
-  const d = new Date(`${iso}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-
 /**
  * Move a core day on (v0.637). The workout in place moves to the next on
  * the next core day after it was logged (v0.644 — a week later; it used to be
@@ -597,13 +592,13 @@ export function stepCoreDay(day: CoreDay, loggedOn: readonly string[], todayISO:
   let next = { ...day };
   // A log moves the rotation on when its weekday comes round again (v0.644):
   // until then the day it was logged keeps showing the workout that was done.
-  const done = loggedOn.filter((d) => d >= day.since && plusDays(d, 7) <= todayISO).sort();
+  const done = loggedOn.filter((d) => d >= day.since && addDays(d, 7) <= todayISO).sort();
   if (done.length > 0) {
     const when = done[0];
     next = {
       ...next,
       at: (day.at + 1) % day.rotation.length,
-      since: plusDays(when, 7),
+      since: addDays(when, 7),
       testedMonth: day.withTest ? when.slice(0, 7) : day.testedMonth,
     };
   }
@@ -648,7 +643,7 @@ export function rotationStepsAhead(dayISO: string, loggedOn: readonly string[], 
   const dow = wd(dayISO);
   const logged = loggedOn.filter((d) => wd(d) === dow && d <= todayISO).sort();
   let base = logged[logged.length - 1] ?? todayISO;
-  if (!logged.length) while (wd(base) !== dow) base = plusDays(base, 1);
+  if (!logged.length) while (wd(base) !== dow) base = addDays(base, 1);
   return Math.max(0, Math.round((Date.parse(`${dayISO}T12:00:00Z`) - Date.parse(`${base}T12:00:00Z`)) / (7 * 86_400_000)));
 }
 
