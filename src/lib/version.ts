@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.885.0";
+export const APP_VERSION = "0.885.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -233,6 +233,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.885.1",
+    summary: [
+      "5/3/1's 7th-week training max test: only the four main lifts test. Assistance lifts are a light day (one set fewer at 80% of last time) instead of being worked up to a heavy 3.",
+    ],
+  },
+  {
     version: "0.885.0",
     summary: [
       "Family map: a visit's place is worked out when it's shown, so confirming, moving or resizing a place updates every past visit at once. Days that need it are saved again in the background.",
@@ -420,9 +426,5 @@ export const CHANGES: Change[] = [
       "A program's weeks hold through a pause: sick for a week, the week you missed is the week you come back to, and the cycle ends a week later. A pause of 4 days or more holds a week; a day or two off doesn't move it.",
       "A pause can start up to 30 days back, for when you were sick last week and didn't pause. Past pauses are listed so they can be removed.",
     ],
-  },
-  {
-    version: "0.876.6",
-    summary: ["The weight calculator loads your plates the way people load a bar: the heaviest plates first, so a 45 put on for one set stays on for the next (165 is 45 + 10 + 5 a side, not 35 + 25)."],
   },
 ];

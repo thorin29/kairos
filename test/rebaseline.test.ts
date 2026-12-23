@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { rebaselinePlan, type RebaselineUnit } from "@/lib/school/rebaseline";
+import { unitDone } from "@/lib/school/unit-done";
 
 /**
  * Re-baselining behind-schedule classes (v0.701). The rules are pure
@@ -139,7 +140,7 @@ async function unitsOf(planId: string) {
   return prisma.classPlanUnit.findMany({
     where: { planId },
     orderBy: { seq: "asc" },
-    select: { done: true, scheduledDate: true, work: { select: { startDate: true, task: { select: { dueDate: true, originalDueDate: true } } } } },
+    select: { done: true, scheduledDate: true, work: { select: { startDate: true, task: { select: { dueDate: true, originalDueDate: true, status: true } } } } },
   });
 }
 
@@ -177,7 +178,7 @@ describe.skipIf(!process.env.DATABASE_URL)("re-baselining against the database",
 
   it("moves a behind class, keeps where each item was first planned, and leaves a late class alone", async () => {
     const behind = await plan(uid, termId, "Grammar", [
-      { date: "2026-11-10", status: "COMPLETE" }, // done on the card, flag never caught up
+      { date: "2026-11-10", status: "COMPLETE" }, // done on the card: done by its task (0.885.0)
       { date: "2026-11-11" },
       { date: "2026-11-12" },
       { date: "2026-11-13" },
@@ -203,7 +204,9 @@ describe.skipIf(!process.env.DATABASE_URL)("re-baselining against the database",
     expect(res).toMatchObject({ classes: 1, items: 4 });
 
     const g = await unitsOf(behind);
-    expect(g[0].done).toBe(true);
+    // Done because its task is; the flag is only for units with no task (0.885.0).
+    expect(unitDone(g[0])).toBe(true);
+    expect(g[0].done).toBe(false);
     expect(g.slice(1).map((u) => iso(u.scheduledDate))).toEqual(["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19"]);
     expect(g.slice(1).map((u) => iso(u.work!.task.dueDate))).toEqual(["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19"]);
     expect(g.slice(1).map((u) => iso(u.work!.startDate))).toEqual(["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19"]);

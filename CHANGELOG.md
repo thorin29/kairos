@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.885.1
+
+- 5/3/1's 7th-week training max test: only the four main lifts test. Assistance lifts are a light day (one set fewer at 80% of last time) instead of being worked up to a heavy 3.
+
 ## 0.885.0
 
 - Family map: a visit's place is worked out when it's shown, so confirming, moving or resizing a place updates every past visit at once. Days that need it are saved again in the background.

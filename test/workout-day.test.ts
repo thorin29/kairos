@@ -850,3 +850,16 @@ describe("warm-up routines (v0.622)", () => {
     expect(stepAmount({ name: "Row", kind: "TIME", seconds: 180 })).toBe("3:00");
   });
 });
+
+describe("5/3/1 7th-week test: only the main lifts test (0.885.1)", () => {
+  const p = withSeventh(programByKey("wendler-531")!, "test");
+  it("the main lift runs the training-max test", () => {
+    const t = targetsFor({ program: p, week: 4, scheme: { kind: "WAVE" }, unit: "lb", trainingMax: 300, last: [] } as never);
+    expect(t.filter((s) => !s.warmup).map((s) => [s.weight, s.reps])).toEqual([[210, 5], [240, 5], [270, 5], [300, 3]]);
+  });
+  it("assistance is a light day, not worked up to a heavy 3", () => {
+    const last = Array.from({ length: 5 }, () => ({ weight: 60, reps: 12 }));
+    const t = targetsFor({ program: p, week: 4, scheme: parseScheme("same:5x12")!, unit: "lb", lower: true, last, bestForThree: 60 } as never);
+    expect(t.map((s) => [s.weight, s.reps])).toEqual(Array.from({ length: 4 }, () => [50, 12]));
+  });
+});

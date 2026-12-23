@@ -1,5 +1,18 @@
 # Decisions
 
+## 2026-12 — 7th-week test: assistance goes light (0.885.1)
+
+In 5/3/1's 7th-week training-max test, every assistance lift (lunges, good
+mornings, dips, rows, curls…) fell into the generic test-week path: worked up
+to a heavy 3 at 50/70/85/100% of the best triple, with 5-3-3-3 reps. That path
+is for programs whose test week tests every lift. In 5/3/1 only the main lifts
+test, as Odd squad's `testMainOnly` already did. `liftIntent` in programs.ts
+is now the one rule for both the targets and the "Work up to a heavy 3"
+label: in a main-lifts-only test week, a lift that isn't a main lift (or
+5/3/1's wave) is a light day, the same as a deload week's assistance (one set
+fewer at 80%). Targets are computed when read, so the rest of the week is
+fixed with no data change.
+
 ## 2026-12 — Simpler, second pass (0.885.0)
 
 Area-by-area review for code doing a simple job in a complicated way

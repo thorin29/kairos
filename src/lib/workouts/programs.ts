@@ -881,6 +881,19 @@ export function blockStartAfter(program: Program, blockStartISO: string, n: numb
 }
 
 export type Intent = "LIGHT" | "TEST" | null;
+/**
+ * One lift's intent in a week. In a test week where only the main lifts test
+ * (Odd squad's `testMainOnly`, and 5/3/1's 7th-week training-max test, 0.885.1)
+ * everything else is a light day: fewer sets at 80%, never worked up to a
+ * heavy 3. 5/3/1's main lifts are its wave.
+ */
+export function liftIntent(program: Program, week: number, lift: { main?: boolean; scheme: Scheme }): Intent {
+  const intent = weekIntent(program, week);
+  if (program.maxTest) return null;
+  const mainOnly = program.testMainOnly || program.seventhKind === "test";
+  return intent === "TEST" && mainOnly && !lift.main && lift.scheme.kind !== "WAVE" ? "LIGHT" : intent;
+}
+
 export function weekIntent(program: Program, week: number): Intent {
   if (program.lightWeeks.includes(week)) return "LIGHT";
   if (program.testWeeks.includes(week)) return "TEST";
@@ -983,7 +996,6 @@ export function targetsFor(input: {
   const up = (w: number, step: number) => (bells ? (nextBell(w, bells) ?? w) : w + step);
   /** A computed weight made loadable: a bell that's there, else rounded. */
   const load = (w: number) => (bells ? bellAtOrUnder(w, bells) : roundLoad(w, unit));
-  const rawIntent = weekIntent(program, week);
   // Odd squad's test week: the main lifts test, everything else goes light.
   // The Max test week (v0.869): the main lifts test, the rest are ordinary sets.
   if (program.maxTest && scheme.kind === "MAX") {
@@ -992,7 +1004,7 @@ export function targetsFor(input: {
       ? maxTestSets(est, !!lower, unit)
       : maxTestSets(100, !!lower, unit).map((s) => ({ ...s, weight: null }));
   }
-  const intent = program.maxTest ? null : rawIntent === "TEST" && program.testMainOnly && !input.main ? "LIGHT" : rawIntent;
+  const intent = liftIntent(program, week, { main: input.main, scheme });
 
   const odd = oddTargets({ ...input, intent, up, load });
   if (odd) return odd;

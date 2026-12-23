@@ -39,6 +39,7 @@ import {
   SCHEME_CHOICES,
   schemeLabel,
   targetsFor,
+  liftIntent,
   weekIntent,
   weekLabel,
   weekSchemeLabel,
@@ -2497,7 +2498,7 @@ export async function movementTarget(
       : {}),
     scheme: ODD_KINDS.has(scheme.kind)
       ? weekSchemeLabel(scheme, program, week, garageFeet, ladderStep)
-      : intent === "TEST" && !program.maxTest && !(program.testMainOnly && !role?.main)
+      : liftIntent(program, week, { main: !!role?.main, scheme }) === "TEST"
         ? "Work up to a heavy 3"
         : schemeLabel(scheme),
     sets,
