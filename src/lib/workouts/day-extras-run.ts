@@ -13,6 +13,7 @@ import {
   extraRowId,
   isExtraId,
   type DayExtraKind,
+  type ExtraCategory,
 } from "@/lib/workouts/day-extras";
 
 /** One day extra as the day shows it (v0.667). */
@@ -20,10 +21,10 @@ export type DayExtraView = {
   /** "extra_<id>": stands in for a plan entry's id everywhere on the day. */
   id: string;
   kind: DayExtraKind;
-  category: "MOBILITY" | "STRETCHING" | "ISOMETRIC";
+  category: ExtraCategory;
   name: string;
   ref: string;
-  /** Mobility or stretching: its routine. */
+  /** A warm-up, mobility or stretching: its routine. */
   routine: WarmupRoutine | null;
   /** Isometric: its movements, with their sets. */
   moves: { poolExerciseId: string; name: string; metric: "REPS" | "DURATION" | "WEIGHT"; scheme: string }[];
@@ -119,7 +120,7 @@ export async function setDayExtraRoutine(userId: string, id: string, ref: string
 export async function extraPlanFor(
   userId: string,
   id: string,
-): Promise<{ name: string; category: "MOBILITY" | "STRETCHING" | "ISOMETRIC"; userId: string; exercises: { poolExerciseId: string; scheme: string }[] } | null> {
+): Promise<{ name: string; category: ExtraCategory; userId: string; exercises: { poolExerciseId: string; scheme: string }[] } | null> {
   if (!isExtraId(id)) return null;
   const row = (await prisma.dayExtra.findFirst({
     where: { id: extraRowId(id), userId },
@@ -178,19 +179,19 @@ export async function extraPlanRows(userId: string, dateISO: string, views?: Day
   });
 }
 
-/** The day's mobility and stretching extras as simple plans (the phone's
- *  routine cards): done once their session exists. */
+/** The day's warm-up, mobility and stretching extras as simple plans (the
+ *  phone's routine cards): done once their session exists. */
 export async function extraSimplePlans(userId: string, dateISO: string, views?: DayExtraView[]) {
   const list = (views ?? (await dayExtrasFor(userId, dateISO))).filter((v) => v.kind !== "iso");
   if (list.length === 0) return [];
   const sessions = (await prisma.workoutSession.findMany({
-    where: { userId, date: toDateColumn(dateISO), isRest: false, category: { in: ["MOBILITY", "STRETCHING"] as never } },
+    where: { userId, date: toDateColumn(dateISO), isRest: false, category: { in: ["WARMUP", "MOBILITY", "STRETCHING"] as never } },
     select: { name: true, category: true },
   })) as { name: string | null; category: string | null }[];
   return list.map((v) => ({
     plannedWorkoutId: v.id,
     name: v.name,
-    category: v.category as "MOBILITY" | "STRETCHING",
+    category: v.category as "WARMUP" | "MOBILITY" | "STRETCHING",
     done: sessions.some((x) => x.category === v.category && (x.name ?? "").slice(0, 40) === v.name.slice(0, 40)),
     skipped: false,
     routine: v.routine,

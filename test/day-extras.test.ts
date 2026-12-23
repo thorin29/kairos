@@ -11,8 +11,10 @@ describe("day extras", () => {
     expect(isExtraId("")).toBe(false);
     expect(isExtraId(null)).toBe(false);
   });
-  it("only the three kinds, each under its section's category", () => {
+  it("only the four kinds, each under its section's category", () => {
     expect(dayExtraKindOf("mobility")).toBe("mobility");
+    expect(dayExtraKindOf("warmup")).toBe("warmup"); // a second warm-up (0.882.0)
+    expect(extraCategory("warmup")).toBe("WARMUP");
     expect(dayExtraKindOf("iso")).toBe("iso");
     expect(dayExtraKindOf("conditioning")).toBeNull();
     expect(dayExtraKindOf(3)).toBeNull();

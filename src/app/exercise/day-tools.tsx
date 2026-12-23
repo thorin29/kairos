@@ -131,7 +131,8 @@ const chip = (on: boolean) =>
 
 /**
  * Routines (v0.813): warm-ups, mobility, stretching and isometrics in one
- * place. A warm-up starts its timer now; the others are added to today.
+ * place. Each can be added to today (a warm-up since 0.882.0, as a second
+ * one); a warm-up can also just start now.
  */
 function RoutinesPage({ userId, dateISO, onAdded, onClose }: { userId: string; dateISO: string; onAdded: () => void; onClose: () => void }) {
   const [kind, setKind] = useState<RoutineKind>("mobility");
@@ -189,13 +190,25 @@ function RoutinesPage({ userId, dateISO, onAdded, onClose }: { userId: string; d
                     <span className="block truncate text-[15px] font-semibold">{r.name}</span>
                     {r.sub && <span className="block truncate text-xs text-muted">{r.sub}</span>}
                   </span>
+                  {/* A warm-up can start now, or be added to today as a second
+                      one (0.882.0) with its own card. */}
+                  {kind === "warmup" && timed && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setRunning(r)}
+                      className="inline-flex h-8 shrink-0 items-center rounded-full px-2 text-[13px] font-semibold text-accent hover:bg-accent/10 disabled:opacity-50"
+                    >
+                      Start
+                    </button>
+                  )}
                   <button
                     type="button"
-                    disabled={busy || (kind === "warmup" && !timed)}
-                    onClick={() => (kind === "warmup" ? setRunning(r) : add(r.id))}
+                    disabled={busy}
+                    onClick={() => add(r.id)}
                     className="inline-flex h-8 shrink-0 items-center rounded-full border-[1.5px] border-accent px-3 text-[13px] font-semibold text-accent hover:bg-accent/10 disabled:opacity-50"
                   >
-                    {kind === "warmup" ? "Start" : "Add to today"}
+                    Add to today
                   </button>
                 </div>
               );
@@ -203,7 +216,7 @@ function RoutinesPage({ userId, dateISO, onAdded, onClose }: { userId: string; d
           </div>
         )}
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <p className="text-xs text-muted">Warm-ups start now. Mobility, stretching and isometrics are added to today. Editing routines stays on the Workouts page.</p>
+        <p className="text-xs text-muted">Added to today shows as its own card. Editing routines stays on the Workouts page.</p>
       </div>
       {running && <WarmupTimer steps={running.steps} from={0} onFinished={() => {}} onClose={() => setRunning(null)} />}
     </Modal>

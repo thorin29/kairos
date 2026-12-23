@@ -1,6 +1,7 @@
 "use client";
 
-import { DayWorkoutsList, SportPanel, orderBlocks, type DayBlock } from "./day-workouts";
+import { DayWorkoutsList, LateWorkoutCards, SportPanel, orderBlocks, type DayBlock } from "./day-workouts";
+import type { LateWorkoutCard } from "@/lib/workouts/late-cards";
 import type { DaySport } from "@/lib/sport/day";
 import { repeatsByPlan } from "@/lib/workouts/day-repeats";
 import { useRouter } from "next/navigation";
@@ -198,7 +199,9 @@ export function DayLog({
   // + Additional → Family WOD (v0.679): set one (a parent) or suggest one.
   // The day's Family WOD tile opens its page (v0.813).
   const [fwodPage, setFwodPage] = useState(false);
-  const [week, setWeek] = useState<{ days: WeekStripDay[]; overdue: string[]; today: string } | null>(null);
+  const [week, setWeek] = useState<{ days: WeekStripDay[]; overdue: string[]; today: string; late?: LateWorkoutCard[] } | null>(null);
+  // A missed workout opened from today's list (0.882.0): Back returns to today.
+  const [fromLate, setFromLate] = useState(false);
   // Other 8-day pages of the strip, fetched as it scrolls (v0.653).
   const [stripPages, setStripPages] = useState<Record<number, WeekStripDay[]>>({});
   const fetchedPages = useRef<Set<number>>(new Set());
@@ -459,7 +462,13 @@ export function DayLog({
   const progress = dayProgress(planSections, isDone);
   const late = date < todayISO;
   const completedOnISO = late ? todayISO : undefined;
-  const openDays = (week?.overdue ?? []).filter((d) => d !== date);
+  // Missed workouts, each its own entry among today's (0.882.0; was a banner
+  // per day). Only their lifts: their day's warm-up and cardio don't carry over.
+  const lateCards = date === todayISO ? (week?.late ?? []) : [];
+  const openLate = (d: string) => {
+    setFromLate(true);
+    setDate(d);
+  };
   // Logging late only while the day is still open for it (v0.751).
   const lateDay = late && (week?.overdue ?? []).includes(date);
 
@@ -501,15 +510,20 @@ export function DayLog({
   // Back goes back to the day's list, one screen, and this page is only that
   // workout (no week strip, no other day).
   const openedFromList = blocks.length > 0 && view !== "list";
+  const backToToday = fromLate && date !== todayISO;
   useEffect(() => {
-    if (!openedFromList) return;
+    if (!openedFromList && !backToToday) return;
     const back = (e: Event) => {
       e.preventDefault();
-      setPick("list");
+      if (openedFromList) setPick("list");
+      else {
+        setFromLate(false);
+        setDate(todayISO);
+      }
     };
     window.addEventListener(STEP_BACK_EVENT, back);
     return () => window.removeEventListener(STEP_BACK_EVENT, back);
-  }, [openedFromList]);
+  }, [openedFromList, backToToday, todayISO]);
 
   // A movement or a core day opened takes the page. These returns sit after
   // every hook (v0.859.1): above the Back listener they changed the hook
@@ -602,35 +616,6 @@ export function DayLog({
       </label>
       )}
 
-      {openDays.map((d) => (
-        <div
-          key={d}
-          className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3"
-        >
-          <p className="min-w-[12rem] flex-1 text-sm font-medium text-amber-900">
-            {WEEKDAY_LONG[dayOfWeek(d)]}&rsquo;s workout isn&rsquo;t logged
-          </p>
-          <button
-            type="button"
-            onClick={() => setDate(d)}
-            className="inline-flex h-10 items-center rounded-full bg-accent px-4 text-sm font-semibold text-on-accent transition-all hover:brightness-110"
-          >
-            Log it
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              startTransition(async () => {
-                await restDay(userId, d);
-                setTick((n) => n + 1);
-              })
-            }
-            className="inline-flex h-10 items-center rounded-full border border-amber-300 px-4 text-sm font-medium text-amber-900 hover:bg-amber-100"
-          >
-            Skip it
-          </button>
-        </div>
-      ))}
 
       {view === "list" ? (
         <>
@@ -644,11 +629,21 @@ export function DayLog({
               {/* An event you didn't go to stays listed (to change the
                   answer) but isn't counted as a workout (v0.808). */}
               {(() => {
-                const n = blocks.filter((b) => !(b.kind === "sport" && b.sport?.state === "skipped")).length;
+                const n = blocks.filter((b) => !(b.kind === "sport" && b.sport?.state === "skipped")).length + lateCards.length;
                 return `${n} ${n === 1 ? "workout" : "workouts"}`;
               })()}
             </h3>
           </div>
+          <LateWorkoutCards
+            cards={lateCards}
+            onOpen={openLate}
+            onSkip={(d) =>
+              startTransition(async () => {
+                await restDay(userId, d);
+                setTick((n) => n + 1);
+              })
+            }
+          />
           <DayWorkoutsList
             userId={userId}
             dateISO={date}
@@ -689,6 +684,19 @@ export function DayLog({
         </div>
       ) : (
         <>
+      {/* No workout of today's to list them beside (0.882.0). */}
+      {blocks.length === 0 && (
+        <LateWorkoutCards
+          cards={lateCards}
+          onOpen={openLate}
+          onSkip={(d) =>
+            startTransition(async () => {
+              await restDay(userId, d);
+              setTick((n) => n + 1);
+            })
+          }
+        />
+      )}
       {/* 5/3/1's 7th week, not picked yet (v0.783). */}
       {data?.programAsk && !future && (
         <div className="rounded-xl border border-hairline bg-surface p-4">

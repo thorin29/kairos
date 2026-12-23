@@ -1,5 +1,28 @@
 # Decisions
 
+## 2026-12 — Missed workouts as their own entries; a second warm-up (0.882.0, app 0.645.0)
+
+- The phone drew a missed day's lifts as tinted sections under today's
+  workout, and the day's list only counted today's, so the Log workout page
+  gave no sign of it until you opened today. Now each missed day is its own
+  entry above today's: red tint, "Mon Dec 21 · logging late", its name,
+  parts and progress, counted in "2 workouts". Opening it shows only that
+  day's lifts; today's workout is only today's. The website's yellow banner
+  per day became the same card (with Skip, which the banner had); opening it
+  goes to that day, and Back returns to today.
+- **Warm-up and cardio stay one per day.** A missed day carries only its
+  unlogged lifts (already so: overdue days never loaded their warm-up or
+  cardio), so doing both workouts today is one warm-up and one cardio, and
+  doing yesterday's today and today's tomorrow uses each day's own. No note
+  saying so on the page; the owner found it unnecessary.
+- **Two on purpose:** a second cardio was already its own entry (a tracked
+  run, a Concept2 row). A second warm-up is now a day extra of kind
+  "warmup" from Routines → Warm-up → Add to today: its own card under
+  Warm-up, done once its session exists, never holding the day open, like
+  mobility and stretching extras. Start (run it now, log nothing) stays.
+- On the website, opening a missed day is still that day's whole page, its
+  own warm-up and cardio included, as any past day in the strip is.
+
 ## 2026-12 — Health history (0.881.0)
 
 - Admin → Health was memory only (v0.873), so every container update wiped

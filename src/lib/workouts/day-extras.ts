@@ -1,11 +1,12 @@
 /**
  * Day extras (v0.667): mobility, stretching or an isometric workout added to
- * one day only from "+ Additional". On the day they show like plan entries,
+ * one day only from "+ Additional". A warm-up too (0.882.0), for a second one
+ * on top of the plan's (legs and arms, say). On the day they show like plan entries,
  * under an id of their own ("extra_<id>"), and never hold up the day being
  * done. Pure.
  */
-export type DayExtraKind = "mobility" | "stretching" | "iso";
-export const DAY_EXTRA_KINDS: readonly DayExtraKind[] = ["mobility", "stretching", "iso"];
+export type DayExtraKind = "warmup" | "mobility" | "stretching" | "iso";
+export const DAY_EXTRA_KINDS: readonly DayExtraKind[] = ["warmup", "mobility", "stretching", "iso"];
 export const EXTRA_PREFIX = "extra_";
 /** At most this many extras on one day. */
 export const MAX_DAY_EXTRAS = 6;
@@ -17,5 +18,6 @@ export const dayExtraKindOf = (v: unknown): DayExtraKind | null =>
   typeof v === "string" && (DAY_EXTRA_KINDS as readonly string[]).includes(v) ? (v as DayExtraKind) : null;
 
 /** The plan category an extra shows under. */
-export const extraCategory = (kind: DayExtraKind): "MOBILITY" | "STRETCHING" | "ISOMETRIC" =>
-  kind === "mobility" ? "MOBILITY" : kind === "stretching" ? "STRETCHING" : "ISOMETRIC";
+export type ExtraCategory = "WARMUP" | "MOBILITY" | "STRETCHING" | "ISOMETRIC";
+export const extraCategory = (kind: DayExtraKind): ExtraCategory =>
+  kind === "warmup" ? "WARMUP" : kind === "mobility" ? "MOBILITY" : kind === "stretching" ? "STRETCHING" : "ISOMETRIC";

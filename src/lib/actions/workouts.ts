@@ -1,5 +1,6 @@
 "use server";
 
+import { lateWorkoutCards, type LateWorkoutCard } from "@/lib/workouts/late-cards";
 import { previewProgramStart, type StartDay, type StartPreviewInput } from "@/lib/workouts/program-start";
 import { answerMaxTest } from "@/lib/workouts/program-run";
 import { answerPlateau, plateauFor, type Plateau } from "@/lib/workouts/plateau-run";
@@ -1656,13 +1657,15 @@ export async function loadWorkoutWeek(
   /** Which 8 days (v0.651): 0 = the last 8 up to today, 1 = the next 8,
    *  -1 = the 8 before, and so on. */
   page = 0,
-): Promise<{ days: WeekStripDay[]; overdue: string[]; today: string }> {
+): Promise<{ days: WeekStripDay[]; overdue: string[]; today: string; late: LateWorkoutCard[] }> {
   await requireInteractive();
   await requireCanActFor(userId);
   const today = todayISO();
   const p = Math.max(-STRIP_PAGES_BACK, Math.min(STRIP_PAGES_AHEAD, Math.trunc(page) || 0));
   const r = await loadWeekStrip(userId, today, 8, addDays(today, 8 * p));
-  return { ...r, today };
+  // Missed workouts as entries among today's (0.882.0), with the first page only.
+  const late = p === 0 ? await lateWorkoutCards(userId, today) : [];
+  return { ...r, today, late };
 }
 
 /** How a movement felt on a day, and anything that hurt (v0.610). The whole

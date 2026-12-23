@@ -1360,7 +1360,8 @@ gives a lift's next planned top set (next planned day within two weeks with
 nothing logged yet), or null.
 
 v0.667 (day extras, "+ Additional"): `POST /api/v1/workouts/extras { date,
-kind, ref }` adds to that day only — `kind` "mobility" or "stretching" with a
+kind, ref }` adds to that day only — `kind` "warmup" (0.882.0: a second
+warm-up, category WARMUP in `simple[]`), "mobility" or "stretching" with a
 routine id (`GET workouts/warmups?kind=`), or "iso" with an isometric workout
 id (`GET workouts/core-workouts?kind=iso`). On `GET /api/v1/workouts` an
 isometric extra is a `workouts[]` entry (`core: true`, category ISOMETRIC) and

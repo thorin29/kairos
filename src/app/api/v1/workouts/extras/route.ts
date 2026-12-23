@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Add to one day only from "+ Additional" (v0.667). Body: { date, kind, ref }
- *  — kind "mobility" or "stretching" with a routine id, or "iso" with an
+ *  — kind "warmup" (0.882.0), "mobility" or "stretching" with a routine id, or "iso" with an
  *  isometric workout id. The same one twice is one. → { status, id }. */
 export async function POST(req: NextRequest) {
   const authed = await requireDevice(req);

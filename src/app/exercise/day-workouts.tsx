@@ -7,6 +7,7 @@ import { ChevronRightIcon } from "@/components/icons";
 import { confirmSportWorkout, declineSportWorkout } from "@/lib/actions/sport";
 import type { DaySport } from "@/lib/sport/day";
 import type { TrackedItem } from "@/lib/workouts/tracked-count";
+import type { LateWorkoutCard } from "@/lib/workouts/late-cards";
 
 /**
  * A day's workouts as blocks (v0.744): the planned workout and each sport
@@ -309,3 +310,65 @@ export function SportPanel({
   );
 }
 
+
+/** "Mon Dec 21", as the app writes it. */
+const lateDayLabel = (iso: string) => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
+  return `${part({ weekday: "short" })} ${part({ month: "short" })} ${part({ day: "numeric" })}`;
+};
+
+/**
+ * Missed workouts (0.882.0): each its own entry above today's, tinted red,
+ * opening that day to log it late. Skip clears it for good.
+ */
+export function LateWorkoutCards({
+  cards,
+  onOpen,
+  onSkip,
+}: {
+  cards: readonly LateWorkoutCard[];
+  onOpen: (dateISO: string) => void;
+  onSkip: (dateISO: string) => void;
+}) {
+  if (cards.length === 0) return null;
+  return (
+    <div className="space-y-3">
+      {cards.map((c) => (
+        <div
+          key={c.date}
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900/60 dark:bg-red-950/40"
+          style={{ borderLeft: "5px solid rgb(185 28 28)" }}
+        >
+          <p className="text-xs font-semibold text-red-700 dark:text-red-400">{lateDayLabel(c.date)} · logging late</p>
+          <button type="button" onClick={() => onOpen(c.date)} className="mt-0.5 flex w-full items-center gap-3 text-left">
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg font-semibold">{c.title}</span>
+              {c.parts.length > 0 && <span className="block text-xs text-muted">{c.parts.join(" · ")}</span>}
+            </span>
+            <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted" />
+          </button>
+          <div className="mt-2 flex items-center gap-3">
+            {c.total > 0 && (
+              <>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-red-100 dark:bg-red-900/40" aria-hidden>
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${(c.done / c.total) * 100}%` }} />
+                </div>
+                <span className="tabular text-xs text-muted">
+                  {c.done} of {c.total} done
+                </span>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => onSkip(c.date)}
+              className="ml-auto inline-flex h-8 items-center rounded-full px-2 text-xs font-semibold text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-red-900/40"
+            >
+              Skip
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

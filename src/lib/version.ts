@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.881.0";
+export const APP_VERSION = "0.882.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -224,6 +224,13 @@ export const MIGRATIONS = [
 export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.882.0",
+    summary: [
+      "Log a workout: a missed workout is its own entry above today's, tinted red (\"Mon Dec 21 · logging late\"), with its progress and a Skip. It replaces the yellow banner; open it to log that day.",
+      "Routines: a warm-up can be added to today as a second one (legs and arms, say), with its own card, as well as started right away.",
+    ],
+  },
   {
     version: "0.881.0",
     summary: [
