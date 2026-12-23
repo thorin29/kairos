@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.886.1";
+export const APP_VERSION = "0.886.2";
 
 export const MIGRATIONS = [
   "0_init",
@@ -223,6 +223,7 @@ export const MIGRATIONS = [
   "208_visits_named_on_read",
   "209_unit_done_from_task",
   "210_bible_history",
+  "211_history_progress",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -233,6 +234,12 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.886.2",
+    summary: [
+      "Import history: each import has \"Counts toward current progress\" (on by default for the family). With it on, the history leads into the progress bars, so clearing the old checkmarks and importing the dated history keeps the family where it was. With it off, it counts toward times read and milestones only.",
+    ],
+  },
   {
     version: "0.886.1",
     summary: [
@@ -426,9 +433,5 @@ export const CHANGES: Change[] = [
   {
     version: "0.876.10",
     summary: ["Club mills, swipes, front raises and torch presses say \u201ceach side\u201d. Shield casts and front swings keep the Clubs program's two-hand and one-hand weeks."],
-  },
-  {
-    version: "0.876.9",
-    summary: ["Lunges, step-ups and dead bugs say \u201ceach side\u201d too: their reps are per leg or side."],
   },
 ];

@@ -123,8 +123,8 @@ Every chapter read is a row (`BibleRead`), so counts and timing are worked
 out from the ledger each time (`src/lib/bible/tracker.ts`, pure) rather than
 stored: a level has been read as many times as its least-read chapter.
 History from before Kairos (0.886.0, Admin → Bible → Import history,
-`src/lib/bible/history-import.ts`) and, on a person's tracker, the family's
-reads are `countOnly` events: they count toward times read, milestones and
+`src/lib/bible/history-import.ts`; unless the import counts toward progress,
+0.886.2) and, on a person's tracker, the family's reads are `countOnly` events: they count toward times read, milestones and
 the lifetime totals, never toward the bars.
 
 Today's reading (v0.829, `src/lib/bible/today.ts`) is what the Bible home tile

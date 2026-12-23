@@ -868,6 +868,9 @@ model BibleImport {
   lastOn    DateTime? @db.Date
   days      Int
   chapters  Int
+  // On (0.886.2): its reading leads into the current plan, so it counts
+  // toward the progress bars too. Off: times read and milestones only.
+  countsProgress Boolean @default(false)
   createdAt DateTime  @default(now())
 
   @@index([scope])

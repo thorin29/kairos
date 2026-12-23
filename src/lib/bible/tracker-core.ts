@@ -310,8 +310,21 @@ export type TrackerPayload = {
 async function readEvents(scope: string, countOnly = false): Promise<{ events: ReadEvent[]; covers: Map<string, Set<string>> }> {
   const rows = (await prisma.bibleRead.findMany({
     where: { scope },
-    select: { bookName: true, chapter: true, readAt: true, timed: true, source: true, sourceKey: true, runId: true },
-  })) as { bookName: string; chapter: number; readAt: Date; timed: boolean; source: string; sourceKey: string | null; runId: string | null }[];
+    select: { bookName: true, chapter: true, readAt: true, timed: true, source: true, sourceKey: true, runId: true, importId: true },
+  })) as {
+    bookName: string;
+    chapter: number;
+    readAt: Date;
+    timed: boolean;
+    source: string;
+    sourceKey: string | null;
+    runId: string | null;
+    importId: string | null;
+  }[];
+  // History imports switched to count toward progress (0.886.2).
+  const progressImports = new Set(
+    ((await prisma.bibleImport.findMany({ where: { scope, countsProgress: true }, select: { id: true } })) as { id: string }[]).map((i) => i.id),
+  );
   // Which plan or manual run each read came from (v0.850), and what each takes
   // in: a plan's own readings (not its extras), a manual run's marks so far.
   const groupOf = (r: (typeof rows)[number]) =>
@@ -339,7 +352,7 @@ async function readEvents(scope: string, countOnly = false): Promise<{ events: R
     timed: r.timed,
     extra: r.source === "extra",
     group: groupOf(r),
-    ...(r.source === "history" || countOnly ? { countOnly: true } : {}),
+    ...(countOnly || (r.source === "history" && !progressImports.has(r.importId ?? "")) ? { countOnly: true } : {}),
   }));
   return { events, covers };
 }

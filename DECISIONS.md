@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12 — History can count toward progress (0.886.2)
+
+0.886.0 made every history import count-only (times read, never the bars).
+That was wrong for the family: its old checklist marks had been holding the
+bars' place in the current time through, and the dated family history that
+replaced them leads straight into the current plan. Clearing the marks and
+importing left the bars far behind. Each import now has `countsProgress`
+(BibleImport; Admin → Bible → Import history, switchable afterwards). On, its
+reads are ordinary events for the bars too; off, they stay `countOnly`. It
+defaults on for the family and off for one person, whose older history (a
+monthly study read 30 times, say) would otherwise skew their own plan's bars.
+
 ## 2026-12 — Reading history (0.886.0)
 
 The owner wants each person's full reading history in Kairos (exact times

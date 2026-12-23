@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui";
-import { importHistoryAction, previewHistoryAction, removeHistoryAction } from "@/lib/actions/bible-history";
+import { importHistoryAction, previewHistoryAction, removeHistoryAction, setHistoryProgressAction } from "@/lib/actions/bible-history";
 import type { HistoryImportRow, HistoryPreview } from "@/lib/bible/history-import";
 
 const med = (iso: string) =>
@@ -19,6 +19,8 @@ export function HistoryImport({ people, imports }: { people: { id: string; name:
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
+  // Family history leads into the family plan; a person's is usually older.
+  const [progress, setProgress] = useState(true);
   const [preview, setPreview] = useState<HistoryPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -42,6 +44,7 @@ export function HistoryImport({ people, imports }: { people: { id: string; name:
 
   function changeWho(v: string) {
     setWho(v);
+    setProgress(v === "family");
     if (!text) return;
     start(async () => {
       const r = await previewHistoryAction(v === "family" ? null : v, text);
@@ -51,7 +54,7 @@ export function HistoryImport({ people, imports }: { people: { id: string; name:
 
   function save() {
     start(async () => {
-      const r = await importHistoryAction(owner, name, text);
+      const r = await importHistoryAction(owner, name, text, progress);
       if (r.error) return setError(r.error);
       setDone(`Imported ${n(preview?.chapters ?? 0)} chapters.`);
       setPreview(null);
@@ -68,8 +71,8 @@ export function HistoryImport({ people, imports }: { people: { id: string; name:
       <Card className="space-y-4 p-5">
         <p className="text-sm text-muted">
           A CSV file with one line per day: <span className="font-mono text-xs">plan,date,passage</span>. The date is
-          YYYY-MM-DD, or just a year for reading with no date. History counts toward times read and milestones. It
-          never changes a plan&rsquo;s progress.
+          YYYY-MM-DD, or just a year for reading with no date. History counts toward times read and milestones,
+          and toward current progress when it leads into the current plan.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">
@@ -151,6 +154,7 @@ export function HistoryImport({ people, imports }: { people: { id: string; name:
               <p className="mt-1 text-xs">If these are the same reading, it will count twice.</p>
             </div>
           )}
+          <ProgressSwitch on={progress} onChange={setProgress} />
           <button
             type="button"
             disabled={busy || preview.errors.length > 0 || preview.days === 0}
@@ -170,11 +174,23 @@ export function HistoryImport({ people, imports }: { people: { id: string; name:
           <Card className="divide-y divide-hairline p-0">
             {imports.map((i) => (
               <div key={i.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-                <span>
-                  <span className="font-medium">{i.name}</span>
-                  <span className="block text-xs text-muted">
-                    {i.who} · {span(i.first, i.last)} · {n(i.chapters)} chapters
+                <span className="min-w-0 flex-1 space-y-2">
+                  <span className="block">
+                    <span className="font-medium">{i.name}</span>
+                    <span className="block text-xs text-muted">
+                      {i.who} · {span(i.first, i.last)} · {n(i.chapters)} chapters
+                    </span>
                   </span>
+                  <ProgressSwitch
+                    on={i.countsProgress}
+                    disabled={busy}
+                    onChange={(on) =>
+                      start(async () => {
+                        await setHistoryProgressAction(i.id, on);
+                        router.refresh();
+                      })
+                    }
+                  />
                 </span>
                 <button
                   type="button"
@@ -196,5 +212,18 @@ export function HistoryImport({ people, imports }: { people: { id: string; name:
         )}
       </section>
     </div>
+  );
+}
+
+/** Whether an import counts toward the progress bars (0.886.2). */
+function ProgressSwitch({ on, onChange, disabled }: { on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-2 text-sm">
+      <input type="checkbox" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4" />
+      <span>
+        Counts toward current progress
+        <span className="block text-xs text-muted">On when this reading leads into the current plan. Off: times read and milestones only.</span>
+      </span>
+    </label>
   );
 }

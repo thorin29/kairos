@@ -67,6 +67,7 @@ export async function importHistory(
   name: string,
   text: string,
   todayISO: string,
+  countsProgress = false,
 ): Promise<{ error: string | null; id?: string }> {
   const file = parseHistory(text, todayISO);
   if (file.errors.length) return { error: `Fix the file first: ${file.errors[0]}` };
@@ -82,6 +83,7 @@ export async function importHistory(
       lastOn: dated.length ? toDateColumn(dated[dated.length - 1]) : null,
       days: file.lines.length,
       chapters: file.lines.reduce((n, l) => n + l.refs.length, 0),
+      countsProgress,
     },
     select: { id: true },
   })) as { id: string };
@@ -134,6 +136,7 @@ export type HistoryImportRow = {
   last: string | null;
   days: number;
   chapters: number;
+  countsProgress: boolean;
 };
 
 export async function listHistoryImports(): Promise<HistoryImportRow[]> {
@@ -146,6 +149,7 @@ export async function listHistoryImports(): Promise<HistoryImportRow[]> {
     lastOn: Date | null;
     days: number;
     chapters: number;
+    countsProgress: boolean;
   }[];
   const users = (await prisma.user.findMany({
     where: { id: { in: rows.flatMap((r) => (r.ownerId ? [r.ownerId] : [])) } },
@@ -160,7 +164,16 @@ export async function listHistoryImports(): Promise<HistoryImportRow[]> {
     last: r.lastOn ? fromDateColumn(r.lastOn) : null,
     days: r.days,
     chapters: r.chapters,
+    countsProgress: r.countsProgress,
   }));
+}
+
+/** Count an import toward the progress bars, or not (0.886.2). */
+export async function setHistoryProgress(id: string, on: boolean): Promise<void> {
+  const imp = (await prisma.bibleImport.update({ where: { id }, data: { countsProgress: on }, select: { ownerId: true } })) as {
+    ownerId: string | null;
+  };
+  revalidate(imp.ownerId);
 }
 
 export async function removeHistoryImport(id: string): Promise<void> {

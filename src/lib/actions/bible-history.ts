@@ -9,6 +9,7 @@ import {
   listHistoryImports,
   previewHistory,
   removeHistoryImport,
+  setHistoryProgress,
   type HistoryImportRow,
   type HistoryPreview,
 } from "@/lib/bible/history-import";
@@ -26,9 +27,19 @@ export async function previewHistoryAction(ownerId: string | null, text: string)
   return previewHistory(ownerId, text, todayISO());
 }
 
-export async function importHistoryAction(ownerId: string | null, name: string, text: string): Promise<{ error: string | null }> {
+export async function importHistoryAction(
+  ownerId: string | null,
+  name: string,
+  text: string,
+  countsProgress: boolean,
+): Promise<{ error: string | null }> {
   if (!(await parent())) return { error: "Only a parent can import history." };
-  return importHistory(ownerId, name, text, todayISO());
+  return importHistory(ownerId, name, text, todayISO(), countsProgress);
+}
+
+export async function setHistoryProgressAction(id: string, on: boolean): Promise<void> {
+  if (!(await parent())) return;
+  await setHistoryProgress(id, on);
 }
 
 export async function listHistoryAction(): Promise<HistoryImportRow[]> {

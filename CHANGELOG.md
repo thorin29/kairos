@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.886.2
+
+- Import history: each import has "Counts toward current progress" (on by default for the family). With it on, the history leads into the progress bars, so clearing the old checkmarks and importing the dated history keeps the family where it was. With it off, it counts toward times read and milestones only.
+
 ## 0.886.1
 
 - Import history: the file picker is a proper Choose file button, with the file's name beside it.

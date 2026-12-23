@@ -152,7 +152,7 @@ export default async function AdminBiblePage({ searchParams }: { searchParams: P
         <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
           <p className="max-w-md text-sm text-muted">
             Bring in reading from before Kairos, for the family or one person. It counts toward times read and
-            milestones, and never changes a plan&rsquo;s progress.
+            milestones, and toward progress when it leads into the current plan.
           </p>
           <ButtonLink href="/admin/bible/history" variant="filled">
             Import history
