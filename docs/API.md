@@ -1296,6 +1296,10 @@ time; a target set adds `warmup: true` on a 5/3/1 warm-up set (40/50/60% ×
 types (Push, Pull, Hinge, Core, Legs, Hamstrings). The week's activity readout
 gives rowing in metres and other distance in the household unit.
 
+v0.894: the day read (`GET /api/v1/workouts`) adds `flows`: `[{ kind: "pairs"|"circuit"|"density", title,
+moves: [{ slot, workoutId }] }]`, program lifts done together today (5/3/1 assistance, Odd squad's
+density pair). The movement log's `flow` can also be "density".
+
 v0.893: the movement set log adds `flow` ("pairs" | "circuit" | null): the order its rotation
 workout is done in; the app lays the day's sets out in that order (pairs alternate a set of
 each, circuits go round by round).

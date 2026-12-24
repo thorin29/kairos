@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.894.0
+
+- Program lifts that go together open together, in the order you do them. 5/3/1's two assistance lifts alternate a set of each (dips and chins, good mornings and leg raises, dumbbell bench and rows, leg press and leg curls), and 5/3/1 for Beginners' push, pull and single-leg or core work goes round by round. Odd squad's density pair alternates sets of 5, and its Start counts down the minutes: each Round done logs and ticks 5 of each. On the day's list, these lifts say what they go with.
+
 ## 0.893.0
 
 - Arms pairs and circuits are laid out in the order you do them. Arms days (all but Heavy barbell) alternate a set of each pair: curl, skull crusher, curl, skull crusher. The High-rep dumbbell circuit, Bodyweight 100s, Carry and hold ladder, Sit-up and crunch circuit and Carry medley go round by round. The next set is highlighted. Timers now log and tick the sets they time (holds, McGill, the each-side timer) instead of only filling them in.

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.893.0";
+export const APP_VERSION = "0.894.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -236,6 +236,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.894.0",
+    summary: [
+      "Program lifts that go together open together, in the order you do them. 5/3/1's two assistance lifts alternate a set of each (dips and chins, good mornings and leg raises, dumbbell bench and rows, leg press and leg curls), and 5/3/1 for Beginners' push, pull and single-leg or core work goes round by round. Odd squad's density pair alternates sets of 5, and its Start counts down the minutes: each Round done logs and ticks 5 of each. On the day's list, these lifts say what they go with.",
+    ],
+  },
+  {
     version: "0.893.0",
     summary: [
       "Arms pairs and circuits are laid out in the order you do them. Arms days (all but Heavy barbell) alternate a set of each pair: curl, skull crusher, curl, skull crusher. The High-rep dumbbell circuit, Bodyweight 100s, Carry and hold ladder, Sit-up and crunch circuit and Carry medley go round by round. The next set is highlighted. Timers now log and tick the sets they time (holds, McGill, the each-side timer) instead of only filling them in.",
@@ -411,13 +417,6 @@ export const CHANGES: Change[] = [
     summary: [
       "Family map: no date in the top corner.",
       "A person's day: tap the date between the arrows to pick a day from a calendar, or Today.",
-    ],
-  },
-  {
-    version: "0.879.0",
-    summary: [
-      "Plan what's next: Change lifts, under Continue, picks next cycle's companion lifts and their sets, with the same choices as the setup. Main lifts, days and training maxes stay.",
-      "The changes go into the plan when the cycle ends. The program card shows how many lifts change.",
     ],
   },
 ];

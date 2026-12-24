@@ -1,5 +1,14 @@
 # Decisions
 
+## 0.894.0 / app 0.655.0 — Program lifts done together
+
+Release 2 of laying workouts out in the order they're done (0.893.0 did rotation days). Owner: 5/3/1 assistance alternates; Odd squad's density pair is one alternating block with one timer.
+
+- `programFlows` (program-flow.ts) says which of a day's program slots go together: 5/3/1's two assistance roles per day as a pair (only when both are planned), 5/3/1 for Beginners' push, pull and single-leg/core as a circuit, Odd squad's `-b1`/`-b2` as a density pair. Boring But Big has one assistance lift, so none. `dayFlows` maps them to today's planned slots and workouts (program days put lifts in a workout per muscle group, so a pair can span two).
+- The day state (web) and the phone's day read carry `flows`. Opening any of those lifts opens them together on the same screen as 0.893.0's pairs and circuits (web `CoreLogger` with `flowKind` and a workout per move; app `CoreWorkoutScreen` with `CoreMoveRef.workoutId`). The day's list still shows each lift in its muscle group, with "Alternates with …", "In a circuit with …" or "Density pair with …".
+- The movement log's `flow` also reports a program flow (with "density"), so the app's screen lays it out without a route flag.
+- Density: laid out as alternating sets of 5; Start counts down the block's minutes, and each Round done logs the next open set of each movement at its target, ticked (`logNext`), adding a set like the last once the planned ones are done.
+
 ## 0.893.0 / app 0.654.0 — Pairs and circuits in the order they're done
 
 Every rotation workout showed each movement's sets together, though several are meant to alternate: the arms workouts are biceps/triceps pairs, and five are circuits. Owner: lay everything out in the order it's done, no A1/A2 labels, timers only where something is timed, and a timer logs and ticks what it times.

@@ -11,7 +11,8 @@ import { clockText as clockFromSeconds, secondsFromTyped } from "@/lib/workouts/
 import { SidesTimer } from "./sides-timer";
 import { PyramidTimer } from "./pyramid-timer";
 import { parseScheme, type Scheme } from "@/lib/workouts/programs";
-import { flowFor, flowOrder } from "@/lib/workouts/core-library";
+import { flowFor, flowOrder, type WorkoutFlow } from "@/lib/workouts/core-library";
+import { DensityTimer } from "./density-timer";
 import { pyramidSide, type PyramidMove } from "@/lib/workouts/pyramid";
 import { useTimerSettings } from "./timer-kit";
 import { STEP_BACK_EVENT } from "@/components/step-back-link";
@@ -142,6 +143,9 @@ type SectionHandle = {
    *  into the sets in order (null leaves a set open). */
   rungs: () => number[];
   fillReps: (reps: (number | null)[]) => void;
+  /** A density round (v0.894): log the next open set at its target, adding
+   *  one like the last when all are done. */
+  logNext: () => void;
 };
 
 type OpenMovement = {
@@ -231,6 +235,8 @@ export function DayLog({
   const [open, setOpen] = useState<OpenMovement | null>(null);
   // A Core day opens as one screen, every movement in its own section (v0.639).
   const [openCore, setOpenCore] = useState<string | null>(null);
+  // Program lifts done together (v0.894): the index of today's flow opened.
+  const [openFlow, setOpenFlow] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
   const [c2, setC2] = useState<Concept2Day | null>(null);
   const [c2Checking, setC2Checking] = useState(false);
@@ -568,6 +574,41 @@ export function DayLog({
         preview={future}
         onBack={() => {
           setOpen(null);
+          setTick((n) => n + 1);
+        }}
+      />
+    );
+  }
+
+  const flows = data?.state.flows ?? [];
+  if (openFlow != null && flows[openFlow]) {
+    const f = flows[openFlow];
+    const allItems = sections.flatMap((s) => s.items).filter((it) => it.type === "movement") as {
+      type: "movement";
+      workoutId: string;
+      poolExerciseId: string;
+      metric: Metric;
+    }[];
+    const fmoves = f.moves
+      .map((m) => {
+        const ex = byId.get(m.workoutId)?.exercises.find((e) => e.poolExerciseId === m.slot);
+        const it = allItems.find((x) => x.poolExerciseId === m.slot);
+        return ex ? { ex, metric: (it?.metric ?? ex.metric ?? "WEIGHT") as Metric, workoutId: m.workoutId } : null;
+      })
+      .filter((m): m is { ex: PlanExercise; metric: Metric; workoutId: string } => !!m);
+    return (
+      <CoreLogger
+        key={`${date}:flow:${openFlow}`}
+        userId={userId}
+        dateISO={date}
+        late={late}
+        title={f.kind === "density" ? "Density pair" : fmoves.map((m) => m.ex.name).join(" + ")}
+        workoutId={fmoves[0]?.workoutId ?? ""}
+        flowKind={f.kind}
+        moves={fmoves}
+        completedOnISO={completedOnISO}
+        onBack={() => {
+          setOpenFlow(null);
           setTick((n) => n + 1);
         }}
       />
@@ -1215,13 +1256,30 @@ export function DayLog({
                       <button
                         key={`${it.workoutId}:${it.poolExerciseId}`}
                         type="button"
-                        onClick={() => setOpen({ workoutId: it.workoutId, exercise: ex, metric: it.metric })}
+                        onClick={() => {
+                          // Done with another lift (v0.894): open them together.
+                          const fi = (data.state.flows ?? []).findIndex((f) => f.moves.some((x) => x.slot === it.poolExerciseId));
+                          if (fi >= 0 && !future) setOpenFlow(fi);
+                          else setOpen({ workoutId: it.workoutId, exercise: ex, metric: it.metric });
+                        }}
                         // A day still to come: only a movement opens, read-only (v0.730).
                         className="flex min-h-[3.5rem] w-full items-center gap-3 rounded-xl border border-hairline bg-surface px-4 py-3 text-left transition-colors hover:border-accent !pointer-events-auto"
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block line-clamp-2 text-sm font-semibold">{it.name}</span>
                           <span className="tabular block truncate text-xs text-muted">{detail}</span>
+                          {(() => {
+                            // Done with other lifts (v0.894): say so; it opens them together.
+                            const f = (data.state.flows ?? []).find((x) => x.moves.some((m) => m.slot === it.poolExerciseId));
+                            if (!f) return null;
+                            const others = f.moves
+                              .filter((m) => m.slot !== it.poolExerciseId)
+                              .map((m) => byId.get(m.workoutId)?.exercises.find((e) => e.poolExerciseId === m.slot)?.name ?? "")
+                              .filter(Boolean)
+                              .join(", ");
+                            const how = f.kind === "circuit" ? "In a circuit with" : f.kind === "density" ? "Density pair with" : "Alternates with";
+                            return <span className="block truncate text-xs font-semibold text-accent">{how} {others.toLowerCase()}</span>;
+                          })()}
                         </span>
                         {logged && !m.open && (
                           <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
@@ -1756,13 +1814,18 @@ function CoreLogger({
   completedOnISO,
   onBack,
   test = false,
+  flowKind,
 }: {
   userId: string;
   dateISO: string;
   late: boolean;
   title: string;
   workoutId: string;
-  moves: { ex: PlanExercise; metric: Metric }[];
+  /** A move's own planned workout (v0.894: a program's lifts done together
+   *  can sit in different ones); else `workoutId`. */
+  moves: { ex: PlanExercise; metric: Metric; workoutId?: string }[];
+  /** The order, when the title doesn't give it (a program's lifts, v0.894). */
+  flowKind?: WorkoutFlow | "density";
   completedOnISO?: string;
   onBack: () => void;
   /** The month's test (v0.707): last time is the last test. */
@@ -1785,7 +1848,12 @@ function CoreLogger({
   // Pairs and circuits (v0.893): every set in the order it's done, not each
   // movement's sets together. Each movement reports its sets; the screen
   // lays out a row slot per set and the movement fills it.
-  const flow = test ? null : flowFor(title);
+  const flowAny = test ? null : (flowKind ?? flowFor(title));
+  // A density pair (v0.894) alternates sets like a pair, against the clock.
+  const density = flowAny === "density";
+  const flow: WorkoutFlow | null = flowAny === "density" ? "pairs" : flowAny;
+  const densityMinutes = density ? ((s) => (s?.kind === "DENSITY" ? s.minutes : 15))(parseScheme(moves[0]?.ex.scheme)) : 0;
+  const [densityOn, setDensityOn] = useState(false);
   const [setsOf, setSetsOf] = useState<Record<string, boolean[]>>({});
   const onRows = useCallback((slot: string, saved: boolean[]) => {
     setSetsOf((cur) => (cur[slot] && cur[slot].join() === saved.join() ? cur : { ...cur, [slot]: saved }));
@@ -1852,7 +1920,7 @@ function CoreLogger({
           return (
             <section key={gi} className="rounded-2xl border border-hairline bg-surface px-3 pb-3 sm:px-4">
               <p className="pb-1 pt-3 text-xs font-semibold uppercase tracking-widest text-muted">
-                {flow === "circuit" ? `Circuit · ${rounds} rounds` : "Alternate sets"}
+                {density ? `Density pair · ${densityMinutes} min` : flow === "circuit" ? `Circuit · ${rounds} rounds` : "Alternate sets"}
               </p>
               {Array.from({ length: rounds }, (_, set) => (
                 <div key={set} className={set > 0 ? "mt-2 border-t-2 border-hairline pt-1" : ""}>
@@ -1878,13 +1946,13 @@ function CoreLogger({
             </section>
           );
         })}
-      {moves.map(({ ex, metric }) => (
+      {moves.map(({ ex, metric, workoutId: moveWorkout }) => (
         <MovementLogger
           key={ex.poolExerciseId}
           userId={userId}
           dateISO={dateISO}
           late={late}
-          workoutId={workoutId}
+          workoutId={moveWorkout ?? workoutId}
           exercise={ex}
           metric={metric}
           completedOnISO={completedOnISO}
@@ -1925,7 +1993,9 @@ function CoreLogger({
             for (const s of ordered()) void s.skip(want);
           }}
         />
-        {pyramid.length > 0 ? (
+        {density ? (
+          <PlanActionTile icon={TimerIcon} label="Start" onClick={() => setDensityOn(true)} disabled={skipped} />
+        ) : pyramid.length > 0 ? (
           <PlanActionTile icon={TimerIcon} label="Start" onClick={startGuided} disabled={skipped} />
         ) : (
           <PlanActionTile
@@ -1969,6 +2039,16 @@ function CoreLogger({
           }}
           onClose={() => setTiming(null)}
         />      )}
+      {densityOn && (
+        <DensityTimer
+          minutes={densityMinutes}
+          names={ordered().map((h) => h.name())}
+          onRound={() => {
+            for (const h of ordered()) h.logNext();
+          }}
+          onClose={() => setDensityOn(false)}
+        />
+      )}
       {guided && (
         <PyramidTimer
           title={title.replace(/^Core · /, "")}
@@ -2227,6 +2307,34 @@ function MovementLogger({
     feel: (e: Effort | null, h: HurtArea | null) => saveFeedback(e, h),
     // A set already ticked is 0, so the timer starts at the first open one (v0.890).
     rungs: () => (skipped ? [] : (log?.target?.sets ?? []).map((x, i) => (rows[i]?.saved ? 0 : (x.reps ?? 0)))),
+    logNext: () => {
+      if (skipped) return;
+      const cur = latest.current;
+      const open = cur.find((x) => !x.saved);
+      const mark = (x: Row): Row => {
+        const v = valueOf(x);
+        return {
+          ...x,
+          saved: true,
+          w: v.weight != null ? fmtNumber(v.weight) : x.w,
+          r: v.reps != null ? String(v.reps) : x.r,
+          s: v.seconds != null ? String(v.seconds) : x.s,
+        };
+      };
+      let next: Row[];
+      if (open) next = cur.map((x) => (x.key === open.key ? mark(x) : x));
+      else {
+        const prev = cur[cur.length - 1];
+        const v = prev ? valueOf(prev) : { weight: null, reps: 5, seconds: null };
+        next = [
+          ...cur,
+          mark({ key: nextKey.current++, w: "", r: "", s: "", hintW: v.weight ?? null, hintR: v.reps, hintS: v.seconds, saved: false, added: true }),
+        ];
+      }
+      latest.current = next;
+      setRows(next);
+      void persist(next);
+    },
     fillReps: (list: (number | null)[]) => {
       const next = rows.map((x, i) => (i < list.length && list[i] != null && !x.saved ? { ...x, r: String(list[i]), saved: true } : x));
       setRows(next);
@@ -2244,6 +2352,7 @@ function MovementLogger({
       feel: (e, h) => handleRef.current!.feel(e, h),
       rungs: () => handleRef.current!.rungs(),
       fillReps: (list) => handleRef.current!.fillReps(list),
+      logNext: () => handleRef.current!.logNext(),
     });
   }, [embedded, slotId]);
 

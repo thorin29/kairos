@@ -2100,7 +2100,7 @@ export type MovementLog = {
   /** The order its workout is done in (v0.893): "pairs" or "circuit" (its
    *  plan's rotation workout), null for straight sets. The app lays the
    *  day's sets out in that order. */
-  flow?: import("@/lib/workouts/core-library").WorkoutFlow | null;
+  flow?: import("@/lib/workouts/core-library").WorkoutFlow | "density" | null;
   /** Loaded on a bar (v0.791), from the movement's equipment: "barbell" or
    *  "ez". Its set rows offer the plate calculator in place of remove. */
   bar?: "barbell" | "ez" | null;
@@ -2645,6 +2645,9 @@ export type DayMovementState = {
 export type DayLogState = {
   /** Keyed by planned movement (pool exercise id). */
   movements: Record<string, DayMovementState>;
+  /** Program lifts done together today (v0.894): opening one opens them all,
+   *  laid out in the order they're done. */
+  flows?: import("@/lib/workouts/program-flow-run").DayFlow[];
   /** Planned workouts done for the day (planDone), by planned workout id. */
   doneWorkouts: string[];
   /** Workout-level skips ("plan:<id>"). */
@@ -2977,6 +2980,7 @@ export async function loadDayLogState(
 
   return {
     movements,
+    flows: await (await import("@/lib/workouts/program-flow-run")).dayFlows(userId, dateISO),
     doneWorkouts: planned.filter((p) => planDone(p)).map((p) => p.plannedWorkoutId),
     skippedPlans: [...skipped].filter((s) => s.startsWith("plan:")),
     sessionNames: sessions.filter((s) => !s.isRest && s.name).map((s) => s.name as string),
@@ -3625,7 +3629,11 @@ export async function tripDaySessions(ids: string[]): Promise<Set<string>> {
 }
 
 /** The flow of the rotation workout a slot is planned in on a day (v0.893). */
-async function slotFlow(userId: string, dateISO: string, slotId: string): Promise<WorkoutFlow | null> {
+async function slotFlow(userId: string, dateISO: string, slotId: string): Promise<WorkoutFlow | "density" | null> {
+  // A program's lifts done together (v0.894): 5/3/1 assistance, Odd squad's density pair.
+  const { dayFlows } = await import("@/lib/workouts/program-flow-run");
+  const prog = (await dayFlows(userId, dateISO)).find((f) => f.moves.some((m) => m.slot === slotId));
+  if (prog) return prog.kind;
   const { planDow } = await import("@/lib/workouts/day-swap-run");
   const row = (await prisma.plannedExercise.findFirst({
     where: { poolExerciseId: slotId, plannedWorkout: { userId, dayOfWeek: await planDow(userId, dateISO) } },

@@ -145,6 +145,8 @@ export async function GET(req: NextRequest) {
     // v0.623: what was logged that day outside its plans (an older plan, a
     // one-off), so a past day shows what was done; and whether anything was.
     loggedOther: (dayState as Awaited<ReturnType<typeof loadDayLogState>> | null)?.loggedOther ?? [],
+    // Program lifts done together (v0.894): the app opens them as one screen.
+    flows: (dayState as Awaited<ReturnType<typeof loadDayLogState>> | null)?.flows ?? [],
     // v0.813: walks, runs, rucks and hikes tracked in the app, listed with the day's workouts.
     tracked: (dayState as Awaited<ReturnType<typeof loadDayLogState>> | null)?.tracked ?? [],
     loggedAny: (dayState as Awaited<ReturnType<typeof loadDayLogState>> | null)?.loggedAny ?? false,
