@@ -2,6 +2,14 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.892.1
+
+- Swap day lists each day by what's in it ("Arms", "Chest & legs") instead of "Strength". The Log workout card and a late day's card name a day the same way.
+
+## 0.892.0
+
+- Location sharing, SOS and the Family map alarm now work from any version of the app. An out-of-date app is still asked to update for everything else, but it keeps reporting where the phone is and can always send an SOS.
+
 ## 0.891.0
 
 - "Arm lift-off hold" is now the Gerber lift-off hold, with a clearer how-to (back of the hand on the lower back, push it an inch or two off and hold; works the front of the rotator cuff). It's the same movement, history and all. A timed hold done a side at a time ends with one Done button on the last side, in place of Done and Finish.

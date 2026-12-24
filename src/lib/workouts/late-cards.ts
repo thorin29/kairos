@@ -1,7 +1,7 @@
 import "server-only";
 import { loadOverdueWorkoutDays, programDayTitle } from "@/lib/queries/workout-log";
 import { dayProgramInfo } from "@/lib/workouts/program-run";
-import { daySections, dayHeadline } from "@/lib/workouts/blocks";
+import { daySections, dayHeadline, dayTitle } from "@/lib/workouts/blocks";
 import { asDayWorkout } from "@/lib/workouts/as-day-workout";
 
 /**
@@ -18,7 +18,7 @@ export async function lateWorkoutCards(userId: string, todayISO: string): Promis
   for (const d of days) {
     const sections = daySections(d.workouts.filter((w) => !w.extra).map(asDayWorkout));
     const program = await dayProgramInfo(userId, d.date);
-    const title = (program ? await programDayTitle(userId, d.date, program.name) : dayHeadline(sections)) || "Workout";
+    const title = (program ? await programDayTitle(userId, d.date, program.name) : dayTitle(sections) || dayHeadline(sections)) || "Workout";
     let done = 0;
     let total = 0;
     for (const w of d.workouts) {

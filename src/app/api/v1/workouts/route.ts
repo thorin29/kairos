@@ -13,7 +13,7 @@ import {
   loadWeekStrip,
   type TodayPlanned,
   pausedLine, dayProgramBlocks } from "@/lib/queries/workout-log";
-import { dayHeadline, daySections } from "@/lib/workouts/blocks";
+import { dayHeadline, dayTitle, daySections } from "@/lib/workouts/blocks";
 import { asDayWorkout } from "@/lib/workouts/as-day-workout";
 import { dayOfWeek, todayISO } from "@/lib/dates";
 import { orderForDay } from "@/lib/workouts/day-order";
@@ -96,7 +96,8 @@ export async function GET(req: NextRequest) {
       : (dayState as Awaited<ReturnType<typeof loadDayLogState>> | null)?.programTitle ??
       ((program
         ? await programDayTitle(userId, date, program.name)
-        : dayHeadline(daySections(dayWorkouts.filter((w) => !w.extra).map(asDayWorkout), order))) ||
+        : // Its muscle groups ("Arms"), the kind ("Strength") only without one (0.892.1).
+          ((sec) => dayTitle(sec) || dayHeadline(sec))(daySections(dayWorkouts.filter((w) => !w.extra).map(asDayWorkout), order))) ||
         ((dayState as Awaited<ReturnType<typeof loadDayLogState>> | null)?.loggedTitle ?? "")),
     strip: { today, days: strip.days, overdue: strip.overdue },
     // The program and its week on this day (v0.611); null without one.

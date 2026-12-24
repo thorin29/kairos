@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.891.0";
+export const APP_VERSION = "0.892.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -236,6 +236,18 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.892.1",
+    summary: [
+      "Swap day lists each day by what's in it (\"Arms\", \"Chest & legs\") instead of \"Strength\". The Log workout card and a late day's card name a day the same way.",
+    ],
+  },
+  {
+    version: "0.892.0",
+    summary: [
+      "Location sharing, SOS and the Family map alarm now work from any version of the app. An out-of-date app is still asked to update for everything else, but it keeps reporting where the phone is and can always send an SOS.",
+    ],
+  },
+  {
     version: "0.891.0",
     summary: [
       "\"Arm lift-off hold\" is now the Gerber lift-off hold, with a clearer how-to (back of the hand on the lower back, push it an inch or two off and hold; works the front of the rotator cuff). It's the same movement, history and all. A timed hold done a side at a time ends with one Done button on the last side, in place of Done and Finish.",
@@ -410,25 +422,6 @@ export const CHANGES: Change[] = [
       "The Exercise page reads each person's logged sets once (it read them four or five times) and loads everyone at once.",
       "Whose turn, rep records, overdue workouts, recurring-task tidying, the zone list and backpacking trips read only what they need.",
       "Misses that can't come back are marked once a day, so the home page and the phones' dashboard skip them. They still count as missed.",
-    ],
-  },
-  {
-    version: "0.877.2",
-    summary: [
-      "Notifications held for quiet hours still get their buzz if one background pass fails.",
-      "One person's backpacking day or planned program that errors no longer stops everyone else's.",
-      "Morning \"your turn\" chore notifications carry on with the rest of the family after a restart partway through.",
-      "Lighter background work: a trip day's hike is worked out only when new points arrive, and visits look back two weeks (all history once a day).",
-      "The workout day's Concept2 check and Family map's clock pause in a hidden tab.",
-    ],
-  },
-  {
-    version: "0.877.1",
-    summary: [
-      "No more error page just after midnight when several screens load at once and a shared chore or a core workout day moves on.",
-      "A saved address that won't look up is tried once an hour, not on every map refresh.",
-      "The Calendar page opens straight away; outside calendars refresh in the background.",
-      "The chores page no longer reloads over and over when a device's clock is a little ahead.",
     ],
   },
 ];

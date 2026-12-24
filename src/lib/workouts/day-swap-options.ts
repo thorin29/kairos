@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { addDays, dayOfWeek, toDateColumn } from "@/lib/dates";
 import { loadTodayPlannedWorkouts, planHasLog, programDayTitle, type TodayPlanned } from "@/lib/queries/workout-log";
 import { dayProgramInfo } from "@/lib/workouts/program-run";
-import { daySections, dayHeadline } from "@/lib/workouts/blocks";
+import { daySections, dayHeadline, dayTitle } from "@/lib/workouts/blocks";
 import { asDayWorkout } from "@/lib/workouts/as-day-workout";
 import { mondayOfWeek, swappedWith } from "@/lib/workouts/day-swap";
 import { swapDays, swapsFor } from "@/lib/workouts/day-swap-run";
@@ -25,7 +25,10 @@ async function titleOf(userId: string, iso: string, workouts: NonNullable<TodayP
   if (real.length === 0) return "Rest day";
   const program = await dayProgramInfo(userId, iso);
   if (program) return programDayTitle(userId, iso, program.name);
-  return dayHeadline(daySections(real.map(asDayWorkout))) || "Workout";
+  // The day's own title (0.892.1): its muscle groups ("Arms", "Chest & legs"),
+  // as its page shows them; the kind ("Strength") only without a group.
+  const sections = daySections(real.map(asDayWorkout));
+  return dayTitle(sections) || dayHeadline(sections) || "Workout";
 }
 
 async function loggedOn(userId: string, iso: string): Promise<boolean> {

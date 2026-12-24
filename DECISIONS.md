@@ -1,5 +1,17 @@
 # Decisions
 
+## 0.892.1 — Days named by their muscle groups
+
+Swap day, the Log workout card and late-day cards named a non-program day with `dayHeadline`, the kinds of work, so an arms day read "Strength". They now use `dayTitle` (the groups, as the day page shows: "Arms", "Chest & legs") and fall back to the kind only when a day has no group.
+
+## 0.892.0 — Location and SOS serve every app build
+
+0.884.0 set MIN_CLIENT_BUILD (768, app 0.647.0) and turned every older build away with `update_required`, location uploads included. A teen's phone still on 0.644 went 20 hours without reporting its location; nobody saw the update prompt on a phone sharing in the background. Owner: that must not happen for location or SOS.
+
+- `ALWAYS_SERVED` in device-auth.ts: app-points, phone-points, app-sharing, app-zones, sos, alarm and live are served to any build. Everything else still gets `update_required` below the cutoff.
+- Rule for those routes: never change a request shape in a way an older app can't send. `test/always-served.test.ts` checks the list exists and is exempt.
+- Raising MIN_CLIENT_BUILD again: only after Admin → Devices shows no phone below the new number.
+
 ## 0.891.0 — Gerber lift-off hold; one Done on the last side
 
 - "Arm lift-off hold" was the subscapularis lift-off (Gerber), and its how-to didn't say where the hand goes. Renamed "Gerber lift-off hold" with a plain how-to. Library keys come from names, so a rename would have added a second pool movement; `KEPT_KEYS` keeps the first key, and migration 212 renames the shared pool row (only if nothing else already has the new name), so plans and history stay on the same movement.
