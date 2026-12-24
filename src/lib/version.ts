@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.892.1";
+export const APP_VERSION = "0.893.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -236,6 +236,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.893.0",
+    summary: [
+      "Arms pairs and circuits are laid out in the order you do them. Arms days (all but Heavy barbell) alternate a set of each pair: curl, skull crusher, curl, skull crusher. The High-rep dumbbell circuit, Bodyweight 100s, Carry and hold ladder, Sit-up and crunch circuit and Carry medley go round by round. The next set is highlighted. Timers now log and tick the sets they time (holds, McGill, the each-side timer) instead of only filling them in.",
+    ],
+  },
+  {
     version: "0.892.1",
     summary: [
       "Swap day lists each day by what's in it (\"Arms\", \"Chest & legs\") instead of \"Strength\". The Log workout card and a late day's card name a day the same way.",
@@ -412,16 +418,6 @@ export const CHANGES: Change[] = [
     summary: [
       "Plan what's next: Change lifts, under Continue, picks next cycle's companion lifts and their sets, with the same choices as the setup. Main lifts, days and training maxes stay.",
       "The changes go into the plan when the cycle ends. The program card shows how many lifts change.",
-    ],
-  },
-  {
-    version: "0.878.0",
-    summary: [
-      "Lighter database reads that stay fast as the years of history grow. Nothing on screen changes.",
-      "Levels and character sheets are worked out again only when something they count changes, not on every page load.",
-      "The Exercise page reads each person's logged sets once (it read them four or five times) and loads everyone at once.",
-      "Whose turn, rep records, overdue workouts, recurring-task tidying, the zone list and backpacking trips read only what they need.",
-      "Misses that can't come back are marked once a day, so the home page and the phones' dashboard skip them. They still count as missed.",
     ],
   },
 ];

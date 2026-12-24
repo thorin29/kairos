@@ -96,7 +96,8 @@ Codes: `unauthenticated`, `missing_bearer`, `invalid_token`, `device_revoked`,
 `device_expired`, `forbidden`, `not_found`, `rate_limited`, `validation`,
 `conflict`, `server`, `update_required` (0.884.0: 503, an app build below
 `MIN_CLIENT_BUILD` in src/lib/api/device-auth.ts, read from `X-Client-Build`;
-503 so an old app keeps its queued changes and retries). HTTP status mirrors the code. `validation` carries a
+503 so an old app keeps its queued changes and retries; since 0.892.0 never
+on location, SOS and the alarm — `ALWAYS_SERVED` — which serve every build). HTTP status mirrors the code. `validation` carries a
 `fields` map. Never leak stack traces or which of identifier/secret was wrong
 (matches the existing login behaviour).
 
@@ -1294,6 +1295,10 @@ time; a target set adds `warmup: true` on a 5/3/1 warm-up set (40/50/60% ×
 5/5/3, before the main sets, none in a light week). Companion slot labels are
 types (Push, Pull, Hinge, Core, Legs, Hamstrings). The week's activity readout
 gives rowing in metres and other distance in the household unit.
+
+v0.893: the movement set log adds `flow` ("pairs" | "circuit" | null): the order its rotation
+workout is done in; the app lays the day's sets out in that order (pairs alternate a set of
+each, circuits go round by round).
 
 v0.890: `pyramid.side` is "alternate" (curl-up: switch the bent knee every hold), "each" (bird dog:
 both sides every rep, switching every hold) or "block" (side plank: the set on one side, then the

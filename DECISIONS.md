@@ -1,5 +1,15 @@
 # Decisions
 
+## 0.893.0 / app 0.654.0 — Pairs and circuits in the order they're done
+
+Every rotation workout showed each movement's sets together, though several are meant to alternate: the arms workouts are biceps/triceps pairs, and five are circuits. Owner: lay everything out in the order it's done, no A1/A2 labels, timers only where something is timed, and a timer logs and ticks what it times.
+
+- `CoreWorkout.flow` ("pairs" | "circuit") on the library's: arms (all but Heavy barbell, whose curl and close-grip bench are far apart in weight), High-rep dumbbell circuit, Bodyweight 100s, Carry and hold ladder, Sit-up and crunch circuit, Carry medley. `flowFor(planName)` finds it; `flowOrder` gives the steps (pairs: a set of each in turn, then the next pair; circuit: every movement once a round).
+- Sets still save per movement: history, last time and progress are unchanged. Web: each movement's logger stays mounted for its state and portals each set's row into the slot the day's screen laid out (`flowSlots`); it reports its sets (`onRows`) so the screen can lay out rounds and mark the next set. App: `CoreMoveSection(onlyRow = n)` renders one set of a movement's view model, placed in the same order (`workoutFlowLayout`). No remove or Add set in a flow: the sets are its rounds.
+- The movement log adds `flow` for the app (from the day's plan name).
+- Timers log and tick: the hold timer, the each-side timer, McGill's pyramid and a single movement's timer save the sets they timed as done; sets not reached stay open. On a flow day the Timer picks the next timed set in the workout's order.
+- Release 2: 5/3/1 assistance pairs and Odd squad's density pair (program days open each movement on its own page, so they need a combined one).
+
 ## 0.892.1 — Days named by their muscle groups
 
 Swap day, the Log workout card and late-day cards named a non-program day with `dayHeadline`, the kinds of work, so an arms day read "Strength". They now use `dayTitle` (the groups, as the day page shows: "Arms", "Chest & legs") and fall back to the kind only when a day has no group.

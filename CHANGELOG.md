@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.893.0
+
+- Arms pairs and circuits are laid out in the order you do them. Arms days (all but Heavy barbell) alternate a set of each pair: curl, skull crusher, curl, skull crusher. The High-rep dumbbell circuit, Bodyweight 100s, Carry and hold ladder, Sit-up and crunch circuit and Carry medley go round by round. The next set is highlighted. Timers now log and tick the sets they time (holds, McGill, the each-side timer) instead of only filling them in.
+
 ## 0.892.1
 
 - Swap day lists each day by what's in it ("Arms", "Chest & legs") instead of "Strength". The Log workout card and a late day's card name a day the same way.

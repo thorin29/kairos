@@ -53,7 +53,13 @@ export type CoreWorkout = {
    *  "endurance" for a circuit and "carry" for a carry finisher (v0.754);
    *  absent means Core. */
   kind?: "arms" | "iso" | "endurance" | "carry" | "splits" | "stretch";
+  /** The order it's done in (v0.893): "pairs" — each two movements in turn,
+   *  a set of one then a set of the other; "circuit" — every movement once
+   *  per round, round after round. Absent: one movement's sets, then the next. */
+  flow?: WorkoutFlow;
 };
+
+export type WorkoutFlow = "pairs" | "circuit";
 
 export const CORE_LIB_PREFIX = "lib:";
 
@@ -67,6 +73,24 @@ const lib = (key: string, name: string, minutes: number, gear: string, list: M[]
   moves: moves(list),
   mine: false,
 });
+
+/** Which library workouts go in pairs or circuits (v0.893, owner). Heavy
+ *  barbell stays straight sets: its curl and close-grip bench are far apart
+ *  in weight, and heavy fives want full rest. */
+const FLOW: Record<string, WorkoutFlow> = {
+  [CORE_LIB_PREFIX + "situps"]: "circuit",
+  [CORE_LIB_PREFIX + "arms-ez"]: "pairs",
+  [CORE_LIB_PREFIX + "arms-db"]: "pairs",
+  [CORE_LIB_PREFIX + "arms-bodyweight"]: "pairs",
+  [CORE_LIB_PREFIX + "arms-kb"]: "pairs",
+  [CORE_LIB_PREFIX + "arms-preacher"]: "pairs",
+  [CORE_LIB_PREFIX + "arms-21s"]: "pairs",
+  [CORE_LIB_PREFIX + "end-db"]: "circuit",
+  [CORE_LIB_PREFIX + "end-carry-hold"]: "circuit",
+  [CORE_LIB_PREFIX + "end-bw100"]: "circuit",
+  [CORE_LIB_PREFIX + "carry-medley"]: "circuit",
+};
+const withFlow = (w: CoreWorkout): CoreWorkout => (FLOW[w.id] ? { ...w, flow: FLOW[w.id] } : w);
 
 export const CORE_LIBRARY: readonly CoreWorkout[] = [
   lib("strength", "Core strength", 25, "TRX, kettlebell, pull-up bar, back extension chair", [
@@ -131,7 +155,7 @@ export const CORE_LIBRARY: readonly CoreWorkout[] = [
       hold: 10,
     })),
   },
-];
+].map(withFlow);
 
 /**
  * Arms days (v0.651): the same rotation as Core, its own workouts. Biceps and
@@ -181,7 +205,7 @@ export const ARMS_LIBRARY: readonly CoreWorkout[] = ([
     ["Bench dip", "REPS", 2, 15, 25],
     ["Hammer curl", "WEIGHT", 2, 12, 20],
   ]),
-] as CoreWorkout[]).map((w) => ({ ...w, kind: "arms" as const }));
+] as CoreWorkout[]).map((w) => withFlow({ ...w, kind: "arms" as const }));
 
 /**
  * Isometric days (v0.661): the same rotation, every movement a timed hold.
@@ -266,7 +290,7 @@ export const ENDURANCE_LIBRARY: readonly CoreWorkout[] = ([
     ["Burpee", "REPS", 5, 8, 12],
   ]),
   lib("end-swing", "Kettlebell swing EMOM", 20, "Kettlebell", [["Kettlebell swing", "WEIGHT", 20, 15, 20]]),
-] as CoreWorkout[]).map((w) => ({ ...w, kind: "endurance" as const }));
+] as CoreWorkout[]).map((w) => withFlow({ ...w, kind: "endurance" as const }));
 
 /** Carry finishers (v0.754) for the end of a lift day. A carry's reps are
  *  yards walked. */
@@ -277,7 +301,7 @@ export const CARRY_LIBRARY: readonly CoreWorkout[] = ([
     ["Front rack carry", "WEIGHT", 2, 40, 40],
     ["Overhead carry", "WEIGHT", 2, 40, 40],
   ]),
-] as CoreWorkout[]).map((w) => ({ ...w, kind: "carry" as const }));
+] as CoreWorkout[]).map((w) => withFlow({ ...w, kind: "carry" as const }));
 
 /**
  * Goalie splits (v0.843): sessions, not a rotation of choices. A week holds
@@ -684,4 +708,38 @@ export function withoutLaterTest<E>(
   const n = testCountFor(core);
   if (n === 0 || dayISO.slice(0, 7) === todayISO.slice(0, 7)) return { exercises, dropped: false };
   return { exercises: exercises.slice(n), dropped: true };
+}
+
+/** A rotation day's flow from its plan name, "Arms · EZ bar classic" (v0.893):
+ *  the library workout's, else straight sets. */
+export function flowFor(title: string): WorkoutFlow | null {
+  // "<kind> · <workout>" (rotationLabel), the kind being one word.
+  const m = /^[A-Za-z]+ \u00b7 (.+)$/.exec(title.trim());
+  const name = (m ? m[1] : title).trim();
+  const all = [...CORE_LIBRARY, ...ARMS_LIBRARY, ...ENDURANCE_LIBRARY, ...CARRY_LIBRARY];
+  return all.find((w) => w.name === name)?.flow ?? null;
+}
+
+export type FlowStep = { move: number; set: number };
+
+/**
+ * The order a flow's sets are done in (v0.893), given each movement's set
+ * count. Pairs: movements 1+2, then 3+4 …, alternating a set of each (a
+ * longer one finishes on its own); circuit: every movement once a round.
+ * Straight: each movement's sets in turn.
+ */
+export function flowOrder(flow: WorkoutFlow | null, counts: number[]): { steps: FlowStep[]; groups: number[][] } {
+  const idx = counts.map((_, i) => i);
+  const groups =
+    flow === "pairs"
+      ? idx.filter((i) => i % 2 === 0).map((i) => idx.slice(i, i + 2))
+      : flow === "circuit"
+        ? [idx]
+        : idx.map((i) => [i]);
+  const steps: FlowStep[] = [];
+  for (const g of groups) {
+    const rounds = Math.max(0, ...g.map((i) => counts[i]));
+    for (let set = 0; set < rounds; set++) for (const move of g) if (set < counts[move]) steps.push({ move, set });
+  }
+  return { steps, groups };
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import { pyramidSide, pyramidSideText } from "@/lib/workouts/pyramid";
+import { flowFor, type WorkoutFlow } from "@/lib/workouts/core-library";
 import { DAY_NOTE, dayNotesFor, getDayNote, setDayNote } from "@/lib/workouts/day-notes";
 import { calculatorStock } from "@/lib/workouts/library-run";
 import { bestStrength, MAX_TEST_DROP, maxTestSets } from "@/lib/workouts/strength";
@@ -2096,6 +2097,10 @@ export type MovementLog = {
    *  plank) or null. The guided timer runs the day's pyramid movements one
    *  at a time. Absent when not a pyramid. */
   pyramid?: { hold: number; side: import("@/lib/workouts/pyramid").PyramidSide } | null;
+  /** The order its workout is done in (v0.893): "pairs" or "circuit" (its
+   *  plan's rotation workout), null for straight sets. The app lays the
+   *  day's sets out in that order. */
+  flow?: import("@/lib/workouts/core-library").WorkoutFlow | null;
   /** Loaded on a bar (v0.791), from the movement's equipment: "barbell" or
    *  "ez". Its set rows offer the plate calculator in place of remove. */
   bar?: "barbell" | "ez" | null;
@@ -2342,6 +2347,7 @@ export async function loadMovementLog(
       : null,
     sides: !pyramid && switchesSides(poolRow?.name ?? ""),
     pyramid: plannedScheme?.kind === "PYRAMID" ? { hold: plannedScheme.hold, side: pyramidSide(poolRow?.name ?? "") } : null,
+    flow: await slotFlow(userId, dateISO, slotId),
   };
 }
 
@@ -3616,4 +3622,14 @@ export async function tripDaySessions(ids: string[]): Promise<Set<string>> {
     sessionId: string | null;
   }[];
   return new Set(rows.flatMap((r) => (r.sessionId ? [r.sessionId] : [])));
+}
+
+/** The flow of the rotation workout a slot is planned in on a day (v0.893). */
+async function slotFlow(userId: string, dateISO: string, slotId: string): Promise<WorkoutFlow | null> {
+  const { planDow } = await import("@/lib/workouts/day-swap-run");
+  const row = (await prisma.plannedExercise.findFirst({
+    where: { poolExerciseId: slotId, plannedWorkout: { userId, dayOfWeek: await planDow(userId, dateISO) } },
+    select: { plannedWorkout: { select: { name: true } } },
+  })) as { plannedWorkout: { name: string } } | null;
+  return row ? flowFor(row.plannedWorkout.name) : null;
 }

@@ -11,6 +11,7 @@ import { clockText as clockFromSeconds, secondsFromTyped } from "@/lib/workouts/
 import { SidesTimer } from "./sides-timer";
 import { PyramidTimer } from "./pyramid-timer";
 import { parseScheme, type Scheme } from "@/lib/workouts/programs";
+import { flowFor, flowOrder } from "@/lib/workouts/core-library";
 import { pyramidSide, type PyramidMove } from "@/lib/workouts/pyramid";
 import { useTimerSettings } from "./timer-kit";
 import { STEP_BACK_EVENT } from "@/components/step-back-link";
@@ -19,6 +20,7 @@ import { Modal } from "./plan-file-panel";
 import { AdjustTodayModal } from "./adjust-today";
 import { SportEditModal } from "./sport-edit";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import {
   loadDayLog,
   loadMovementSets,
@@ -1780,6 +1782,27 @@ function CoreLogger({
   const [effort, setEffort] = useState<Effort | null>(null);
   const [hurt, setHurt] = useState<HurtArea | null>(null);
   const timed = moves.some((m) => m.metric === "DURATION");
+  // Pairs and circuits (v0.893): every set in the order it's done, not each
+  // movement's sets together. Each movement reports its sets; the screen
+  // lays out a row slot per set and the movement fills it.
+  const flow = test ? null : flowFor(title);
+  const [setsOf, setSetsOf] = useState<Record<string, boolean[]>>({});
+  const onRows = useCallback((slot: string, saved: boolean[]) => {
+    setSetsOf((cur) => (cur[slot] && cur[slot].join() === saved.join() ? cur : { ...cur, [slot]: saved }));
+  }, []);
+  const [slotEls, setSlotEls] = useState<Record<string, HTMLElement | null>>({});
+  // One callback per slot, kept, so React doesn't detach and re-attach each render.
+  const slotRefs = useRef(new Map<string, (el: HTMLElement | null) => void>());
+  const slotRef = (key: string) => {
+    let f = slotRefs.current.get(key);
+    if (!f) {
+      f = (el: HTMLElement | null) => setSlotEls((cur) => (cur[key] === el ? cur : { ...cur, [key]: el }));
+      slotRefs.current.set(key, f);
+    }
+    return f;
+  };
+  const order = flow ? flowOrder(flow, moves.map((m) => setsOf[m.ex.poolExerciseId]?.length ?? 0)) : null;
+  const nextStep = order?.steps.find((st) => !setsOf[moves[st.move].ex.poolExerciseId]?.[st.set]);
   // Pyramid holds (v0.888): the McGill Big 3, round by round with its own timer.
   const pyramid = moves
     .map((m) => ({ m, s: parseScheme(m.ex.scheme) }))
@@ -1822,6 +1845,39 @@ function CoreLogger({
           </p>
         </section>
       )}
+      {order &&
+        order.groups.map((g, gi) => {
+          const rounds = Math.max(0, ...g.map((mi) => setsOf[moves[mi].ex.poolExerciseId]?.length ?? 0));
+          if (rounds === 0) return null;
+          return (
+            <section key={gi} className="rounded-2xl border border-hairline bg-surface px-3 pb-3 sm:px-4">
+              <p className="pb-1 pt-3 text-xs font-semibold uppercase tracking-widest text-muted">
+                {flow === "circuit" ? `Circuit · ${rounds} rounds` : "Alternate sets"}
+              </p>
+              {Array.from({ length: rounds }, (_, set) => (
+                <div key={set} className={set > 0 ? "mt-2 border-t-2 border-hairline pt-1" : ""}>
+                  {flow === "circuit" && (
+                    <p className="pt-2 text-xs font-semibold text-muted">Round {set + 1}</p>
+                  )}
+                  {g
+                    .filter((mi) => set < (setsOf[moves[mi].ex.poolExerciseId]?.length ?? 0))
+                    .map((mi) => {
+                      const key = `${moves[mi].ex.poolExerciseId}:${set}`;
+                      const next = !skipped && nextStep?.move === mi && nextStep.set === set;
+                      return (
+                        <div
+                          key={key}
+                          ref={slotRef(key)}
+                          className={next ? "-mx-2 rounded-xl bg-accent/[0.06] px-2" : ""}
+                          aria-current={next ? "step" : undefined}
+                        />
+                      );
+                    })}
+                </div>
+              ))}
+            </section>
+          );
+        })}
       {moves.map(({ ex, metric }) => (
         <MovementLogger
           key={ex.poolExerciseId}
@@ -1835,6 +1891,12 @@ function CoreLogger({
           onBack={() => {}}
           embedded={register}
           test={test}
+          onRows={onRows}
+          flowSlots={
+            order
+              ? (setsOf[ex.poolExerciseId] ?? []).map((_, i) => slotEls[`${ex.poolExerciseId}:${i}`] ?? null)
+              : undefined
+          }
         />
       ))}
       {!skipped && (
@@ -1870,7 +1932,14 @@ function CoreLogger({
           icon={TimerIcon}
           label="Timer"
           onClick={() => {
-            const h = ordered().find((x) => x.openTimed() > 0);
+            // In a pair or circuit (v0.893), the next timed set in the
+            // workout's order; else the first movement with one open.
+            const flowNext = order?.steps.find(
+              (st) => moves[st.move].metric === "DURATION" && !setsOf[moves[st.move].ex.poolExerciseId]?.[st.set],
+            );
+            const h = flowNext
+              ? sections.current.get(moves[flowNext.move].ex.poolExerciseId)
+              : ordered().find((x) => x.openTimed() > 0);
             // One set at a time (v0.876.12), as in the app: a side-at-a-time
             // hold's pair, or one set; sets aren't run back to back.
             if (h) setTiming({ h, sides: h.sides(), sets: h.sides() ? Math.min(2, h.openTimed()) : 1, name: h.name() });
@@ -1925,6 +1994,8 @@ function MovementLogger({
   embedded,
   test = false,
   preview = false,
+  flowSlots,
+  onRows,
 }: {
   userId: string;
   dateISO: string;
@@ -1942,6 +2013,11 @@ function MovementLogger({
   test?: boolean;
   /** A day still to come: shown read-only, nothing saved. */
   preview?: boolean;
+  /** A workout done in pairs or a circuit (v0.893): where each set's row
+   *  goes, in the order they're done; the movement shows nothing of its own. */
+  flowSlots?: (HTMLElement | null)[];
+  /** Each set ticked or not, for the day's screen to lay out and mark next. */
+  onRows?: (slot: string, saved: boolean[]) => void;
 }) {
   const slotId = exercise.poolExerciseId;
   const unit = metric === "WEIGHT" ? exercise.unit || "lb" : metric === "REPS" ? "reps" : "sec";
@@ -1952,6 +2028,10 @@ function MovementLogger({
   const [timerSettings] = useTimerSettings();
   const [failed, setFailed] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
+  const savedKey = rows.map((r) => (r.saved ? "1" : "0")).join("");
+  useEffect(() => {
+    onRows?.(exercise.poolExerciseId, savedKey ? savedKey.split("").map((c) => c === "1") : []);
+  }, [savedKey, onRows, exercise.poolExerciseId]);
   const [doing, setDoing] = useState<{ id: string; name: string } | null>(null);
   const [picking, setPicking] = useState(false);
   const [confirmKey, setConfirmKey] = useState<number | null>(null);
@@ -2133,22 +2213,24 @@ function MovementLogger({
     openTimed: () => (metric !== "DURATION" || skipped ? 0 : rows.filter((x) => !x.saved && x.s === "").length),
     sides: () => !!log?.sides,
     name: () => (doing ? doing.name : exercise.name),
+    // A timer's times are logged and ticked (v0.893): the sets it timed are
+    // done; the rest stay open.
     fillSeconds: (list: number[]) => {
       const open = rows.filter((x) => !x.saved && x.s === "");
-      setRows((cur) =>
-        cur.map((x) => {
-          const i = open.findIndex((o) => o.key === x.key);
-          return i >= 0 && i < list.length ? { ...x, s: String(Math.round(list[i])), saved: false } : x;
-        }),
-      );
+      const next = rows.map((x) => {
+        const i = open.findIndex((o) => o.key === x.key);
+        return i >= 0 && i < list.length ? { ...x, s: String(Math.round(list[i])), saved: true } : x;
+      });
+      setRows(next);
+      void persist(next);
     },
     feel: (e: Effort | null, h: HurtArea | null) => saveFeedback(e, h),
     // A set already ticked is 0, so the timer starts at the first open one (v0.890).
     rungs: () => (skipped ? [] : (log?.target?.sets ?? []).map((x, i) => (rows[i]?.saved ? 0 : (x.reps ?? 0)))),
     fillReps: (list: (number | null)[]) => {
-      setRows((cur) =>
-        cur.map((x, i) => (i < list.length && list[i] != null && !x.saved ? { ...x, r: String(list[i]), saved: false } : x)),
-      );
+      const next = rows.map((x, i) => (i < list.length && list[i] != null && !x.saved ? { ...x, r: String(list[i]), saved: true } : x));
+      setRows(next);
+      void persist(next);
     },
   };
   useEffect(() => {
@@ -2254,6 +2336,144 @@ function MovementLogger({
     showW
       ? "grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem_2.75rem] sm:grid-cols-[2rem_5.5rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem_2.75rem]"
       : "grid-cols-[2rem_minmax(0,1fr)_2.75rem_2.75rem] sm:grid-cols-[2rem_5.5rem_minmax(0,1fr)_2.75rem_2.75rem]";
+
+  // One set's row (v0.893): in the movement's own card, or placed in a
+  // workout's order (pairs, circuits) by the day's screen.
+  const rowEl = (r: Row, i: number) => {
+    const hw = hintW(r);
+    const grp = groupOf(r);
+    const n = i + 1 - rows.slice(0, i).filter((x) => groupOf(x) !== grp).length;
+    return (
+      <div className={`border-b border-hairline py-2 ${r.saved ? "bg-accent/[0.03]" : ""}`}>
+        <div className={`grid ${cols} items-center gap-2`}>
+          <span className="tabular pl-1 text-sm font-semibold">
+            {grouped ? n : i + 1}
+            {log?.sides && !grouped && (
+              <span className="block text-[11px] font-semibold leading-none text-muted">
+                {(i % 2 === 0) !== timerSettings.rightFirst ? "Left" : "Right"}
+              </span>
+            )}
+            {r.pct != null && (
+              <span className="block text-[11px] font-semibold leading-none text-accent">
+                {Math.round(r.pct * 100)}%
+              </span>
+            )}
+          </span>
+          <span className="tabular hidden text-sm text-muted sm:block">
+            {r.added ? "new" : lastText(lastSets[i], metric)}
+          </span>
+          {showW && (
+            <input
+              aria-label={`Weight, set ${i + 1}`}
+              inputMode="decimal"
+              value={r.w}
+              placeholder={hw != null ? fmtNumber(hw) : ""}
+              onChange={(e) =>
+                update(r.key, { w: e.target.value, saved: r.saved && e.target.value === r.w })
+              }
+              className={`tabular h-11 w-full max-w-[6rem] rounded-lg border bg-surface px-3 text-base outline-none placeholder:text-muted/80 focus:border-accent ${r.w ? "border-accent/60" : "border-hairline bg-surface"}`}
+            />
+          )}
+          {metric === "DURATION" ? (
+            <input
+              aria-label={`Time, set ${i + 1}`}
+              inputMode="numeric"
+              value={clockEntry(r.s)}
+              placeholder={r.hintS != null ? clockEntry(r.hintS) : "0:00"}
+              onChange={(e) => update(r.key, { s: secondsFromTyped(e.target.value), saved: false })}
+              className={`tabular h-11 w-full max-w-[5.5rem] rounded-lg border bg-surface px-3 text-base outline-none placeholder:text-muted/80 focus:border-accent ${r.s ? "border-accent/60" : "border-hairline bg-surface"}`}
+            />
+          ) : (
+            <input
+              aria-label={`Reps, set ${i + 1}`}
+              inputMode="numeric"
+              value={r.r}
+              placeholder={r.hintR != null ? `${r.hintR}${r.plus ? "+" : ""}` : ""}
+              onChange={(e) => update(r.key, { r: e.target.value, saved: false })}
+              className={`tabular h-11 w-full max-w-[4.5rem] rounded-lg border bg-surface px-3 text-base outline-none placeholder:text-muted/80 focus:border-accent ${r.r ? "border-accent/60" : "border-hairline bg-surface"}`}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => tick(r)}
+            aria-label={r.saved ? `Undo set ${i + 1}` : `Done: set ${i + 1}`}
+            aria-pressed={r.saved}
+            className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
+              r.saved
+                ? "border-accent bg-accent text-on-accent"
+                : "border-accent/40 text-accent hover:border-accent"
+            }`}
+          >
+            <CheckIcon className="h-4 w-4" />
+          </button>
+          {plates ? (
+            // A set the program fixed, or any set on a bar, isn't
+            // removed: one left undone isn't logged. Its plates instead.
+            <button
+              type="button"
+              onClick={() => setCalcKey(r.key)}
+              aria-label={`Plates for set ${i + 1}`}
+              className="mx-auto flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-ground hover:text-ink"
+            >
+              <DumbbellIcon className="h-4 w-4" />
+            </button>
+          ) : log?.pyramid || flowSlots ? (
+            // A pyramid's sets are its rungs (v0.890): none removed.
+            <span aria-hidden className="h-11 w-11" />
+          ) : (
+            <button
+              type="button"
+              onClick={() => (r.saved ? setConfirmKey(r.key) : remove(r))}
+              aria-label={`Remove set ${i + 1}`}
+              className="mx-auto flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-ground hover:text-ink"
+            >
+              <XIcon className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+        {(() => {
+          // Once, on the first set over it, and gone when that
+          // set is ticked (v0.860.1: not on every set).
+          const jumpOf = (x: Row) =>
+            metric !== "WEIGHT" || (!x.saved && !typed(x)) ? null : bigJump(valueOf(x).weight, log?.recentTop ?? null);
+          const first = rows.find((x) => jumpOf(x) != null);
+          if (!first || first.key !== r.key || r.saved) return null;
+          const pct = jumpOf(r);
+          return pct != null ? (
+            <p className="mt-1 pl-10 text-xs font-semibold text-amber-700">
+              {pct}% over your recent top. Make sure it&rsquo;s the weight you meant.
+            </p>
+          ) : null;
+        })()}
+        {r.saved && metric === "WEIGHT" && isNewBest(valueOf(r), records) && (
+          <p className="mt-1 pl-10 text-xs font-semibold text-emerald-700">
+            New best for {valueOf(r).reps} {valueOf(r).reps === 1 ? "rep" : "reps"}
+          </p>
+        )}
+        {confirmKey === r.key && (
+          <div className="mt-2 flex flex-wrap items-center justify-end gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm">
+            <span className="mr-auto">
+              Remove set {i + 1} ({lastText(valueOf(r) as MovementSetRow, metric)})?
+            </span>
+            <button
+              type="button"
+              onClick={() => remove(r)}
+              className="inline-flex h-9 items-center rounded-full bg-red-700 px-4 text-xs font-semibold text-white"
+            >
+              Remove
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmKey(null)}
+              className="inline-flex h-9 items-center rounded-full border border-hairline bg-surface px-4 text-xs font-semibold"
+            >
+              Keep
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const view = (
     <div className="space-y-4">
@@ -2361,12 +2581,10 @@ function MovementLogger({
               <span />
             </div>
             {rows.map((r, i) => {
-              const hw = hintW(r);
               // Warm-up, main and supplemental sets each under their own
               // heading, numbered from 1 (v0.623).
               const grp = groupOf(r);
               const startsGroup = grouped && (i === 0 || groupOf(rows[i - 1]) !== grp);
-              const n = i + 1 - rows.slice(0, i).filter((x) => groupOf(x) !== grp).length;
               return (
                 <div key={r.key}>
                   {startsGroup && (
@@ -2376,134 +2594,7 @@ function MovementLogger({
                       {grp === "warm" ? "Warm-up" : grp === "supp" ? suppLabel : "Main sets"}
                     </p>
                   )}
-                  <div className={`border-b border-hairline py-2 ${r.saved ? "bg-accent/[0.03]" : ""}`}>
-                    <div className={`grid ${cols} items-center gap-2`}>
-                      <span className="tabular pl-1 text-sm font-semibold">
-                        {grouped ? n : i + 1}
-                        {log.sides && !grouped && (
-                          <span className="block text-[11px] font-semibold leading-none text-muted">
-                            {(i % 2 === 0) !== timerSettings.rightFirst ? "Left" : "Right"}
-                          </span>
-                        )}
-                        {r.pct != null && (
-                          <span className="block text-[11px] font-semibold leading-none text-accent">
-                            {Math.round(r.pct * 100)}%
-                          </span>
-                        )}
-                      </span>
-                      <span className="tabular hidden text-sm text-muted sm:block">
-                        {r.added ? "new" : lastText(lastSets[i], metric)}
-                      </span>
-                      {showW && (
-                        <input
-                          aria-label={`Weight, set ${i + 1}`}
-                          inputMode="decimal"
-                          value={r.w}
-                          placeholder={hw != null ? fmtNumber(hw) : ""}
-                          onChange={(e) =>
-                            update(r.key, { w: e.target.value, saved: r.saved && e.target.value === r.w })
-                          }
-                          className={`tabular h-11 w-full max-w-[6rem] rounded-lg border bg-surface px-3 text-base outline-none placeholder:text-muted/80 focus:border-accent ${r.w ? "border-accent/60" : "border-hairline bg-surface"}`}
-                        />
-                      )}
-                      {metric === "DURATION" ? (
-                        <input
-                          aria-label={`Time, set ${i + 1}`}
-                          inputMode="numeric"
-                          value={clockEntry(r.s)}
-                          placeholder={r.hintS != null ? clockEntry(r.hintS) : "0:00"}
-                          onChange={(e) => update(r.key, { s: secondsFromTyped(e.target.value), saved: false })}
-                          className={`tabular h-11 w-full max-w-[5.5rem] rounded-lg border bg-surface px-3 text-base outline-none placeholder:text-muted/80 focus:border-accent ${r.s ? "border-accent/60" : "border-hairline bg-surface"}`}
-                        />
-                      ) : (
-                        <input
-                          aria-label={`Reps, set ${i + 1}`}
-                          inputMode="numeric"
-                          value={r.r}
-                          placeholder={r.hintR != null ? `${r.hintR}${r.plus ? "+" : ""}` : ""}
-                          onChange={(e) => update(r.key, { r: e.target.value, saved: false })}
-                          className={`tabular h-11 w-full max-w-[4.5rem] rounded-lg border bg-surface px-3 text-base outline-none placeholder:text-muted/80 focus:border-accent ${r.r ? "border-accent/60" : "border-hairline bg-surface"}`}
-                        />
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => tick(r)}
-                        aria-label={r.saved ? `Undo set ${i + 1}` : `Done: set ${i + 1}`}
-                        aria-pressed={r.saved}
-                        className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
-                          r.saved
-                            ? "border-accent bg-accent text-on-accent"
-                            : "border-accent/40 text-accent hover:border-accent"
-                        }`}
-                      >
-                        <CheckIcon className="h-4 w-4" />
-                      </button>
-                      {plates ? (
-                        // A set the program fixed, or any set on a bar, isn't
-                        // removed: one left undone isn't logged. Its plates instead.
-                        <button
-                          type="button"
-                          onClick={() => setCalcKey(r.key)}
-                          aria-label={`Plates for set ${i + 1}`}
-                          className="mx-auto flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-ground hover:text-ink"
-                        >
-                          <DumbbellIcon className="h-4 w-4" />
-                        </button>
-                      ) : log?.pyramid ? (
-                        // A pyramid's sets are its rungs (v0.890): none removed.
-                        <span aria-hidden className="h-11 w-11" />
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => (r.saved ? setConfirmKey(r.key) : remove(r))}
-                          aria-label={`Remove set ${i + 1}`}
-                          className="mx-auto flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-ground hover:text-ink"
-                        >
-                          <XIcon className="h-4 w-4" />
-                        </button>
-                      )}
-                    </div>
-                    {(() => {
-                      // Once, on the first set over it, and gone when that
-                      // set is ticked (v0.860.1: not on every set).
-                      const jumpOf = (x: Row) =>
-                        metric !== "WEIGHT" || (!x.saved && !typed(x)) ? null : bigJump(valueOf(x).weight, log?.recentTop ?? null);
-                      const first = rows.find((x) => jumpOf(x) != null);
-                      if (!first || first.key !== r.key || r.saved) return null;
-                      const pct = jumpOf(r);
-                      return pct != null ? (
-                        <p className="mt-1 pl-10 text-xs font-semibold text-amber-700">
-                          {pct}% over your recent top. Make sure it&rsquo;s the weight you meant.
-                        </p>
-                      ) : null;
-                    })()}
-                    {r.saved && metric === "WEIGHT" && isNewBest(valueOf(r), records) && (
-                      <p className="mt-1 pl-10 text-xs font-semibold text-emerald-700">
-                        New best for {valueOf(r).reps} {valueOf(r).reps === 1 ? "rep" : "reps"}
-                      </p>
-                    )}
-                    {confirmKey === r.key && (
-                      <div className="mt-2 flex flex-wrap items-center justify-end gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm">
-                        <span className="mr-auto">
-                          Remove set {i + 1} ({lastText(valueOf(r) as MovementSetRow, metric)})?
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => remove(r)}
-                          className="inline-flex h-9 items-center rounded-full bg-red-700 px-4 text-xs font-semibold text-white"
-                        >
-                          Remove
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmKey(null)}
-                          className="inline-flex h-9 items-center rounded-full border border-hairline bg-surface px-4 text-xs font-semibold"
-                        >
-                          Keep
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  {rowEl(r, i)}
                 </div>
               );
             })}
@@ -2618,7 +2709,10 @@ function MovementLogger({
           lastText={null}
           logLabel={`Use for set ${rows.findIndex((r) => r.key === timerKey) + 1}`}
           onLog={async (seconds) => {
-            update(timerKey, { s: String(Math.round(seconds)), saved: false });
+            // The timed set is logged and ticked (v0.893).
+            const next = rows.map((x) => (x.key === timerKey ? { ...x, s: String(Math.round(seconds)), saved: true } : x));
+            setRows(next);
+            void persist(next);
             setTimerKey(null);
           }}
           onClose={() => setTimerKey(null)}
@@ -2642,6 +2736,46 @@ function MovementLogger({
       )}
     </div>
   );
+  if (flowSlots && !preview) {
+    // In a workout's order (v0.893): each set's row where the day's screen
+    // put it, under the movement's name; its swap with its first set.
+    const name = doing ? doing.name : exercise.name;
+    return (
+      <>
+        {log &&
+          !failed &&
+          rows.map((r, i) => {
+            const el = flowSlots[i];
+            return el
+              ? createPortal(
+                  <div className={skipped ? "opacity-50" : ""}>
+                    <div className="flex flex-wrap items-center gap-x-2 pt-2 text-sm">
+                      <span className="font-semibold">{name}</span>
+                      {i === 0 && log.target?.scheme && <span className="text-muted">{log.target.scheme}</span>}
+                      {i === 0 && (
+                        <>
+                          <MovementInfo name={name} about={log.name === name ? log.about : null} className="-my-2" />
+                          <button
+                            type="button"
+                            onClick={() => (doing ? swapTo(null) : setPicking(true))}
+                            className="ml-auto text-xs font-semibold text-accent"
+                          >
+                            {doing ? "Undo swap" : "Swap"}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                    {rowEl(r, i)}
+                  </div>,
+                  el,
+                  `${slotId}:${r.key}`,
+                )
+              : null;
+          })}
+        {picking && <SwapPicker exercise={exercise} onPick={(p) => void swapTo(p)} onClose={() => setPicking(false)} />}
+      </>
+    );
+  }
   if (!preview) return view;
   // A day still to come (v0.730): the planned sets and weights, read-only.
   return (
