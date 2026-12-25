@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.900.0";
+export const APP_VERSION = "0.901.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -237,6 +237,15 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.901.0",
+    summary: [
+      "Push/pull/legs (Metallicadpa's six days): pull, push, legs twice, Sunday off. Deadlift and barbell row take turns on the pull days, bench and overhead press on the push days, the last set of each as many reps as you can; 5 lb more each session you get every rep (10 lb on the deadlift), and the accessories go up a rep at a time.",
+      "Simple & Sinister: five days of 100 one-arm swings, 10 every 30 seconds switching hands, a minute's rest, then 10 get-ups, one a minute. Start runs it on the clock and ticks each set as it's done; the bell moves up to the next one you own after a session that felt easy.",
+      "Armstrong pull-ups: max sets Monday, a pyramid Tuesday, nine training sets with three grips Wednesday, as many training sets as you can Thursday and the hardest day again Friday, with three max sets of push-ups every day. The training number is about a third of your best set.",
+      "New library movements: one-arm kettlebell swing, wide-grip pull-up and dumbbell calf raise.",
+    ],
+  },
+  {
     version: "0.900.0",
     summary: [
       "Tactical Barbell Operator's easy day: setup suggests Tuesday for hard conditioning and Thursday for steady cardio. The Cardio day names its session for the program's week: easy 30 minutes in the block's first two weeks, 35 in the next two, 40 in the last two, rowing and running taking turns week by week when you have a rower.",
@@ -414,9 +423,5 @@ export const CHANGES: Change[] = [
   {
     version: "0.879.9",
     summary: ["Home page: a card with five or more areas shows each on one line (name, bar, count), so it fits without a scroll bar and stays the same size as the others."],
-  },
-  {
-    version: "0.879.8",
-    summary: ["A page left open across an update (the app's Family map, a wall tablet) reloads itself when it comes back on screen or within 15 minutes, never while you're typing, so fixes show without closing the app."],
   },
 ];

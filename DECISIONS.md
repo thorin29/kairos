@@ -1,5 +1,15 @@
 # Decisions
 
+## 0.901.0 — Push/pull/legs, Simple & Sinister, Armstrong
+
+All three from their published sources. Push/pull/legs is Metallicadpa's (r/Fitness): compounds on linear progression with a "+" last set (`plusLast`), 3 misses in a row dropping 10% as the novice programs do, accessories on double progression; cable movements have home-gym stand-ins first (pull-ups for pulldowns, dumbbell rows for cable rows, rear delt flys for face pulls, Bulgarian split squats for the leg press). Lateral raises are one 6-set slot, the two supersets of 3 in one place. Accessory keys differ from main keys on the other push day (`bench2`, `press2`), because a role is looked up by key.
+
+Simple & Sinister is a program with a new scheme, `interval:10x10/30` (sets started on a clock), and a "clock" program flow that opens swings and get-ups together with a Start that runs both, a minute apart (web IntervalTimer, app IntervalTimer.kt). Each set is logged at its target when its time runs out. The bell steps like any companion lift: only after a session marked Easy, to the next bell owned, and it stays at the heaviest owned.
+
+Armstrong adds `amrap:N` (beat last time set by set), `ladderup` (one rung past last time's top, then an all-out set) and `train:N` (a third of the best set in 8 weeks). Friday defaults to Monday's max sets; the book says repeat the hardest day, which only the person knows, so the blurb says to swap Friday. Push-ups are three max sets on each day rather than first thing in the morning.
+
+USMC HITT is not built: Semper Fit doesn't publish the session cards online; it needs them.
+
 ## 0.900.0 — Operator's steady session
 
 Tactical Barbell pairs its strength templates with easy, steady conditioning (30–60 minutes at talking pace). Operator now suggests one hard conditioning day (Tuesday, the rotation) and one Cardio day (Thursday). The Cardio day is named for its next date's session the way a cardio plan names it (cardio-plan-run.ts `syncCardioPlan`): 30 minutes in weeks 1–2, 35 in 3–4, 40 in 5–6 of the block, within the book's range; that build-up is Kairos's own choice, not the book's. With a rower, rowing and running alternate by week parity; without, it's a run. A cardio plan (Couch to 5K, Aerobic base) wins over it. Names go back to "Cardio" when the program ends. No app change: the app shows the entry's name.

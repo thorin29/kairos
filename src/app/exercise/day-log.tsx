@@ -10,6 +10,7 @@ import { planWeekday } from "@/lib/workouts/day-swap";
 import { clockText as clockFromSeconds, secondsFromTyped } from "@/lib/workouts/clock-entry";
 import { SidesTimer } from "./sides-timer";
 import { PyramidTimer } from "./pyramid-timer";
+import { IntervalTimer, type IntervalMove } from "./interval-timer";
 import { parseScheme, type Scheme } from "@/lib/workouts/programs";
 import { flowFor, flowOrder, type WorkoutFlow } from "@/lib/workouts/core-library";
 import { DensityTimer } from "./density-timer";
@@ -1884,7 +1885,7 @@ function CoreLogger({
    *  can sit in different ones); else `workoutId`. */
   moves: { ex: PlanExercise; metric: Metric; workoutId?: string }[];
   /** The order, when the title doesn't give it (a program's lifts, v0.894). */
-  flowKind?: WorkoutFlow | "density";
+  flowKind?: WorkoutFlow | "density" | "clock";
   completedOnISO?: string;
   onBack: () => void;
   /** The month's test (v0.707): last time is the last test. */
@@ -1910,7 +1911,7 @@ function CoreLogger({
   const flowAny = test ? null : (flowKind ?? flowFor(title));
   // A density pair (v0.894) alternates sets like a pair, against the clock.
   const density = flowAny === "density";
-  const flow: WorkoutFlow | null = flowAny === "density" ? "pairs" : flowAny;
+  const flow: WorkoutFlow | null = flowAny === "density" ? "pairs" : flowAny === "clock" ? null : flowAny;
   const densityMinutes = density ? ((s) => (s?.kind === "DENSITY" ? s.minutes : 15))(parseScheme(moves[0]?.ex.scheme)) : 0;
   const [densityOn, setDensityOn] = useState(false);
   const [setsOf, setSetsOf] = useState<Record<string, boolean[]>>({});
@@ -1944,6 +1945,22 @@ function CoreLogger({
       })
       .filter((x): x is { h: SectionHandle; move: PyramidMove } => !!x && x.move.rungs.some((r) => r > 0));
     if (list.length) setGuided({ handles: list.map((x) => x.h), moves: list.map((x) => x.move), hold: pyramid[0].s.hold });
+  };
+  // Sets on a clock (Simple & Sinister, v0.901): swings then get-ups, each set
+  // logged as its time runs out.
+  const clocked = moves
+    .map((m) => ({ m, s: parseScheme(m.ex.scheme) }))
+    .filter((x): x is { m: (typeof moves)[number]; s: Extract<Scheme, { kind: "INTERVAL" }> } => x.s?.kind === "INTERVAL");
+  const [clockRun, setClockRun] = useState<{ handles: SectionHandle[]; moves: IntervalMove[] } | null>(null);
+  const startClock = () => {
+    const list = clocked
+      .map(({ m, s }) => {
+        const h = sections.current.get(m.ex.poolExerciseId);
+        const open = (h?.rungs() ?? []).filter((r) => r > 0).length;
+        return h && open > 0 ? { h, move: { name: h.name(), sets: open, reps: s.reps, every: s.every } } : null;
+      })
+      .filter((x): x is { h: SectionHandle; move: IntervalMove } => !!x);
+    if (list.length) setClockRun({ handles: list.map((x) => x.h), moves: list.map((x) => x.move) });
   };
   // Log logs what's typed; Back keeps it as a draft (v0.665).
   const finish = async (logTyped: boolean) => {
@@ -2056,6 +2073,8 @@ function CoreLogger({
           <PlanActionTile icon={TimerIcon} label="Start" onClick={() => setDensityOn(true)} disabled={skipped} />
         ) : pyramid.length > 0 ? (
           <PlanActionTile icon={TimerIcon} label="Start" onClick={startGuided} disabled={skipped} />
+        ) : clocked.length > 0 ? (
+          <PlanActionTile icon={TimerIcon} label="Start" onClick={startClock} disabled={skipped} />
         ) : (
           <PlanActionTile
           icon={TimerIcon}
@@ -2106,6 +2125,14 @@ function CoreLogger({
             for (const h of ordered()) h.logNext();
           }}
           onClose={() => setDensityOn(false)}
+        />
+      )}
+      {clockRun && (
+        <IntervalTimer
+          title={title}
+          moves={clockRun.moves}
+          onSet={(i) => clockRun.handles[i]?.logNext()}
+          onClose={() => setClockRun(null)}
         />
       )}
       {guided && (

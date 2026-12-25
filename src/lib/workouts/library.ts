@@ -213,6 +213,7 @@ const STRENGTH: Short[] = [
   ["Weighted dip", "ARMS", "PUSH", "dumbbells", "W", "Dip with a plate or dumbbell on a dip belt. Lower until the shoulders are below the elbows, press up. Log the added weight."],
   ["Kettlebell curl", "ARMS", "PULL", "kettlebells", "W", "Hold the kettlebell by the horns or the handle, elbows at the sides, curl up, lower slowly."],
   ["Kettlebell overhead extension", "ARMS", "PUSH", "kettlebells", "W", "Hold one kettlebell by the horns overhead, lower it behind the head by bending the elbows, straighten."],
+  ["Dumbbell calf raise", "LEGS", "SQUAT", "dumbbells", "W", "Dumbbells at the sides, balls of the feet on a step. Rise as high as you can, pause, lower all the way."],
   ["Dumbbell lunge", "LEGS", "SQUAT", "dumbbells", "W", "Dumbbells at the sides. Step forward, lower the back knee, push back up."],
   ["Bulgarian split squat", "LEGS", "SQUAT", "dumbbells", "W", "Back foot on a bench, dumbbells at the sides. Lower straight down on the front leg, stand up."],
   ["Dumbbell step-up", "LEGS", "SQUAT", "dumbbells,boxes", "W", "Step up onto a box with one foot, stand tall, step down. Alternate or do one side at a time."],
@@ -222,6 +223,7 @@ const STRENGTH: Short[] = [
   ["Farmer carry", "FULL_BODY", "CARRY", "dumbbells", "W", "Heavy dumbbell in each hand, walk tall with short steps. Log the weight and the distance."],
   // Kettlebells
   ["Kettlebell swing", "FULL_BODY", "HINGE", "kettlebells", "W", "Hike the bell back between the legs, then snap the hips forward to float it to chest height. Arms just guide it."],
+  ["One-arm kettlebell swing", "FULL_BODY", "HINGE", "kettlebells", "W", "A swing holding the bell in one hand: hike it back, snap the hips, float it to chest height. Switch hands each set."],
   ["Goblet squat", "LEGS", "SQUAT", "kettlebells", "W", "Hold a bell at the chest by the horns, squat between the knees, stand up."],
   ["Kettlebell deadlift", "DEADLIFT", "HINGE", "kettlebells", "W", "Bell between the feet, hinge to grip it with a flat back, stand up."],
   ["Single-leg kettlebell deadlift", "DEADLIFT", "HINGE", "kettlebells", "W", "Bell in one hand, reach it toward the floor as the opposite leg lifts behind you, stand back up."],
@@ -281,6 +283,7 @@ const STRENGTH: Short[] = [
   ["Negative pull-up", "BACK", "PULL", "pullup_bar", "R", "Jump or step to the top with the chin over the bar, then lower as slowly as you can.", ["pull-up", 3]],
   ["Pull-up", "BACK", "PULL", "pullup_bar", "R", "Hang with palms facing away, pull until the chin is over the bar, lower all the way.", ["pull-up", 4]],
   ["Chin-up", "BACK", "PULL", "pullup_bar", "R", "Pull-up with palms facing you.", ["pull-up", 4]],
+  ["Wide-grip pull-up", "BACK", "PULL", "pullup_bar", "R", "Pull-up with the hands well wider than the shoulders.", ["pull-up", 4]],
   ["Weighted pull-up", "BACK", "PULL", "pullup_bar,dumbbells", "W", "Pull-up with a dumbbell held between the feet or on a belt.", ["pull-up", 5]],
   ["Hanging knee raise", "CORE", "CORE", "pullup_bar", "R", "Hang from the bar and pull the knees to the chest without swinging.", ["hanging core", 1]],
   ["Hanging leg raise", "CORE", "CORE", "pullup_bar", "R", "Hang and lift straight legs to hip height or higher.", ["hanging core", 2]],

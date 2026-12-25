@@ -1300,6 +1300,12 @@ v0.897: the dashboard read (`GET /api/v1/dashboard`) adds `holiday`: null, or `{
 (with {name}; null keeps the usual greeting), icon (one SVG path, 24 × 24, stroked), image (the
 owner's picture, /api/v1/avatars/…), color }`.
 
+v0.901: the movement set log adds `interval`: `{ every, reps }` or null, sets started on a clock
+(Simple & Sinister); the app's Start runs the day's clocked movements in order, a minute apart, logging
+each set (`logNext`) as its time runs out. `flows` can hold `kind: "clock"` for them; the log's own `flow`
+stays null (one movement after the other). New schemes: `interval:10x10/30`, `amrap:5`, `ladderup`,
+`train:9`; their targets come as usual.
+
 v0.899: each of the day read's `picks` adds `suggest`: `{ hiitWorkoutId, name, type, minutes }` or null, the
 conditioning rotation's workout for the day (done longest ago, gear on hand, 30 minutes or less, not the
 same type as the last one). Opening it opens that workout as the monthly benchmark's does.

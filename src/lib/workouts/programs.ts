@@ -49,7 +49,19 @@ export type Scheme =
   | { kind: "MAX" }
   /** Pyramid holds (v0.888): reps of `hold` seconds, coming down in rungs
    *  (McGill's 6-4-2), done round by round. Stored "pyramid:6-4-2x10". */
-  | { kind: "PYRAMID"; rungs: number[]; hold: number };
+  | { kind: "PYRAMID"; rungs: number[]; hold: number }
+  /** Sets started on a clock (Simple & Sinister, v0.901): `sets` sets of
+   *  `reps`, one every `every` seconds, hands switching each set. Stored
+   *  "interval:10x10/30". */
+  | { kind: "INTERVAL"; sets: number; reps: number; every: number }
+  /** Sets of as many good reps as you can (Armstrong, v0.901). Stored "amrap:5". */
+  | { kind: "AMRAP"; sets: number }
+  /** A pyramid up (Armstrong, v0.901): 1 rep, 2, 3… until a set is missed,
+   *  then one set of as many as you can. Stored "ladderup". */
+  | { kind: "LADDER_UP" }
+  /** Training sets (Armstrong, v0.901): `sets` sets at the training number,
+   *  about a third of your best set. Stored "train:9". */
+  | { kind: "TRAIN"; sets: number };
 
 export function schemeKey(s: Scheme): string {
   if (s.kind === "WAVE") return s.start ? `wave:${s.start}` : "wave";
@@ -61,6 +73,10 @@ export function schemeKey(s: Scheme): string {
   if (s.kind === "CLUBS") return "clubs";
   if (s.kind === "MAX") return "max";
   if (s.kind === "PYRAMID") return `pyramid:${s.rungs.join("-")}x${s.hold}`;
+  if (s.kind === "INTERVAL") return `interval:${s.sets}x${s.reps}/${s.every}`;
+  if (s.kind === "AMRAP") return `amrap:${s.sets}`;
+  if (s.kind === "LADDER_UP") return "ladderup";
+  if (s.kind === "TRAIN") return `train:${s.sets}`;
   return `same:${s.sets}x${s.reps}`;
 }
 
@@ -71,6 +87,15 @@ export function parseScheme(raw: string | null | undefined): Scheme | null {
   if (raw === "carry") return { kind: "CARRY" };
   if (raw === "clubs") return { kind: "CLUBS" };
   if (raw === "max") return { kind: "MAX" };
+  if (raw === "ladderup") return { kind: "LADDER_UP" };
+  {
+    const iv = /^interval:(\d{1,2})x(\d{1,2})\/(\d{2,3})$/.exec(raw);
+    if (iv && +iv[1] >= 1 && +iv[2] >= 1 && +iv[3] >= 10 && +iv[3] <= 300) return { kind: "INTERVAL", sets: +iv[1], reps: +iv[2], every: +iv[3] };
+    const am = /^amrap:(\d{1,2})$/.exec(raw);
+    if (am && +am[1] >= 1) return { kind: "AMRAP", sets: +am[1] };
+    const tr = /^train:(\d{1,2})$/.exec(raw);
+    if (tr && +tr[1] >= 1) return { kind: "TRAIN", sets: +tr[1] };
+  }
   let o: RegExpExecArray | null = /^ladder:([1-9])$/.exec(raw);
   if (o) return { kind: "LADDER", cap: +o[1] };
   o = /^density:(\d{1,2})$/.exec(raw);
@@ -122,6 +147,8 @@ export function cleanPlanScheme(raw: unknown, todayISO: string, current?: string
   }
   // The Odd squad block kinds are set by the program, not picked in a plan.
   if (s.kind === "LADDER" || s.kind === "DENSITY" || s.kind === "CARRY" || s.kind === "CLUBS" || s.kind === "MAX" || s.kind === "PYRAMID") return schemeKey(s);
+  // Program kinds too (v0.901): set by the program.
+  if (s.kind === "INTERVAL" || s.kind === "AMRAP" || s.kind === "LADDER_UP" || s.kind === "TRAIN") return schemeKey(s);
   if (s.sets < 1 || s.sets > 10) return null;
   if (s.kind === "RANGE" && !(s.min >= 1 && s.max >= s.min && s.max <= 50)) return null;
   if (s.kind === "SAME" && !(s.reps >= 1 && s.reps <= 50)) return null;
@@ -140,6 +167,10 @@ export function schemeLabel(s: Scheme): string {
   if (s.kind === "CLUBS") return "Clubs";
   if (s.kind === "MAX") return "Work up to a heavy single";
   if (s.kind === "PYRAMID") return `${s.rungs.join("-")} · ${s.hold} s holds`;
+  if (s.kind === "INTERVAL") return `${s.sets} × ${s.reps} · one every ${s.every} s`;
+  if (s.kind === "AMRAP") return `${s.sets} sets, as many as you can`;
+  if (s.kind === "LADDER_UP") return "1, 2, 3… until you miss, then one all-out set";
+  if (s.kind === "TRAIN") return `${s.sets} training sets`;
   return `${s.sets} × ${s.reps}`;
 }
 
@@ -229,6 +260,9 @@ export type Program = {
   /** Weekdays it suggests for conditioning (Tactical Barbell, v0.899), when
    *  the plan has none. */
   conditioningDays?: number[];
+  /** The last set of each main lift is as many reps as you can (a "+" set;
+   *  Metallicadpa's push/pull/legs, v0.901). */
+  plusLast?: boolean;
   /** Weekdays it suggests for easy cardio (v0.900), when the plan has none.
    *  Those days rotate the steady session (steadySession). */
   cardioDays?: number[];
@@ -393,6 +427,35 @@ const novice = (key: string, label: string, muscleGroup: MuscleGroup, match: str
 });
 const HINGE_GROUPS: MuscleGroup[] = ["LEGS", "DEADLIFT", "BACK"];
 const HAM_GROUPS: MuscleGroup[] = ["LEGS", "DEADLIFT"];
+/** Push/pull/legs accessories (v0.901), Metallicadpa's list with home-gym
+ *  stand-ins first where a cable is called for. */
+const PULL_ACCESSORIES: ProgramRole[] = [
+  extra("pulldown", "Pull-ups", "BACK", ["pull-up", "lat pulldown", "chin-up"], r(3, 8, 12), false, ["PULL"]),
+  extra("seatedrow", "Row", "BACK", ["seated row", "dumbbell row", "one arm dumbbell row", "trx row"], r(3, 8, 12), false, ["PULL"]),
+  extra("facepull", "Face pull", "SHOULDERS", ["face pull", "rear delt fly", "band pull-apart"], r(5, 15, 20), false, ["PULL"]),
+  extra("hammer", "Hammer curl", "ARMS", ["hammer curl"], r(4, 8, 12), false, ["PULL"]),
+  extra("curl", "Curl", "ARMS", ["dumbbell curl", "curl", "kettlebell curl"], r(4, 8, 12), false, ["PULL"]),
+];
+const PUSH_ACCESSORIES: ProgramRole[] = [
+  extra("incline", "Incline press", "CHEST", ["incline dumbbell press", "incline bench press"], r(3, 8, 12), false, ["PUSH"]),
+  extra("pushdown", "Triceps", "ARMS", ["tricep pushdown", "ez bar skull crusher", "skull crusher", "trx triceps extension"], r(3, 8, 12), false, ["PUSH"]),
+  extra("overhead", "Overhead triceps", "ARMS", ["overhead triceps extension", "kettlebell overhead extension"], r(3, 8, 12), false, ["PUSH"]),
+  extra("lateral", "Lateral raise", "SHOULDERS", ["lateral raise"], r(6, 15, 20), false, ["PUSH"]),
+];
+const LEGS_DAY: ProgramRole[] = [
+  novice("squat", "Squat", "LEGS", SQUAT, same(3, 5), true),
+  extra("rdl", "Romanian deadlift", "DEADLIFT", ["romanian deadlift", "dumbbell romanian deadlift"], r(3, 8, 12), true, ["HINGE"], HINGE_GROUPS),
+  extra("legpress", "Legs", "LEGS", LEG_PRESS, r(3, 8, 12), true, ["SQUAT"]),
+  extra("legcurl", "Hamstrings", "LEGS", LEG_CURL.filter((n) => n !== "romanian deadlift"), r(3, 8, 12), true, ["HINGE"], HAM_GROUPS),
+  extra("calf", "Calf raise", "LEGS", ["calf raise", "dumbbell calf raise"], r(5, 8, 12), true, ["SQUAT"]),
+];
+/** Simple & Sinister's session (v0.901): swings on the half minute, get-ups on the minute. */
+const SS_DAY: ProgramRole[] = [
+  { key: "swing", label: "One-arm swing", muscleGroup: "FULL_BODY", match: ["one-arm kettlebell swing", "kettlebell swing"], scheme: { kind: "INTERVAL", sets: 10, reps: 10, every: 30 }, lower: true },
+  { key: "getup", label: "Get-up", muscleGroup: "FULL_BODY", match: ["turkish get-up"], scheme: { kind: "INTERVAL", sets: 10, reps: 1, every: 60 } },
+];
+/** Armstrong's morning push-ups (v0.901): three max sets every day. */
+const ARMSTRONG_PUSH: ProgramRole = extra("pushup", "Push-ups", "CHEST", ["push-up", "push up"], { kind: "AMRAP", sets: 3 }, false, ["PUSH"]);
 
 const BASE_PROGRAMS: readonly Program[] = [
   {
@@ -601,6 +664,81 @@ const BASE_PROGRAMS: readonly Program[] = [
           { key: "core", label: "Core", muscleGroup: "CORE", match: CORE, scheme: r(3, 8, 12), optional: true },
         ],
       },
+    ],
+  },
+  {
+    key: "ppl-6",
+    name: "Push/pull/legs",
+    blurb:
+      "Metallicadpa's six-day push/pull/legs: pull, push, legs, then again, Sunday off. Deadlift and barbell row take turns on the pull days, " +
+      "bench and overhead press on the push days; the last set of each is as many reps as you can. " +
+      "Add 5 lb each session you get every rep (10 lb on the deadlift); the rest go up a rep at a time to the top of the range.",
+    weeks: 4,
+    lightWeeks: [],
+    testWeeks: [],
+    defaultDays: [1, 2, 3, 4, 5, 6],
+    deloadAfter: 3,
+    plusLast: true,
+    days: [
+      { name: "Pull · deadlift", roles: [novice("deadlift", "Deadlift", "DEADLIFT", DEAD, same(1, 5)), ...PULL_ACCESSORIES] },
+      {
+        name: "Push · bench",
+        roles: [
+          novice("bench", "Bench", "CHEST", BENCH, same(5, 5)),
+          extra("press2", "Overhead press", "SHOULDERS", PRESS, r(3, 8, 12), false, ["PUSH"]),
+          ...PUSH_ACCESSORIES,
+        ],
+      },
+      { name: "Legs", roles: LEGS_DAY },
+      { name: "Pull · row", roles: [novice("row", "Barbell row", "BACK", ROW, same(5, 5)), ...PULL_ACCESSORIES] },
+      {
+        name: "Push · press",
+        roles: [
+          novice("press", "Overhead press", "SHOULDERS", PRESS, same(5, 5)),
+          extra("bench2", "Bench", "CHEST", BENCH, r(3, 8, 12), false, ["PUSH"]),
+          ...PUSH_ACCESSORIES,
+        ],
+      },
+      { name: "Legs", roles: LEGS_DAY },
+    ],
+  },
+  {
+    key: "simple-sinister",
+    name: "Simple & Sinister",
+    blurb:
+      "Pavel Tsatsouline's kettlebell practice, five days a week: 100 one-arm swings, 10 every 30 seconds switching hands, " +
+      "a minute's rest, then 10 get-ups, one a minute switching hands. Move up a bell when a session feels easy.",
+    weeks: 4,
+    lightWeeks: [],
+    testWeeks: [],
+    defaultDays: [1, 2, 3, 4, 5],
+    days: [1, 2, 3, 4, 5].map((n) => ({ name: `Session ${n}`, roles: SS_DAY })),
+  },
+  {
+    key: "armstrong-pullups",
+    name: "Armstrong pull-ups",
+    blurb:
+      "Major Charles Armstrong's pull-up program, Monday to Friday: max sets, a pyramid, nine training sets with three grips, " +
+      "as many training sets as you can, then the week's hardest day again (swap Friday if another was harder). " +
+      "Three max sets of push-ups every day. The training number is about a third of your best set.",
+    weeks: 4,
+    lightWeeks: [],
+    testWeeks: [],
+    defaultDays: [1, 2, 3, 4, 5],
+    days: [
+      { name: "Max sets", roles: [extra("pullup", "Pull-up", "BACK", ["pull-up"], { kind: "AMRAP", sets: 5 }), ARMSTRONG_PUSH] },
+      { name: "Pyramid", roles: [extra("pullup", "Pull-up", "BACK", ["pull-up"], { kind: "LADDER_UP" }), ARMSTRONG_PUSH] },
+      {
+        name: "Three grips",
+        roles: [
+          extra("pullup", "Pull-up", "BACK", ["pull-up"], { kind: "TRAIN", sets: 3 }),
+          extra("chinup", "Close chin-up", "BACK", ["chin-up"], { kind: "TRAIN", sets: 3 }),
+          extra("wide", "Wide pull-up", "BACK", ["wide-grip pull-up"], { kind: "TRAIN", sets: 3 }),
+          ARMSTRONG_PUSH,
+        ],
+      },
+      { name: "Training sets", roles: [extra("pullup", "Pull-up", "BACK", ["pull-up"], { kind: "TRAIN", sets: 9 }), ARMSTRONG_PUSH] },
+      { name: "Hardest day", roles: [extra("pullup", "Pull-up", "BACK", ["pull-up"], { kind: "AMRAP", sets: 5 }), ARMSTRONG_PUSH] },
     ],
   },
   {
@@ -1183,6 +1321,8 @@ export function targetsFor(input: {
   /** Sessions in a row this main lift missed reps at its weight (v0.898);
    *  with the program's `deloadAfter`, that many drops it 10%. */
   misses?: number;
+  /** The most reps in one set lately (Armstrong's training number, v0.901). */
+  repBest?: number | null;
 }): TargetSet[] {
   const { program, week, scheme, unit, lower, trainingMax, last } = input;
   const bells = input.sizes && input.sizes.length > 0 ? input.sizes : null;
@@ -1213,6 +1353,29 @@ export function targetsFor(input: {
       { weight: at(0.85), reps: 3 },
       { weight: best, reps: 3, top: true },
     ];
+  }
+
+  // Simple & Sinister (v0.901): sets on a clock, the bell held until a
+  // session felt Easy, then the next bell owned.
+  if (scheme.kind === "INTERVAL") return targetsFor({ ...input, scheme: { kind: "SAME", sets: scheme.sets, reps: scheme.reps } });
+  // Armstrong (v0.901): beat last time, set by set.
+  if (scheme.kind === "AMRAP") {
+    return Array.from({ length: scheme.sets }, (_, i) => ({
+      weight: last[i]?.weight ?? null,
+      reps: Math.max(1, last[i]?.reps ?? 1),
+      plus: true,
+    }));
+  }
+  if (scheme.kind === "LADDER_UP") {
+    // Last time's highest rung (its last set was the all-out one), one higher.
+    const rungs = last.slice(0, -1).map((x) => x.reps ?? 0);
+    const top = Math.min(15, (rungs.length ? Math.max(...rungs) : 2) + 1);
+    return [...Array.from({ length: top }, (_, i) => ({ weight: null, reps: i + 1 })), { weight: null, reps: top, plus: true }];
+  }
+  if (scheme.kind === "TRAIN") {
+    // The training number: about a third of the best set lately.
+    const reps = input.repBest ? Math.max(1, Math.round(input.repBest / 3)) : Math.max(1, last[0]?.reps ?? 3);
+    return Array.from({ length: scheme.sets }, () => ({ weight: null, reps }));
   }
 
   if (scheme.kind === "PYRAMID") {
@@ -1342,7 +1505,8 @@ export function targetsFor(input: {
     sets = Math.max(2, sets - 1);
     weight = weight != null ? load(weight * 0.8) : null;
   }
-  return Array.from({ length: sets }, () => ({ weight, reps }));
+  const plusLast = !!program.plusLast && !!input.progress;
+  return Array.from({ length: sets }, (_, i) => ({ weight, reps, ...(plusLast && i === sets - 1 ? { plus: true } : {}) }));
 }
 
 // --- Odd squad's blocks (v0.732) ---------------------------------------------------

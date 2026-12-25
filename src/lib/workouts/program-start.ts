@@ -156,7 +156,9 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
     const sizes = p ? await bellSizesFor(p.name, p.equipment, unit) : null;
     const strength = strengthOf.get(it.id) ?? null;
     const last = lastOf.get(it.id) ?? [];
-    const scheme = it.scheme;
+    // Simple & Sinister's sets on a clock start like any sets of one weight (v0.901).
+    const scheme: Scheme | null | undefined =
+      it.scheme?.kind === "INTERVAL" ? { kind: "SAME", sets: it.scheme.sets, reps: it.scheme.reps } : it.scheme;
     const older = strength && !strength.recent ? " (older than 8 weeks)" : "";
 
     let kind: StartLift["kind"] = "own";

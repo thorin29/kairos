@@ -2103,6 +2103,10 @@ export type MovementLog = {
    *  plank) or null. The guided timer runs the day's pyramid movements one
    *  at a time. Absent when not a pyramid. */
   pyramid?: { hold: number; side: import("@/lib/workouts/pyramid").PyramidSide } | null;
+  /** Sets on a clock (Simple & Sinister, v0.901): one set every `every`
+   *  seconds, hands switching each set; the guided timer runs the day's
+   *  clocked movements one after another, a minute's rest between. */
+  interval?: { every: number; reps: number } | null;
   /** The order its workout is done in (v0.893): "pairs" or "circuit" (its
    *  plan's rotation workout), null for straight sets. The app lays the
    *  day's sets out in that order. */
@@ -2353,6 +2357,7 @@ export async function loadMovementLog(
       : null,
     sides: !pyramid && switchesSides(poolRow?.name ?? ""),
     pyramid: plannedScheme?.kind === "PYRAMID" ? { hold: plannedScheme.hold, side: pyramidSide(poolRow?.name ?? "") } : null,
+    interval: plannedScheme?.kind === "INTERVAL" ? { every: plannedScheme.every, reps: plannedScheme.reps } : null,
     flow: await slotFlow(userId, dateISO, slotId),
   };
 }
@@ -2403,6 +2408,20 @@ async function sameProgramWeekDate(
     if (programWeek(program, start, fromDateColumn(r.session.date), holds) === week) return r.session.date;
   }
   return null;
+}
+
+/** The most reps in one set of a movement in the 8 weeks before a day (v0.901). */
+async function bestSetReps(userId: string, movement: string, beforeISO: string): Promise<number | null> {
+  const row = (await prisma.sessionSet.findFirst({
+    where: {
+      poolExerciseId: movement,
+      reps: { not: null },
+      session: { userId, isRest: false, date: { gte: toDateColumn(addDays(beforeISO, -56)), lt: toDateColumn(beforeISO) } },
+    },
+    orderBy: { reps: "desc" },
+    select: { reps: true },
+  })) as { reps: number | null } | null;
+  return row?.reps ?? null;
 }
 
 /** The newest `count` sessions' sets of a movement since a day, before
@@ -2508,6 +2527,8 @@ export async function movementTarget(
     ownMain && program.deloadAfter && scheme.kind === "SAME"
       ? missesInARow(await recentSessionSets(userId, movement, fromProgram!.startedOn, dateISO, program.deloadAfter), scheme.sets, scheme.reps)
       : undefined;
+  // Armstrong's training number (v0.901): the most reps in one set lately.
+  const repBest = scheme.kind === "TRAIN" ? await bestSetReps(userId, movement, dateISO) : undefined;
   const planned0 = targetsFor({
     program,
     week,
@@ -2517,6 +2538,7 @@ export async function movementTarget(
     sizes,
     step,
     misses,
+    repBest,
     // A swap keeps the scheme but not the planned lift's training max.
     trainingMax:
       movement !== slotId
@@ -3670,7 +3692,8 @@ async function slotFlow(userId: string, dateISO: string, slotId: string): Promis
   // A program's lifts done together (v0.894): 5/3/1 assistance, Odd squad's density pair.
   const { dayFlows } = await import("@/lib/workouts/program-flow-run");
   const prog = (await dayFlows(userId, dateISO)).find((f) => f.moves.some((m) => m.slot === slotId));
-  if (prog) return prog.kind;
+  // Simple & Sinister's clocked pair (v0.901) is done one movement after the other.
+  if (prog) return prog.kind === "clock" ? null : prog.kind;
   const { planDow } = await import("@/lib/workouts/day-swap-run");
   const row = (await prisma.plannedExercise.findFirst({
     where: { poolExerciseId: slotId, plannedWorkout: { userId, dayOfWeek: await planDow(userId, dateISO), ...parityWhere(dateISO) } },

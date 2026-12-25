@@ -2,6 +2,13 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.901.0
+
+- Push/pull/legs (Metallicadpa's six days): pull, push, legs twice, Sunday off. Deadlift and barbell row take turns on the pull days, bench and overhead press on the push days, the last set of each as many reps as you can; 5 lb more each session you get every rep (10 lb on the deadlift), and the accessories go up a rep at a time.
+- Simple & Sinister: five days of 100 one-arm swings, 10 every 30 seconds switching hands, a minute's rest, then 10 get-ups, one a minute. Start runs it on the clock and ticks each set as it's done; the bell moves up to the next one you own after a session that felt easy.
+- Armstrong pull-ups: max sets Monday, a pyramid Tuesday, nine training sets with three grips Wednesday, as many training sets as you can Thursday and the hardest day again Friday, with three max sets of push-ups every day. The training number is about a third of your best set.
+- New library movements: one-arm kettlebell swing, wide-grip pull-up and dumbbell calf raise.
+
 ## 0.900.0
 
 - Tactical Barbell Operator's easy day: setup suggests Tuesday for hard conditioning and Thursday for steady cardio. The Cardio day names its session for the program's week: easy 30 minutes in the block's first two weeks, 35 in the next two, 40 in the last two, rowing and running taking turns week by week when you have a rower.
