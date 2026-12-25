@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.895.0
+
+- Lifts done together get one card on the day's list, named for them ("push-ups + pull-ups"), with a line per lift for its sets and one Logged when both are done. A card of more than three uses the group's name. The density pair's screen is named for its two lifts too.
+
 ## 0.894.0
 
 - Program lifts that go together open together, in the order you do them. 5/3/1's two assistance lifts alternate a set of each (dips and chins, good mornings and leg raises, dumbbell bench and rows, leg press and leg curls), and 5/3/1 for Beginners' push, pull and single-leg or core work goes round by round. Odd squad's density pair alternates sets of 5, and its Start counts down the minutes: each Round done logs and ticks 5 of each. On the day's list, these lifts say what they go with.

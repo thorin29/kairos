@@ -581,6 +581,23 @@ export function DayLog({
   }
 
   const flows = data?.state.flows ?? [];
+  // Lifts done together (v0.895): the first of each in the list carries the
+  // card; the others are left off.
+  const flowAnchor = new Map<string, number>();
+  const flowHidden = new Set<string>();
+  {
+    const seen = new Set<number>();
+    for (const it of sections.flatMap((x) => x.items)) {
+      if (it.type !== "movement") continue;
+      const fi = flows.findIndex((f) => f.moves.some((m) => m.slot === it.poolExerciseId));
+      if (fi < 0) continue;
+      if (seen.has(fi)) flowHidden.add(it.poolExerciseId);
+      else {
+        seen.add(fi);
+        flowAnchor.set(it.poolExerciseId, fi);
+      }
+    }
+  }
   if (openFlow != null && flows[openFlow]) {
     const f = flows[openFlow];
     const allItems = sections.flatMap((s) => s.items).filter((it) => it.type === "movement") as {
@@ -602,7 +619,7 @@ export function DayLog({
         userId={userId}
         dateISO={date}
         late={late}
-        title={f.kind === "density" ? "Density pair" : fmoves.map((m) => m.ex.name).join(" + ")}
+        title={flowTitle(f, fmoves.map((m) => m.ex.name))}
         workoutId={fmoves[0]?.workoutId ?? ""}
         flowKind={f.kind}
         moves={fmoves}
@@ -1008,7 +1025,11 @@ export function DayLog({
             className={`space-y-5 ${state?.rested ? "opacity-40" : ""} ${future ? "opacity-55 [&_*]:pointer-events-none" : ""}`}
             aria-disabled={future || undefined}
           >
-            {withConditioning.map((s) => (
+            {withConditioning
+              // A section whose lifts all moved to a card with others (v0.895)
+              // isn't shown empty.
+              .filter((s) => s.kind === "CARDIO" || s.kind === "CONDITIONING" || s.items.length === 0 || s.items.some((it) => it.type !== "movement" || !flowHidden.has(it.poolExerciseId)))
+              .map((s) => (
               <section key={s.key}>
                 <h4 className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">{s.title}</h4>
                 <div className="space-y-2">
@@ -1240,6 +1261,54 @@ export function DayLog({
                         </div>
                       );
                     }
+                    // Lifts done together (v0.895): one card where the first
+                    // of them sits, named for them; the others aren't listed.
+                    if (flowHidden.has(it.poolExerciseId)) return null;
+                    const fa = flowAnchor.get(it.poolExerciseId);
+                    if (fa != null && flows[fa]) {
+                      const f = flows[fa];
+                      const parts = f.moves.map((mv) => {
+                        const pe = byId.get(mv.workoutId)?.exercises.find((e) => e.poolExerciseId === mv.slot);
+                        const st = data.state.movements[mv.slot];
+                        const done = !!st && st.setCount > 0;
+                        return {
+                          name: st?.loggedAs ?? pe?.name ?? "",
+                          done: done && !st.open,
+                          line: done ? st.summary : st?.last ? `last time ${st.last}` : "not logged yet",
+                        };
+                      });
+                      const allDone = parts.every((x) => x.done);
+                      return (
+                        <button
+                          key={`flow:${fa}`}
+                          type="button"
+                          // !pointer-events-auto: a day still to come still opens (v0.730).
+                          onClick={() => {
+                            // A day still to come opens its first lift read-only (v0.730).
+                            const ex0 = w?.exercises.find((e) => e.poolExerciseId === it.poolExerciseId);
+                            if (future) {
+                              if (ex0) setOpen({ workoutId: it.workoutId, exercise: ex0, metric: it.metric });
+                            } else setOpenFlow(fa);
+                          }}
+                          className="flex min-h-[3.5rem] w-full items-center gap-3 rounded-xl border border-hairline bg-surface px-4 py-3 text-left transition-colors hover:border-accent !pointer-events-auto"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block line-clamp-2 text-sm font-semibold">{flowTitle(f, parts.map((x) => x.name))}</span>
+                            {parts.map((x, i) => (
+                              <span key={i} className="tabular block truncate text-xs text-muted">
+                                {x.name} · {x.line}
+                              </span>
+                            ))}
+                          </span>
+                          {allDone && (
+                            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                              Logged
+                            </span>
+                          )}
+                          <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted" />
+                        </button>
+                      );
+                    }
                     const ex = w?.exercises.find((e) => e.poolExerciseId === it.poolExerciseId);
                     if (!ex) return null;
                     const m = data.state.movements[it.poolExerciseId];
@@ -1256,30 +1325,13 @@ export function DayLog({
                       <button
                         key={`${it.workoutId}:${it.poolExerciseId}`}
                         type="button"
-                        onClick={() => {
-                          // Done with another lift (v0.894): open them together.
-                          const fi = (data.state.flows ?? []).findIndex((f) => f.moves.some((x) => x.slot === it.poolExerciseId));
-                          if (fi >= 0 && !future) setOpenFlow(fi);
-                          else setOpen({ workoutId: it.workoutId, exercise: ex, metric: it.metric });
-                        }}
+                        onClick={() => setOpen({ workoutId: it.workoutId, exercise: ex, metric: it.metric })}
                         // A day still to come: only a movement opens, read-only (v0.730).
                         className="flex min-h-[3.5rem] w-full items-center gap-3 rounded-xl border border-hairline bg-surface px-4 py-3 text-left transition-colors hover:border-accent !pointer-events-auto"
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block line-clamp-2 text-sm font-semibold">{it.name}</span>
                           <span className="tabular block truncate text-xs text-muted">{detail}</span>
-                          {(() => {
-                            // Done with other lifts (v0.894): say so; it opens them together.
-                            const f = (data.state.flows ?? []).find((x) => x.moves.some((m) => m.slot === it.poolExerciseId));
-                            if (!f) return null;
-                            const others = f.moves
-                              .filter((m) => m.slot !== it.poolExerciseId)
-                              .map((m) => byId.get(m.workoutId)?.exercises.find((e) => e.poolExerciseId === m.slot)?.name ?? "")
-                              .filter(Boolean)
-                              .join(", ");
-                            const how = f.kind === "circuit" ? "In a circuit with" : f.kind === "density" ? "Density pair with" : "Alternates with";
-                            return <span className="block truncate text-xs font-semibold text-accent">{how} {others.toLowerCase()}</span>;
-                          })()}
                         </span>
                         {logged && !m.open && (
                           <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
@@ -1797,6 +1849,13 @@ function lastText(s: MovementSetRow | undefined, metric: Metric): string {
  * first. Log finishes: it saves anything typed but not ticked, then goes
  * back to the day.
  */
+/** A card for lifts done together (v0.895): named for them ("push-ups +
+ *  pull-ups"); more than three, by the group's name. */
+function flowTitle(f: { title: string; kind: string }, names: string[]): string {
+  const n = names.filter(Boolean);
+  return n.length > 0 && n.length <= 3 ? n.join(" + ") : f.title;
+}
+
 /**
  * A Core day on one screen (v0.639): each movement in its own section, the
  * way 5/3/1's warm-up and main sets are, and one Log for the whole workout.

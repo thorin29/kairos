@@ -1,5 +1,12 @@
 # Decisions
 
+## 0.895.0 / app 0.656.0 — One card for lifts done together
+
+0.894.0 kept each paired lift on the day's list under its muscle group, both opening the same screen: two cards for one thing. Owner: one card, labeled by what's in it — the lifts' names, not "alternating"; only a card of more than three gets the group's name.
+
+- The first of a flow's lifts in the list carries the card; the others are left off, and a section left empty is hidden. The card is "<lift> + <lift>" (up to three) with a line per lift (today's sets, or last time's) and Logged when all are done. More than three: the flow's title ("Assistance", "Density pair").
+- The combined screen uses the same title.
+
 ## 0.894.0 / app 0.655.0 — Program lifts done together
 
 Release 2 of laying workouts out in the order they're done (0.893.0 did rotation days). Owner: 5/3/1 assistance alternates; Odd squad's density pair is one alternating block with one timer.
