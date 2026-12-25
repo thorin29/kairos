@@ -545,6 +545,8 @@ export type ProgramChoice = {
   maxTest?: boolean;
   /** Conditioning weekdays it suggests (v0.899). */
   conditioningDays?: number[];
+  /** Easy-cardio weekdays it suggests (v0.900). */
+  cardioDays?: number[];
   days: {
     name: string;
     row: boolean;
@@ -644,6 +646,7 @@ export async function loadProgramChoices(userId?: string | null, opts: { fresh?:
     ...(p.builder ? { builder: true } : {}),
     ...(p.maxTest ? { maxTest: true } : {}),
     ...(p.conditioningDays ? { conditioningDays: p.conditioningDays } : {}),
+    ...(p.cardioDays ? { cardioDays: p.cardioDays } : {}),
     days: p.days.map((d, di) => ({
       name: d.name,
       row: !!d.row,

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.899.0";
+export const APP_VERSION = "0.900.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -237,6 +237,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.900.0",
+    summary: [
+      "Tactical Barbell Operator's easy day: setup suggests Tuesday for hard conditioning and Thursday for steady cardio. The Cardio day names its session for the program's week: easy 30 minutes in the block's first two weeks, 35 in the next two, 40 in the last two, rowing and running taking turns week by week when you have a rower.",
+    ],
+  },
+  {
     version: "0.899.0",
     summary: [
       "Tactical Barbell Operator: squat, bench and weighted pull-up three days a week, deadlift in place of the pull-up on day 3, in 6-week blocks of 3 sets from 70% to 95% of the training max, then +5 lb upper and +10 lb lower. Setup suggests Tuesday and Thursday for conditioning.",
@@ -412,9 +418,5 @@ export const CHANGES: Change[] = [
   {
     version: "0.879.8",
     summary: ["A page left open across an update (the app's Family map, a wall tablet) reloads itself when it comes back on screen or within 15 minutes, never while you're typing, so fixes show without closing the app."],
-  },
-  {
-    version: "0.879.7",
-    summary: ["Home page: each person's card counts workouts like their page and the app do, a game from the calendar included (it said 1/1 where the page said 1/2)."],
   },
 ];

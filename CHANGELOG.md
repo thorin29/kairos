@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.900.0
+
+- Tactical Barbell Operator's easy day: setup suggests Tuesday for hard conditioning and Thursday for steady cardio. The Cardio day names its session for the program's week: easy 30 minutes in the block's first two weeks, 35 in the next two, 40 in the last two, rowing and running taking turns week by week when you have a rower.
+
 ## 0.899.0
 
 - Tactical Barbell Operator: squat, bench and weighted pull-up three days a week, deadlift in place of the pull-up on day 3, in 6-week blocks of 3 sets from 70% to 95% of the training max, then +5 lb upper and +10 lb lower. Setup suggests Tuesday and Thursday for conditioning.

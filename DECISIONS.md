@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.900.0 — Operator's steady session
+
+Tactical Barbell pairs its strength templates with easy, steady conditioning (30–60 minutes at talking pace). Operator now suggests one hard conditioning day (Tuesday, the rotation) and one Cardio day (Thursday). The Cardio day is named for its next date's session the way a cardio plan names it (cardio-plan-run.ts `syncCardioPlan`): 30 minutes in weeks 1–2, 35 in 3–4, 40 in 5–6 of the block, within the book's range; that build-up is Kairos's own choice, not the book's. With a rower, rowing and running alternate by week parity; without, it's a run. A cardio plan (Couch to 5K, Aerobic base) wins over it. Names go back to "Cardio" when the program ends. No app change: the app shows the entry's name.
+
 ## 0.899.0 — Tactical Barbell Operator and the conditioning rotation
 
 Operator as K. Black wrote it: the cluster squat, bench, weighted pull-up, deadlift on day 3 in place of the pull-up; 3 sets (the low end of the book's 3–5) at 70/80/90, 75/85/95% of the training max for 5, 5, 3, 5, 3, 1; the block's raise is the usual +5 upper, +10 lower. No assistance lifts: arms and core come from the plan's parts. The weighted pull-up's percentages apply to the logged (added) weight, since Kairos keeps no body weight; the book counts body weight in the max.

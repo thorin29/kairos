@@ -229,6 +229,12 @@ export type Program = {
   /** Weekdays it suggests for conditioning (Tactical Barbell, v0.899), when
    *  the plan has none. */
   conditioningDays?: number[];
+  /** Weekdays it suggests for easy cardio (v0.900), when the plan has none.
+   *  Those days rotate the steady session (steadySession). */
+  cardioDays?: number[];
+  /** Easy cardio by the program's week (Tactical Barbell's steady work,
+   *  v0.900): see steadySession. */
+  steady?: boolean;
 };
 
 const SQUAT = ["back squat", "squat", "front squat", "goblet squat"];
@@ -307,6 +313,18 @@ const OPERATOR_WAVE: WaveSet[][] = [
   [0.85, 3],
   [0.95, 1],
 ].map(([pct, reps]) => Array.from({ length: 3 }, (_, i) => ({ reps, pct, ...(i === 2 ? { top: true } : {}) })));
+
+/**
+ * The steady session (v0.900): Tactical Barbell pairs Operator with easy,
+ * steady cardio (30–60 minutes, talking pace). 30 minutes in a block's first
+ * two weeks, 35 in the next two, 40 in the last two; rowing and running take
+ * turns week by week when there's a rower, else it's a run.
+ */
+export function steadySession(week: number, parity: 0 | 1, rower: boolean): string {
+  const minutes = week <= 2 ? 30 : week <= 4 ? 35 : 40;
+  const how = rower && parity === 0 ? "row" : "run";
+  return `Easy ${minutes} min ${how}`;
+}
 
 /** Wave loading: two waves of 3, 2, 1 in one session, the second a little
  *  heavier; each week a little heavier again; week 4 light. */
@@ -591,12 +609,14 @@ const BASE_PROGRAMS: readonly Program[] = [
     blurb:
       "K. Black's Operator: squat, bench and weighted pull-up three days a week, deadlift in place of the pull-up on day 3. " +
       "6-week blocks of 3 sets, 70% to 95% of the training max, then +5 lb upper and +10 lb lower. " +
-      "Conditioning between the lifting days rotates through your workouts.",
+      "Between the lifting days: hard conditioning that rotates through your workouts, and an easy steady session.",
     weeks: 6,
     lightWeeks: [],
     testWeeks: [],
     defaultDays: [1, 3, 5],
-    conditioningDays: [2, 4],
+    conditioningDays: [2],
+    cardioDays: [4],
+    steady: true,
     wave: OPERATOR_WAVE,
     days: [
       {

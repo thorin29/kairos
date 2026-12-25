@@ -1,6 +1,8 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { dayOfWeek, fromDateColumn, toDateColumn, todayISO } from "@/lib/dates";
+import { addDays, dayOfWeek, fromDateColumn, toDateColumn, todayISO } from "@/lib/dates";
+import { programWeek, steadySession } from "@/lib/workouts/programs";
+import { weekParity } from "@/lib/workouts/week-parity";
 import { getSetting, setSetting } from "@/lib/settings";
 import { CARDIO_CATEGORIES } from "@/lib/workouts/blocks";
 import { enduranceCardioRow } from "@/lib/workouts/other-days";
@@ -76,6 +78,16 @@ export async function syncCardioPlan(userId: string): Promise<void> {
   const plan = await cardioPlanOf(userId);
   const today = todayISO();
   let want: (r: Row) => string = () => "Cardio";
+  // A program's steady session (Operator, v0.900), when no cardio plan runs:
+  // each Cardio day named for its next date's session.
+  const steady = plan ? null : await steadyOf(userId);
+  if (steady) {
+    want = (r) => {
+      const next = addDays(today, (r.dayOfWeek - dayOfWeek(today) + 7) % 7);
+      const week = programWeek(steady.program, steady.blockStartedOn, next, steady.holds);
+      return `Cardio \u00b7 ${steadySession(week, weekParity(next), steady.rower)}`;
+    };
+  }
   if (plan) {
     const days = await cardioDays(userId, plan.startedOn, today);
     const byDow = sessionsByWeekday(
@@ -88,6 +100,16 @@ export async function syncCardioPlan(userId: string): Promise<void> {
   }
   for (const r of rows) {
     const name = want(r);
-    if (r.name !== name && (plan || r.name.includes(" · "))) await prisma.plannedWorkout.update({ where: { id: r.id }, data: { name } });
+    if (r.name !== name && (plan || steady || r.name.includes(" · "))) await prisma.plannedWorkout.update({ where: { id: r.id }, data: { name } });
   }
+}
+
+/** The running program with a steady session, and whether there's a rower. */
+async function steadyOf(userId: string) {
+  const { loadActivePrograms } = await import("@/lib/workouts/program-run");
+  const active = (await loadActivePrograms(userId)).find((a) => a.program.steady);
+  if (!active) return null;
+  const { loadEquipment } = await import("@/lib/workouts/library-run");
+  const rower = (await loadEquipment()).some((e) => e.key === "rower" && e.have);
+  return { program: active.program, blockStartedOn: active.blockStartedOn, holds: active.holds, rower };
 }

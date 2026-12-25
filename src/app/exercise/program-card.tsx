@@ -1662,7 +1662,9 @@ function ProgramSetupSteps({
   const bestOf = (id: string) => allOptions.find((o) => o.id === id)?.best ?? null;
 
   const rowDays = [...new Set(program.days.flatMap((d, i) => (d.row ? [days[i]] : [])))];
-  const cardioDays = cardio ?? [...new Set([...current.cardioDays, ...rowDays])].sort();
+  // A program that suggests easy-cardio days (Operator, v0.900) starts with them when the plan has none.
+  const startCardio = current.cardioDays.length ? current.cardioDays : (program.cardioDays ?? []);
+  const cardioDays = cardio ?? [...new Set([...startCardio, ...rowDays])].sort();
 
   const mains = useMemo(() => {
     const seen = new Map<string, string>();

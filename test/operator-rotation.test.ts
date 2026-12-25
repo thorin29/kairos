@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { programByKey, raisedMaxes, targetsFor } from "@/lib/workouts/programs";
+import { programByKey, raisedMaxes, steadySession, targetsFor } from "@/lib/workouts/programs";
 import { rotationPick, type WodChoice } from "@/lib/workouts/wod-run";
 
 const op = programByKey("tb-operator")!;
@@ -12,7 +12,9 @@ describe("Tactical Barbell Operator (v0.899)", () => {
       ["squat", "bench", "deadlift"],
     ]);
     expect(op.weeks).toBe(6);
-    expect(op.conditioningDays).toEqual([2, 4]);
+    expect(op.conditioningDays).toEqual([2]);
+    expect(op.cardioDays).toEqual([4]);
+    expect(op.steady).toBe(true);
   });
   it("runs 70-80-90, 75-85-95 at 3 sets of 5, 5, 3, 5, 3, 1", () => {
     const week = (w: number) => targetsFor({ program: op, week: w, scheme: { kind: "WAVE" }, unit: "lb", trainingMax: 200, last: [] });
@@ -75,5 +77,22 @@ describe("conditioning rotation (v0.899)", () => {
     const list = [c("a", "AMRAP", "2026-12-01"), c("b", "EMOM", "2026-12-05")];
     expect(rotationPick(list, have, "2026-12-20")?.name).toBe("a");
     expect(rotationPick([c("a", "AMRAP", "2026-12-20"), c("b", "EMOM", "2026-12-05")], have, "2026-12-20")?.name).toBe("a");
+  });
+});
+
+describe("Operator's steady session (v0.900)", () => {
+  it("builds 30, 35, 40 minutes through the block", () => {
+    expect([1, 2, 3, 4, 5, 6].map((w) => steadySession(w, 1, false))).toEqual([
+      "Easy 30 min run",
+      "Easy 30 min run",
+      "Easy 35 min run",
+      "Easy 35 min run",
+      "Easy 40 min run",
+      "Easy 40 min run",
+    ]);
+  });
+  it("rows and runs take turns by week with a rower", () => {
+    expect(steadySession(1, 0, true)).toBe("Easy 30 min row");
+    expect(steadySession(1, 1, true)).toBe("Easy 30 min run");
   });
 });
