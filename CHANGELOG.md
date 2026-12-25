@@ -2,6 +2,11 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.899.0
+
+- Tactical Barbell Operator: squat, bench and weighted pull-up three days a week, deadlift in place of the pull-up on day 3, in 6-week blocks of 3 sets from 70% to 95% of the training max, then +5 lb upper and +10 lb lower. Setup suggests Tuesday and Thursday for conditioning.
+- Conditioning rotates: an empty Conditioning day suggests the workout done longest ago that your gear allows, 30 minutes or less and not the same kind as last time, with a Start button. Another, Generator and Create new are still there.
+
 ## 0.898.0
 
 - Two novice programs: StrongLifts 5×5 and Starting Strength. Workout A and B alternate three days a week (A-B-A, then B-A-B), the squat every session. Each lift goes up 5 lb a session when you get every rep (10 lb on the deadlift), and a lift that misses reps 3 sessions in a row drops 10%.

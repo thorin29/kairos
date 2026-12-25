@@ -519,7 +519,7 @@ function BuildOne({
 
 // --- the day page's cards ------------------------------------------------------
 
-type Opened = "pick" | "build" | "own" | null;
+type Opened = "pick" | "build" | "own" | "suggest" | null;
 
 /**
  * Conditioning, one full page (v0.686, like the app's): a Pick · Generator
@@ -661,10 +661,16 @@ export function PickConditioningCard({
           }}
         />
       )}
+      {/* The rotation's pick (v0.899): done longest ago, not the same kind as last time. */}
+      {!skipped && !done && plan.suggest && (
+        <button type="button" onClick={() => setOpened("suggest")} className={`${PRIMARY} w-full justify-center`}>
+          {`Start ${plan.suggest.name}${plan.suggest.minutes ? ` \u00b7 ${plan.suggest.minutes} min` : ""}`}
+        </button>
+      )}
       {!skipped && (
         <div className="grid grid-cols-3 gap-2">
-          <button type="button" onClick={() => setOpened("pick")} className={done ? QUIET : PRIMARY}>
-            Pick one
+          <button type="button" onClick={() => setOpened("pick")} className={done || plan.suggest ? QUIET : PRIMARY}>
+            {plan.suggest && !done ? "Another" : "Pick one"}
           </button>
           <button type="button" onClick={() => setOpened("build")} className={QUIET}>
             Generator
@@ -692,6 +698,16 @@ export function PickConditioningCard({
         <Modal title="Create new" onClose={() => setOpened(null)}>
           {writeOwn(dateISO, finish)}
         </Modal>
+      )}
+      {opened === "suggest" && plan.suggest && (
+        <PickOne
+          userId={userId}
+          dateISO={dateISO}
+          completedOnISO={completedOnISO}
+          openId={plan.suggest.hiitWorkoutId}
+          onDone={finish}
+          onClose={() => setOpened(null)}
+        />
       )}
     </div>
   );

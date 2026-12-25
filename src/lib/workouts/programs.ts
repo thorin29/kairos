@@ -226,6 +226,9 @@ export type Program = {
   /** Novice programs (v0.898): a main lift that missed reps this many
    *  sessions in a row at one weight drops 10% (StrongLifts). */
   deloadAfter?: number;
+  /** Weekdays it suggests for conditioning (Tactical Barbell, v0.899), when
+   *  the plan has none. */
+  conditioningDays?: number[];
 };
 
 const SQUAT = ["back squat", "squat", "front squat", "goblet squat"];
@@ -234,6 +237,7 @@ const DEAD = ["deadlift", "trap bar deadlift", "sumo deadlift"];
 const PRESS = ["overhead press", "shoulder press", "military press", "press", "dumbbell shoulder press"];
 const ROW = ["bent over row", "barbell row", "dumbbell row", "row", "seated row"];
 const PULL = ["pull-up", "pull up", "chin-up", "chin up", "lat pulldown"];
+const WPU = ["weighted pull-up", "pull-up", "pull up", "chin-up", "chin up"];
 const CHIN = ["chin-up", "chin up", "pull-up", "pull up", "lat pulldown"];
 const LUNGE = ["lunge", "dumbbell lunge", "walking lunge", "split squat", "bulgarian split squat", "step-up"];
 const CURL = ["ez bar curl", "curl", "dumbbell curl", "barbell curl"];
@@ -292,6 +296,17 @@ export function withSeventh(program: Program, kind: SeventhKind | null): Program
     seventhKind: kind,
   };
 }
+
+/** Tactical Barbell's Operator (K. Black): two 3-week waves of the training
+ *  max, 70-80-90 then 75-85-95, fives then threes then singles. */
+const OPERATOR_WAVE: WaveSet[][] = [
+  [0.7, 5],
+  [0.8, 5],
+  [0.9, 3],
+  [0.75, 5],
+  [0.85, 3],
+  [0.95, 1],
+].map(([pct, reps]) => Array.from({ length: 3 }, (_, i) => ({ reps, pct, ...(i === 2 ? { top: true } : {}) })));
 
 /** Wave loading: two waves of 3, 2, 1 in one session, the second a little
  *  heavier; each week a little heavier again; week 4 light. */
@@ -567,6 +582,34 @@ const BASE_PROGRAMS: readonly Program[] = [
           { key: "curl", label: "Arms", muscleGroup: "ARMS", match: CURL, scheme: r(3, 8, 12), optional: true },
           { key: "core", label: "Core", muscleGroup: "CORE", match: CORE, scheme: r(3, 8, 12), optional: true },
         ],
+      },
+    ],
+  },
+  {
+    key: "tb-operator",
+    name: "Tactical Barbell Operator",
+    blurb:
+      "K. Black's Operator: squat, bench and weighted pull-up three days a week, deadlift in place of the pull-up on day 3. " +
+      "6-week blocks of 3 sets, 70% to 95% of the training max, then +5 lb upper and +10 lb lower. " +
+      "Conditioning between the lifting days rotates through your workouts.",
+    weeks: 6,
+    lightWeeks: [],
+    testWeeks: [],
+    defaultDays: [1, 3, 5],
+    conditioningDays: [2, 4],
+    wave: OPERATOR_WAVE,
+    days: [
+      {
+        name: "Day 1",
+        roles: [main("squat", "Squat", "LEGS", SQUAT, true), main("bench", "Bench", "CHEST", BENCH), main("pull", "Weighted pull-up", "BACK", WPU)],
+      },
+      {
+        name: "Day 2",
+        roles: [main("squat", "Squat", "LEGS", SQUAT, true), main("bench", "Bench", "CHEST", BENCH), main("pull", "Weighted pull-up", "BACK", WPU)],
+      },
+      {
+        name: "Day 3",
+        roles: [main("squat", "Squat", "LEGS", SQUAT, true), main("bench", "Bench", "CHEST", BENCH), main("deadlift", "Deadlift", "DEADLIFT", DEAD, true)],
       },
     ],
   },

@@ -543,6 +543,8 @@ export type ProgramChoice = {
   builder?: boolean;
   /** The Max test week (v0.869): a test can be skipped for the week. */
   maxTest?: boolean;
+  /** Conditioning weekdays it suggests (v0.899). */
+  conditioningDays?: number[];
   days: {
     name: string;
     row: boolean;
@@ -641,6 +643,7 @@ export async function loadProgramChoices(userId?: string | null, opts: { fresh?:
     defaultDays: p.defaultDays,
     ...(p.builder ? { builder: true } : {}),
     ...(p.maxTest ? { maxTest: true } : {}),
+    ...(p.conditioningDays ? { conditioningDays: p.conditioningDays } : {}),
     days: p.days.map((d, di) => ({
       name: d.name,
       row: !!d.row,

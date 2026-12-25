@@ -1,5 +1,11 @@
 # Decisions
 
+## 0.899.0 — Tactical Barbell Operator and the conditioning rotation
+
+Operator as K. Black wrote it: the cluster squat, bench, weighted pull-up, deadlift on day 3 in place of the pull-up; 3 sets (the low end of the book's 3–5) at 70/80/90, 75/85/95% of the training max for 5, 5, 3, 5, 3, 1; the block's raise is the usual +5 upper, +10 lower. No assistance lifts: arms and core come from the plan's parts. The weighted pull-up's percentages apply to the logged (added) weight, since Kairos keeps no body weight; the book counts body weight in the max.
+
+The rotation (wod-run.ts `rotationPick`) is the server's, for every Conditioning entry with no workout chosen ahead, not only Operator's: least recently done first (never done first), gear on hand, 30 minutes or less, no hero or benchmark workouts, and not the same type as the last one done. It reads only what was done before the day, so the pick holds all day. It's a suggestion: Another, Generator and Create new stay. A steady (easy cardio) rotation for the second conditioning day is next.
+
 ## 0.898.0 — Novice programs and alternating weeks
 
 StrongLifts 5×5 and Starting Strength alternate Workout A and B each session. The weekly plan is one set of entries per weekday, so alternation is a week parity on the entry (`PlannedWorkout.weekParity`, migration 213): with three days a week, A-B-A then B-A-B is each weekday flipping weekly. Weeks count from a fixed Sunday (src/lib/workouts/week-parity.ts), so a date's parity never depends on when anything started. Each weekday holds both workouts; a muscle group done the same in both (the squat) is one entry every week, the rest are "Chest · A"-style entries for their weeks. Day reads filter through `dayPlanWhere` and the handful of direct weekday reads; the weekly plan shows both.

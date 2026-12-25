@@ -1300,6 +1300,10 @@ v0.897: the dashboard read (`GET /api/v1/dashboard`) adds `holiday`: null, or `{
 (with {name}; null keeps the usual greeting), icon (one SVG path, 24 × 24, stroked), image (the
 owner's picture, /api/v1/avatars/…), color }`.
 
+v0.899: each of the day read's `picks` adds `suggest`: `{ hiitWorkoutId, name, type, minutes }` or null, the
+conditioning rotation's workout for the day (done longest ago, gear on hand, 30 minutes or less, not the
+same type as the last one). Opening it opens that workout as the monthly benchmark's does.
+
 v0.894: the day read (`GET /api/v1/workouts`) adds `flows`: `[{ kind: "pairs"|"circuit"|"density", title,
 moves: [{ slot, workoutId }] }]`, program lifts done together today (5/3/1 assistance, Odd squad's
 density pair). The movement log's `flow` can also be "density".

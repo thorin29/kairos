@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.898.0";
+export const APP_VERSION = "0.899.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -237,6 +237,13 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.899.0",
+    summary: [
+      "Tactical Barbell Operator: squat, bench and weighted pull-up three days a week, deadlift in place of the pull-up on day 3, in 6-week blocks of 3 sets from 70% to 95% of the training max, then +5 lb upper and +10 lb lower. Setup suggests Tuesday and Thursday for conditioning.",
+      "Conditioning rotates: an empty Conditioning day suggests the workout done longest ago that your gear allows, 30 minutes or less and not the same kind as last time, with a Start button. Another, Generator and Create new are still there.",
+    ],
+  },
+  {
     version: "0.898.0",
     summary: [
       "Two novice programs: StrongLifts 5×5 and Starting Strength. Workout A and B alternate three days a week (A-B-A, then B-A-B), the squat every session. Each lift goes up 5 lb a session when you get every rep (10 lb on the deadlift), and a lift that misses reps 3 sessions in a row drops 10%.",
@@ -409,9 +416,5 @@ export const CHANGES: Change[] = [
   {
     version: "0.879.7",
     summary: ["Home page: each person's card counts workouts like their page and the app do, a game from the calendar included (it said 1/1 where the page said 1/2)."],
-  },
-  {
-    version: "0.879.6",
-    summary: ["Date pickers stay on screen: near a side of a phone, the calendar slides in instead of running off the edge."],
   },
 ];

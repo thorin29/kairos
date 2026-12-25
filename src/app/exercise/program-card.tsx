@@ -1631,7 +1631,10 @@ function ProgramSetupSteps({
   // "none", "" (just a check) or a routine; starts from the plan's own (v0.622).
   const [warmup, setWarmup] = useState<string>(current.warmup ? (current.warmupRoutine ?? "") : "");
   const [cardio, setCardio] = useState<number[] | null>(null);
-  const [conditioning, setConditioning] = useState<number[]>(current.conditioningDays);
+  // A program that suggests conditioning days (Operator, v0.899) starts with them when the plan has none.
+  const [conditioning, setConditioning] = useState<number[]>(
+    current.conditioningDays.length ? current.conditioningDays : (program.conditioningDays ?? []),
+  );
   const [other, setOther] = useState<Record<number, string>>(() =>
     presetDays ? {} : editMode ? startOther(otherDays, true) : partDays ? startOther(partDays, true) : startOther(otherDays, false),
   );

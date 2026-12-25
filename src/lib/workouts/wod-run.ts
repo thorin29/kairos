@@ -504,7 +504,41 @@ export type PickPlan = {
   effort: string | null;
   hurt: string | null;
   skipped: boolean;
+  /** The rotation's pick for the day (v0.899): see rotationPick. */
+  suggest: RotationPick | null;
 };
+
+export type RotationPick = { hiitWorkoutId: string; name: string; type: WorkoutType; minutes: number | null };
+
+/**
+ * The conditioning rotation (v0.899): an empty Conditioning day suggests the
+ * workout done longest ago (never done first, in the library's order) that
+ * the household has the gear for, takes 30 minutes or less, and isn't a hero
+ * or benchmark workout, skipping one of the same kind (AMRAP, EMOM, for
+ * time…) as the last one done. Goes only by what was done before the day, so
+ * the pick holds all day. Pure.
+ */
+export function rotationPick(choices: readonly WodChoice[], have: ReadonlySet<string>, dateISO: string): RotationPick | null {
+  const before = (c: WodChoice) => (c.lastDate && c.lastDate < dateISO ? c.lastDate : null);
+  const fits = choices.filter(
+    (c) => c.kind !== "HERO" && c.kind !== "BENCHMARK" && (c.minutes == null || c.minutes <= 30) && c.equipment.every((e) => have.has(e)),
+  );
+  if (fits.length === 0) return null;
+  const order = fits
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => {
+      const x = before(a.c);
+      const y = before(b.c);
+      if (!x && !y) return a.i - b.i;
+      if (!x) return -1;
+      if (!y) return 1;
+      return x.localeCompare(y) || a.i - b.i;
+    })
+    .map((o) => o.c);
+  const recent = choices.reduce<WodChoice | null>((m, c) => (before(c) && (!m || before(c)! > before(m)!) ? c : m), null);
+  const pick = order.find((c) => !recent || c.type !== recent.type) ?? order[0];
+  return { hiitWorkoutId: pick.hiitWorkoutId, name: pick.name, type: pick.type, minutes: pick.minutes };
+}
 
 /** The day's Conditioning plans with no workout chosen ahead (v0.617): done
  *  by any conditioning result that day. */
@@ -540,7 +574,12 @@ export async function pickPlansFor(userId: string, dateISO: string): Promise<Pic
   ];
   const skipped = new Set(skips.map((k) => k.slot));
   const fb = new Map(feedback.map((f) => [f.slot, f]));
+  // The rotation's pick (v0.899), once for the day: two empty Conditioning
+  // entries on one day share it.
+  const { choices, equipment } = await conditioningChoices(userId, dateISO);
+  const suggest = rotationPick(choices, new Set(equipment.map((e) => e.key)), dateISO);
   return list.map((p) => ({
+    suggest,
     plannedWorkoutId: p.id,
     name: p.name,
     done,
