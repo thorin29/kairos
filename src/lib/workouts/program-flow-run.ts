@@ -1,4 +1,5 @@
 import "server-only";
+import { parityWhere } from "@/lib/workouts/week-parity";
 import { prisma } from "@/lib/prisma";
 import { loadActivePrograms } from "@/lib/workouts/program-run";
 import { programFlows, type ProgramFlowKind } from "@/lib/workouts/program-flow";
@@ -10,7 +11,7 @@ export type DayFlow = { kind: ProgramFlowKind; title: string; moves: { slot: str
 export async function dayFlows(userId: string, dateISO: string): Promise<DayFlow[]> {
   const { planDow } = await import("@/lib/workouts/day-swap-run");
   const rows = (await prisma.plannedExercise.findMany({
-    where: { programRole: { not: null }, plannedWorkout: { userId, dayOfWeek: await planDow(userId, dateISO) } },
+    where: { programRole: { not: null }, plannedWorkout: { userId, dayOfWeek: await planDow(userId, dateISO), ...parityWhere(dateISO) } },
     select: { poolExerciseId: true, programRole: true, plannedWorkoutId: true, plannedWorkout: { select: { programId: true } } },
   })) as { poolExerciseId: string; programRole: string; plannedWorkoutId: string; plannedWorkout: { programId: string | null } }[];
   if (rows.length === 0) return [];

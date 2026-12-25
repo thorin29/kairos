@@ -1,4 +1,5 @@
 import "server-only";
+import { parityWhere } from "@/lib/workouts/week-parity";
 import { adjustAnswer, adjustIsLight, parseAdjust, type Adjust } from "@/lib/workouts/adjust";
 import { prisma } from "@/lib/prisma";
 import { addDays, dayOfWeek, toDateColumn } from "@/lib/dates";
@@ -128,7 +129,7 @@ type WeightPlan = {
 
 async function todaysLifts(userId: string, dateISO: string): Promise<WeightPlan[]> {
   return (await prisma.plannedWorkout.findMany({
-    where: { userId, dayOfWeek: await planDow(userId, dateISO), isRest: false, category: "WEIGHTS" as never, createdAt: { lt: toDateColumn(addDays(dateISO, 1)) } },
+    where: { userId, dayOfWeek: await planDow(userId, dateISO), isRest: false, category: "WEIGHTS" as never, createdAt: { lt: toDateColumn(addDays(dateISO, 1)) }, ...parityWhere(dateISO) },
     select: {
       muscleGroup: true,
       core: true,
@@ -185,7 +186,7 @@ async function soreToday(userId: string, dateISO: string): Promise<{ area: strin
   const spots = await soreSpotsFor(userId);
   if (spots.length === 0) return null;
   const plans = (await prisma.plannedWorkout.findMany({
-    where: { userId, dayOfWeek: await planDow(userId, dateISO), isRest: false, category: "WEIGHTS" as never, createdAt: { lt: toDateColumn(addDays(dateISO, 1)) } },
+    where: { userId, dayOfWeek: await planDow(userId, dateISO), isRest: false, category: "WEIGHTS" as never, createdAt: { lt: toDateColumn(addDays(dateISO, 1)) }, ...parityWhere(dateISO) },
     select: { muscleGroup: true, core: true, exercises: { orderBy: { sortOrder: "asc" }, select: { poolExercise: { select: { name: true } } } } },
   })) as { muscleGroup: string | null; core: unknown; exercises: { poolExercise: { name: string } }[] }[];
   for (const s of spots) {

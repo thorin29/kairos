@@ -41,6 +41,9 @@ import {
   SCHEME_CHOICES,
   schemeLabel,
   targetsFor,
+  stepFor,
+  missesInARow,
+  type LastSet,
   liftIntent,
   weekIntent,
   weekLabel,
@@ -69,6 +72,7 @@ import { loadHeat } from "@/lib/workouts/heat-run";
 import { coreDayView, coreWorkoutsFor, projectedRotation, syncCoreDays } from "@/lib/workouts/core-run";
 import { isExtraId } from "@/lib/workouts/day-extras";
 import { dayExtrasFor, extraPlanRows } from "@/lib/workouts/day-extras-run";
+import { parityWhere } from "@/lib/workouts/week-parity";
 import { aboutWithBellNote } from "@/lib/workouts/bells";
 import { bellSizesFor } from "@/lib/workouts/library-run";
 import {
@@ -371,7 +375,7 @@ export async function loadTodayPlannedWorkout(
   const system = await loadWorkoutUnitSystem();
 
   const plan = await prisma.plannedWorkout.findFirst({
-    where: { userId, dayOfWeek: dow, isRest: false },
+    where: { userId, dayOfWeek: dow, isRest: false, ...parityWhere(dayISO) },
     orderBy: { sortOrder: "asc" },
     select: {
       id: true,
@@ -467,6 +471,8 @@ export function dayPlanWhere(userId: string, dayISO: string, dow: number = dayOf
     dayOfWeek: dow,
     isRest: false,
     createdAt: { lt: toDateColumn(addDays(dayISO, 1)) },
+    // Alternating workouts (v0.898): this week's half of the weekday.
+    AND: [parityWhere(dayISO)],
   };
 }
 
@@ -2399,6 +2405,27 @@ async function sameProgramWeekDate(
   return null;
 }
 
+/** The newest `count` sessions' sets of a movement since a day, before
+ *  another, newest first (v0.898). */
+async function recentSessionSets(userId: string, movement: string, sinceISO: string, beforeISO: string, count: number): Promise<LastSet[][]> {
+  const rows = (await prisma.sessionSet.findMany({
+    where: { poolExerciseId: movement, session: { userId, isRest: false, date: { gte: toDateColumn(sinceISO), lt: toDateColumn(beforeISO) } } },
+    orderBy: [{ session: { date: "desc" } }, { setNumber: "asc" }],
+    take: 200,
+    select: { weight: true, reps: true, session: { select: { date: true } } },
+  })) as { weight: number | null; reps: number | null; session: { date: Date } }[];
+  const byDay = new Map<string, LastSet[]>();
+  for (const r of rows) {
+    const d = fromDateColumn(r.session.date);
+    if (!byDay.has(d)) {
+      if (byDay.size >= count) break;
+      byDay.set(d, []);
+    }
+    byDay.get(d)!.push({ weight: r.weight, reps: r.reps });
+  }
+  return [...byDay.values()];
+}
+
 export async function movementTarget(
   userId: string,
   dateISO: string,
@@ -2473,6 +2500,14 @@ export async function movementTarget(
     const sets = est ? await withinPlates(raw, moveRow, unit, true) : raw.map((s) => ({ ...s, weight: null }));
     return { title: "Max test", scheme: schemeLabel(scheme), sets };
   }
+  // Novice programs (v0.898): the squat's own 5 lb step, and a main lift
+  // that missed reps 3 sessions in a row at one weight drops 10%.
+  const ownMain = !!fromProgram && !!role?.main && movement === slotId;
+  const step = ownMain && role?.smallStep ? stepFor(false, unit) : undefined;
+  const misses =
+    ownMain && program.deloadAfter && scheme.kind === "SAME"
+      ? missesInARow(await recentSessionSets(userId, movement, fromProgram!.startedOn, dateISO, program.deloadAfter), scheme.sets, scheme.reps)
+      : undefined;
   const planned0 = targetsFor({
     program,
     week,
@@ -2480,6 +2515,8 @@ export async function movementTarget(
     unit,
     lower: moveLower,
     sizes,
+    step,
+    misses,
     // A swap keeps the scheme but not the planned lift's training max.
     trainingMax:
       movement !== slotId
@@ -3636,7 +3673,7 @@ async function slotFlow(userId: string, dateISO: string, slotId: string): Promis
   if (prog) return prog.kind;
   const { planDow } = await import("@/lib/workouts/day-swap-run");
   const row = (await prisma.plannedExercise.findFirst({
-    where: { poolExerciseId: slotId, plannedWorkout: { userId, dayOfWeek: await planDow(userId, dateISO) } },
+    where: { poolExerciseId: slotId, plannedWorkout: { userId, dayOfWeek: await planDow(userId, dateISO), ...parityWhere(dateISO) } },
     select: { plannedWorkout: { select: { name: true } } },
   })) as { plannedWorkout: { name: string } } | null;
   return row ? flowFor(row.plannedWorkout.name) : null;

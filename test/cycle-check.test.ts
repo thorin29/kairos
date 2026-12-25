@@ -85,8 +85,8 @@ describe("5/3/1's 7th week (v0.783)", () => {
     expect(programWeek(d, "2026-11-02", "2026-11-24")).toBe(4);
     expect(blocksDone(d, "2026-11-02", "2026-11-24")).toBe(0);
     expect(blocksDone(base, "2026-11-02", "2026-11-24")).toBe(1);
-    // Boring But Big and Beginners are unchanged.
-    expect(programByKey("wendler-bbb")?.weeks).toBe(4);
+    // Beginners is unchanged; Boring But Big runs 5/3/1's cycles (v0.898).
+    expect(programByKey("wendler-bbb")?.weeks).toBe(3);
     expect(programByKey("wendler-beginners")?.weeks).toBe(3);
   });
 });

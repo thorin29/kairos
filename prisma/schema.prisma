@@ -1498,6 +1498,10 @@ model PlannedWorkout {
   /// program wrote it; null for the plan's own entries. Two programs can run
   /// at once, each changing and ending only its own.
   programId   String?
+  /// v0.898: shown only in weeks of this parity (0 or 1, week-parity.ts):
+  /// a novice program's Workout A and B share a weekday and alternate.
+  /// Null shows every week.
+  weekParity  Int?
 
   exercises PlannedExercise[]
 

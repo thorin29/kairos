@@ -2,6 +2,11 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.898.0
+
+- Two novice programs: StrongLifts 5×5 and Starting Strength. Workout A and B alternate three days a week (A-B-A, then B-A-B), the squat every session. Each lift goes up 5 lb a session when you get every rep (10 lb on the deadlift), and a lift that misses reps 3 sessions in a row drops 10%.
+- Boring But Big now runs like 5/3/1: 3-week cycles, and every other cycle ends with a 7th week, a deload or a training-max test, picked that week.
+
 ## 0.897.1
 
 - Holiday greetings are text only: no icons and no image uploads, just "Merry Christmas, Alex!" and the like on the day.

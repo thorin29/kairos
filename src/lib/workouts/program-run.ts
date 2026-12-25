@@ -1,4 +1,5 @@
 import "server-only";
+import { alternateDay, parityWhere, weekParity } from "@/lib/workouts/week-parity";
 import { planDow } from "@/lib/workouts/day-swap-run";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
@@ -230,7 +231,7 @@ async function dayProgram(userId: string, dateISO: string, progs?: ActiveProgram
   const running = progs ?? (await programsOn(userId, dateISO));
   if (running.length === 0) return null;
   const rows = (await prisma.plannedWorkout.findMany({
-    where: { userId, dayOfWeek: await planDow(userId, dateISO), isRest: false, exercises: { some: { programRole: { not: null } } } },
+    where: { userId, dayOfWeek: await planDow(userId, dateISO), isRest: false, exercises: { some: { programRole: { not: null } } }, ...parityWhere(dateISO) },
     select: { programId: true },
   })) as { programId: string | null }[];
   if (rows.length === 0) return null;
@@ -1361,10 +1362,9 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
     }
   }
 
-  for (let i = 0; i < program.days.length; i++) {
+  type Pick = { poolExerciseId: string; scheme: string | null; programRole: string | null; group: MuscleGroup };
+  const picksFor = (i: number): Pick[] => {
     const day = program.days[i];
-    const dow = input.days[i];
-    type Pick = { poolExerciseId: string; scheme: string | null; programRole: string | null; group: MuscleGroup };
     const picks: Pick[] = [];
     for (const r of day.roles) {
       const id = input.picks[`${i}:${r.key}`];
@@ -1398,6 +1398,9 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
         group: (groupOf.get(a.poolExerciseId) ?? "FULL_BODY") as MuscleGroup,
       });
     }
+    return picks;
+  };
+  const weekRows = async (dow: number, picks: Pick[], parity: number | null, letter = "") => {
     // One planned workout per muscle group, in the order the day lists them.
     const groups: MuscleGroup[] = [];
     for (const p of picks) if (!groups.includes(p.group)) groups.push(p.group);
@@ -1407,10 +1410,11 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
         data: {
           userId,
           dayOfWeek: dow,
-          name: MUSCLE_GROUP_LABEL[g] ?? "Strength",
+          name: `${MUSCLE_GROUP_LABEL[g] ?? "Strength"}${letter ? ` \u00b7 ${letter}` : ""}`,
           category: "WEIGHTS",
           muscleGroup: g,
           sortOrder: nextOrder(dow),
+          ...(parity != null ? { weekParity: parity } : {}),
           exercises: {
             create: exercises.map((e, k) => ({
               poolExerciseId: e.poolExerciseId,
@@ -1426,6 +1430,32 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
       });
       ownRows.push(made.id);
     }
+  };
+  // Alternating programs (v0.898): slots are A, B, A this week and flip next
+  // week, so each weekday also holds the other workout, for the other weeks.
+  // A muscle group done the same in both (the squat) is one entry every week.
+  const thisWeek = weekParity(today);
+  for (let i = 0; i < program.days.length; i++) {
+    const dow = input.days[i];
+    const picks = picksFor(i);
+    if (!program.alternate) {
+      await weekRows(dow, picks, null);
+      continue;
+    }
+    const other = picksFor(alternateDay(i));
+    const sig = (ps: Pick[]) => ps.map((p) => `${p.poolExerciseId}|${p.scheme ?? ""}`).join(",");
+    const shared: Pick[] = [];
+    const mine: Pick[] = [];
+    for (const p of picks) {
+      const same = sig(picks.filter((x) => x.group === p.group)) === sig(other.filter((x) => x.group === p.group));
+      (same ? shared : mine).push(p);
+    }
+    const theirs = other.filter((p) => !shared.some((x) => x.group === p.group));
+    await weekRows(dow, shared, null);
+    // "Chest · A": the plan shows both, each week shows its own.
+    const letterOf = (d: number) => program.days[d].name.split(" ").pop() ?? "";
+    await weekRows(dow, mine, thisWeek, letterOf(i));
+    await weekRows(dow, theirs, 1 - thisWeek, letterOf(alternateDay(i)));
   }
 
   // Conditioning last: a day that had some keeps it; a new day picks on the day.
@@ -1995,7 +2025,7 @@ export async function plannedSlotFor(
   slot: string,
 ): Promise<{ scheme: string | null; programRole: string | null; muscleGroup: string | null; programId?: string | null } | null> {
   const rows = (await prisma.plannedExercise.findMany({
-    where: { poolExerciseId: slot, plannedWorkout: { userId, dayOfWeek: await planDow(userId, dateISO) } },
+    where: { poolExerciseId: slot, plannedWorkout: { userId, dayOfWeek: await planDow(userId, dateISO), ...parityWhere(dateISO) } },
     select: { scheme: true, programRole: true, plannedWorkout: { select: { muscleGroup: true, programId: true } } },
   })) as { scheme: string | null; programRole: string | null; plannedWorkout: { muscleGroup: string | null; programId: string | null } }[];
   // Goalie splits moved by hockey this week (v0.844): the moved workout's sets.

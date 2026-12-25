@@ -157,6 +157,9 @@ export type ProgramRole = {
   scheme: Scheme;
   /** Lower-body lifts go up 10 lb at a time, the rest 5. */
   lower?: boolean;
+  /** Goes up 5 lb a session even though it's a lower-body lift (a novice
+   *  program's squat, v0.898). */
+  smallStep?: boolean;
   /** A main lift: asks for a starting weight and gets a training max. */
   main?: boolean;
   /** Optional: left out when nothing in the pool fits. */
@@ -217,6 +220,12 @@ export type Program = {
   /** The Max test week (v0.869): one week, each main lift tested to a 1-rep
    *  max; companion lifts as usual. Ends by asking whether to use the results. */
   maxTest?: boolean;
+  /** Novice programs (v0.898): days are Workout A, B, A, alternating each
+   *  session, so the next week is B, A, B (week-parity.ts). */
+  alternate?: boolean;
+  /** Novice programs (v0.898): a main lift that missed reps this many
+   *  sessions in a row at one weight drops 10% (StrongLifts). */
+  deloadAfter?: number;
 };
 
 const SQUAT = ["back squat", "squat", "front squat", "goblet squat"];
@@ -336,6 +345,19 @@ const extra = (
   ...(patterns ? { patterns } : {}),
   ...(groups ? { groups } : {}),
 });
+/** A novice program's lift (v0.898): a main lift on one weight for every set
+ *  that goes up each session; the squat by 5 lb (`smallStep`), the
+ *  deadlift by 10. Deadlift counts as lower body. */
+const novice = (key: string, label: string, muscleGroup: MuscleGroup, match: string[], scheme: Scheme, smallStep = false): ProgramRole => ({
+  key,
+  label,
+  muscleGroup,
+  match,
+  scheme,
+  main: true,
+  ...(muscleGroup === "LEGS" || muscleGroup === "DEADLIFT" ? { lower: true } : {}),
+  ...(smallStep ? { smallStep: true } : {}),
+});
 const HINGE_GROUPS: MuscleGroup[] = ["LEGS", "DEADLIFT", "BACK"];
 const HAM_GROUPS: MuscleGroup[] = ["LEGS", "DEADLIFT"];
 
@@ -395,12 +417,14 @@ const BASE_PROGRAMS: readonly Program[] = [
     name: "Boring But Big",
     blurb:
       "5/3/1 with 5 sets of 10 of the same lift at 50% after the main sets, then one assistance lift. " +
-      "Four days, a + set to finish weeks 1–3, deload in week 4.",
-    weeks: 4,
-    lightWeeks: [4],
+      "Four days, 3-week cycles with a + set to finish each week. " +
+      "Every other cycle ends with a 7th week: a deload or a training-max test, picked that week.",
+    weeks: 3,
+    lightWeeks: [],
     testWeeks: [],
     defaultDays: [1, 2, 4, 5],
-    wave: WAVE_531,
+    wave: WAVE_531.slice(0, 3),
+    seventh: { deload: WAVE_531[3], test: TM_TEST },
     supplemental: "BBB",
     days: [
       { name: "Press day", roles: [main("press", "Press", "SHOULDERS", PRESS), extra("chin", "Pull", "BACK", CHIN, same(5, 10), false, ["PULL"])] },
@@ -542,6 +566,76 @@ const BASE_PROGRAMS: readonly Program[] = [
           { key: "bench", label: "Push", muscleGroup: "CHEST", match: BENCH, scheme: r(3, 8, 12) },
           { key: "curl", label: "Arms", muscleGroup: "ARMS", match: CURL, scheme: r(3, 8, 12), optional: true },
           { key: "core", label: "Core", muscleGroup: "CORE", match: CORE, scheme: r(3, 8, 12), optional: true },
+        ],
+      },
+    ],
+  },
+  {
+    key: "stronglifts-5x5",
+    name: "StrongLifts 5×5",
+    blurb:
+      "Two full-body workouts, A and B, alternating three days a week: squat every session, 5 × 5 (deadlift 1 × 5). " +
+      "Add 5 lb each session you get every rep (10 lb on the deadlift); miss reps 3 sessions in a row and that lift drops 10%.",
+    weeks: 4,
+    lightWeeks: [],
+    testWeeks: [],
+    defaultDays: [1, 3, 5],
+    alternate: true,
+    deloadAfter: 3,
+    days: [
+      {
+        name: "Workout A",
+        roles: [novice("squat", "Squat", "LEGS", SQUAT, same(5, 5), true), novice("bench", "Bench", "CHEST", BENCH, same(5, 5)), novice("row", "Row", "BACK", ROW, same(5, 5))],
+      },
+      {
+        name: "Workout B",
+        roles: [
+          novice("squat", "Squat", "LEGS", SQUAT, same(5, 5), true),
+          novice("press", "Press", "SHOULDERS", PRESS, same(5, 5)),
+          novice("deadlift", "Deadlift", "DEADLIFT", DEAD, same(1, 5)),
+        ],
+      },
+      {
+        name: "Workout A",
+        roles: [novice("squat", "Squat", "LEGS", SQUAT, same(5, 5), true), novice("bench", "Bench", "CHEST", BENCH, same(5, 5)), novice("row", "Row", "BACK", ROW, same(5, 5))],
+      },
+    ],
+  },
+  {
+    key: "starting-strength",
+    name: "Starting Strength",
+    blurb:
+      "Mark Rippetoe's novice program: two workouts, A and B, alternating three days a week. Squat every session, 3 × 5; " +
+      "press and bench alternate; deadlift 1 × 5. Add 5 lb each session you get every rep (10 lb on the deadlift).",
+    weeks: 4,
+    lightWeeks: [],
+    testWeeks: [],
+    defaultDays: [1, 3, 5],
+    alternate: true,
+    deloadAfter: 3,
+    days: [
+      {
+        name: "Workout A",
+        roles: [
+          novice("squat", "Squat", "LEGS", SQUAT, same(3, 5), true),
+          novice("press", "Press", "SHOULDERS", PRESS, same(3, 5)),
+          novice("deadlift", "Deadlift", "DEADLIFT", DEAD, same(1, 5)),
+        ],
+      },
+      {
+        name: "Workout B",
+        roles: [
+          novice("squat", "Squat", "LEGS", SQUAT, same(3, 5), true),
+          novice("bench", "Bench", "CHEST", BENCH, same(3, 5)),
+          novice("deadlift", "Deadlift", "DEADLIFT", DEAD, same(1, 5)),
+        ],
+      },
+      {
+        name: "Workout A",
+        roles: [
+          novice("squat", "Squat", "LEGS", SQUAT, same(3, 5), true),
+          novice("press", "Press", "SHOULDERS", PRESS, same(3, 5)),
+          novice("deadlift", "Deadlift", "DEADLIFT", DEAD, same(1, 5)),
         ],
       },
     ],
@@ -948,6 +1042,27 @@ export function roundLoad(w: number, unit: string): number {
   return Math.round(w / step) * step;
 }
 
+/**
+ * Sessions in a row, newest first, that missed reps at the newest session's
+ * weight (v0.898): each session's working weight is its heaviest set, and a
+ * session counts as a miss when fewer than `sets` sets at that weight got
+ * `reps`. Stops at the first good session or a different weight.
+ */
+export function missesInARow(sessions: readonly (readonly LastSet[])[], sets: number, reps: number): number {
+  let n = 0;
+  let at: number | null = null;
+  for (const s of sessions) {
+    const w = Math.max(0, ...s.map((x) => x.weight ?? 0));
+    if (w <= 0) break;
+    if (at == null) at = w;
+    if (w !== at) break;
+    const good = s.filter((x) => (x.weight ?? 0) >= w && (x.reps ?? 0) >= reps).length >= sets;
+    if (good) break;
+    n++;
+  }
+  return n;
+}
+
 /** The step a lift goes up by: 10 lb lower body, 5 lb otherwise (half in kg). */
 export function stepFor(lower: boolean | undefined, unit: string): number {
   return unit === "kg" ? (lower ? 5 : 2.5) : lower ? 10 : 5;
@@ -1000,6 +1115,11 @@ export function targetsFor(input: {
   /** A new program's starting weight for this lift (v0.866), until its first
    *  session in the program: every set at it, at the bottom of the reps. */
   startWeight?: number | null;
+  /** The step this lift goes up by, when the program sets it (v0.898). */
+  step?: number;
+  /** Sessions in a row this main lift missed reps at its weight (v0.898);
+   *  with the program's `deloadAfter`, that many drops it 10%. */
+  misses?: number;
 }): TargetSet[] {
   const { program, week, scheme, unit, lower, trainingMax, last } = input;
   const bells = input.sizes && input.sizes.length > 0 ? input.sizes : null;
@@ -1133,7 +1253,7 @@ export function targetsFor(input: {
   let sets = scheme.sets;
   let reps: number;
   const lastReps = last.map((s) => s.reps ?? 0).slice(0, scheme.sets);
-  const step = stepFor(lower, unit);
+  const step = input.step ?? stepFor(lower, unit);
   if (scheme.kind === "RANGE") {
     // A rep range: aim for one more rep than last time's lowest set, up to the
     // top; a program's main lift then steps up and starts the range again.
@@ -1149,7 +1269,10 @@ export function targetsFor(input: {
   } else {
     reps = scheme.reps;
     const allDone = lastReps.length >= scheme.sets && lastReps.every((x) => x >= scheme.reps);
-    if (input.progress && weight != null && allDone) weight = up(weight, step);
+    const stalled = !!program.deloadAfter && (input.misses ?? 0) >= program.deloadAfter;
+    // Missed reps that many sessions in a row: 10% off, then up again (v0.898).
+    if (input.progress && weight != null && stalled) weight = load(weight * 0.9);
+    else if (input.progress && weight != null && allDone) weight = up(weight, step);
   }
 
   if (intent === "LIGHT") {
@@ -1410,6 +1533,8 @@ export const HARDER: Readonly<Record<string, string>> = {
   "sets-of-ten": "full-body-3",
   "full-body-3": "wendler-531",
   "wendler-beginners": "wendler-531",
+  "stronglifts-5x5": "wendler-beginners",
+  "starting-strength": "wendler-beginners",
   "wendler-531": "wendler-bbb",
   "wave-loading": "wendler-bbb",
 };

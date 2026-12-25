@@ -326,7 +326,8 @@ describe("programs (v0.611)", () => {
       [130, 5, false], [150, 5, false], [170, 5, true],
       ...Array.from({ length: 5 }, () => [100, 10, false]),
     ]);
-    const deload = targetsFor({ program: bbb, week: 4, scheme: { kind: "WAVE" }, unit: "lb", trainingMax: 200, last: [] });
+    // v0.898: Boring But Big deloads in 5/3/1's 7th week.
+    const deload = targetsFor({ program: withSeventh(bbb, "deload"), week: 4, scheme: { kind: "WAVE" }, unit: "lb", trainingMax: 200, last: [] });
     expect(deload.map((x) => x.weight)).toEqual([80, 100, 120]);
     const beg = programByKey("wendler-beginners")!;
     expect(beg.weeks).toBe(3);

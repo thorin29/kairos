@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.897.1";
+export const APP_VERSION = "0.898.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -225,6 +225,7 @@ export const MIGRATIONS = [
   "210_bible_history",
   "211_history_progress",
   "212_lift_off_name",
+  "213_week_parity",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -235,6 +236,13 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.898.0",
+    summary: [
+      "Two novice programs: StrongLifts 5×5 and Starting Strength. Workout A and B alternate three days a week (A-B-A, then B-A-B), the squat every session. Each lift goes up 5 lb a session when you get every rep (10 lb on the deadlift), and a lift that misses reps 3 sessions in a row drops 10%.",
+      "Boring But Big now runs like 5/3/1: 3-week cycles, and every other cycle ends with a 7th week, a deload or a training-max test, picked that week.",
+    ],
+  },
   {
     version: "0.897.1",
     summary: [
@@ -405,13 +413,5 @@ export const CHANGES: Change[] = [
   {
     version: "0.879.6",
     summary: ["Date pickers stay on screen: near a side of a phone, the calendar slides in instead of running off the edge."],
-  },
-  {
-    version: "0.879.5",
-    summary: [
-      "Family map: a drive from home starts when you left, not at the phone's last half-hourly check-in, so it no longer shows 41 minutes for a 22-minute drive.",
-      "Drives stay on the roads near home: a stretch that didn't fit is asked again with closer waypoints instead of being drawn as straight lines through houses, and fuzzy fixes are left out of the question.",
-      "A stop's spot is where the phone rested, not the drive in.",
-    ],
   },
 ];

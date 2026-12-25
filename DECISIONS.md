@@ -1,5 +1,13 @@
 # Decisions
 
+## 0.898.0 — Novice programs and alternating weeks
+
+StrongLifts 5×5 and Starting Strength alternate Workout A and B each session. The weekly plan is one set of entries per weekday, so alternation is a week parity on the entry (`PlannedWorkout.weekParity`, migration 213): with three days a week, A-B-A then B-A-B is each weekday flipping weekly. Weeks count from a fixed Sunday (src/lib/workouts/week-parity.ts), so a date's parity never depends on when anything started. Each weekday holds both workouts; a muscle group done the same in both (the squat) is one entry every week, the rest are "Chest · A"-style entries for their weeks. Day reads filter through `dayPlanWhere` and the handful of direct weekday reads; the weekly plan shows both.
+
+The protocols as published: +5 lb a session on every lift but the deadlift (+10), so the squat carries `smallStep`; 3 sessions in a row of missed reps at one weight drops that lift 10% (`deloadAfter`, counted from the sessions themselves). Starting Strength is its phase 1 (press/bench alternate, deadlift every session, no power clean).
+
+Boring But Big takes 5/3/1's structure (5/3/1 Forever's Leader): 3-week cycles and the every-other-cycle 7th week (deload or test), at the owner's request. A cycle already running renumbers to 3 weeks.
+
 ## 0.897.1 — No holiday icons
 
 The owner found several drawn icons poor (the jack-o'-lantern and turkey, and the flags lack the US flag's canton) and chose no icons at all: no drawn set, no emoji, and no per-holiday image upload. The greetings stay. The dashboard read keeps `icon` and `image` (always null) so 0.657 apps draw nothing.
