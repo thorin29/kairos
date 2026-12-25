@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.897.1 — No holiday icons
+
+The owner found several drawn icons poor (the jack-o'-lantern and turkey, and the flags lack the US flag's canton) and chose no icons at all: no drawn set, no emoji, and no per-holiday image upload. The greetings stay. The dashboard read keeps `icon` and `image` (always null) so 0.657 apps draw nothing.
+
 ## 0.897.0 / app 0.657.0 — Holiday greetings
 
 Owner: on holidays turned on in the calendar, the home greeting is the day's own, with an icon; he approved the full list and the drawn set first.

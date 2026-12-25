@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.897.1
+
+- Holiday greetings are text only: no icons and no image uploads, just "Merry Christmas, Alex!" and the like on the day.
+
 ## 0.897.0
 
 - On a holiday turned on in Admin → Calendar, the home greeting is the day's own ("Merry Christmas, Alex!", "Happy Thanksgiving, Alex!") with a drawn icon in the holiday color, in place of Morning, Afternoon or Evening. Memorial Day and Patriot Day get remembrance lines. Admin → Calendar → Holidays shows each greeting and lets you upload your own image in place of the drawn icon.

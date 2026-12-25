@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.897.0";
+export const APP_VERSION = "0.897.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -236,6 +236,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.897.1",
+    summary: [
+      "Holiday greetings are text only: no icons and no image uploads, just \"Merry Christmas, Alex!\" and the like on the day.",
+    ],
+  },
+  {
     version: "0.897.0",
     summary: [
       "On a holiday turned on in Admin → Calendar, the home greeting is the day's own (\"Merry Christmas, Alex!\", \"Happy Thanksgiving, Alex!\") with a drawn icon in the holiday color, in place of Morning, Afternoon or Evening. Memorial Day and Patriot Day get remembrance lines. Admin → Calendar → Holidays shows each greeting and lets you upload your own image in place of the drawn icon.",
@@ -406,13 +412,6 @@ export const CHANGES: Change[] = [
       "Family map: a drive from home starts when you left, not at the phone's last half-hourly check-in, so it no longer shows 41 minutes for a 22-minute drive.",
       "Drives stay on the roads near home: a stretch that didn't fit is asked again with closer waypoints instead of being drawn as straight lines through houses, and fuzzy fixes are left out of the question.",
       "A stop's spot is where the phone rested, not the drive in.",
-    ],
-  },
-  {
-    version: "0.879.4",
-    summary: [
-      "Family map: arriving home is Home. A stop's zone is decided by the points sent while resting there, not by the drive-in points out on the street, which outnumbered them and left unnamed spots across the street.",
-      "Days with unnamed spots are written again once, so those at home become Home.",
     ],
   },
 ];

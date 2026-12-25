@@ -3,7 +3,7 @@ import { apiOk, apiError } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
 import { loadApiDashboard } from "@/lib/queries/dashboard-api";
 import { todayISO } from "@/lib/dates";
-import { getHolidayColor, holidayGreetingFor } from "@/lib/holidays";
+import { holidayGreetingFor } from "@/lib/holidays";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,11 +32,8 @@ export async function GET(req: NextRequest) {
     today,
     authed.device.person.role === "ADMIN",
   );
-  // A holiday's greeting and icon (v0.897): the app draws the icon's path in
-  // the holiday color, or shows the owner's picture.
-  const [g, color] = await Promise.all([holidayGreetingFor(date), getHolidayColor()]);
-  const holiday = g
-    ? { ...g, image: g.image ? `/api/v1/avatars/${encodeURIComponent(g.image)}` : null, color }
-    : null;
+  // A holiday's greeting (v0.897); icon and image are always null (0.897.1:
+  // no icons, owner), kept so 0.657 apps read it.
+  const holiday = await holidayGreetingFor(date);
   return apiOk({ ...data, holiday });
 }

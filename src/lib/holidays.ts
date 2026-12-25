@@ -1,6 +1,6 @@
 import "server-only";
 import { getSetting, setSetting } from "@/lib/settings";
-import { HOLIDAY_GREETINGS, HOLIDAY_ICONS, type HolidayGreeting } from "@/lib/holiday-greeting";
+import { HOLIDAY_GREETINGS, type HolidayGreeting } from "@/lib/holiday-greeting";
 
 /**
  * US (and Texas) holidays computed from rules, not stored or subscribed — so
@@ -206,16 +206,12 @@ export type HolidayRow = {
   group: HolidayGroup;
   enabled: boolean;
   nextISO: string;
-  /** Its greeting ({name} filled with "you"), drawn icon's path and the
-   *  owner's picture (v0.897); null when it has none. */
+  /** Its home greeting (v0.897), {name} for the person; null: none. */
   greeting: string | null;
-  icon: string | null;
-  image: string | null;
 };
 
 export async function loadHolidayList(): Promise<HolidayRow[]> {
   const enabled = await getEnabledHolidayKeys();
-  const images = new Map(await Promise.all(HOLIDAYS.map(async (h) => [h.key, await getHolidayImage(h.key)] as const)));
   const now = new Date();
   const todayUtc = Date.UTC(
     now.getUTCFullYear(),
@@ -233,8 +229,6 @@ export async function loadHolidayList(): Promise<HolidayRow[]> {
       enabled: enabled.has(h.key),
       nextISO: isoOf(d),
       greeting: HOLIDAY_GREETINGS[h.key]?.text ?? null,
-      icon: HOLIDAY_GREETINGS[h.key]?.icon ? (HOLIDAY_ICONS[HOLIDAY_GREETINGS[h.key].icon!] ?? null) : null,
-      image: images.get(h.key) ?? null,
     };
   });
 }
@@ -258,24 +252,14 @@ export async function holidayEntries(
   return out;
 }
 
-/** The owner's own picture for a holiday's greeting (v0.897), by key: an
- *  uploaded file's name, in place of the drawn icon. */
-export const HOLIDAY_IMAGE_PREFIX = "holidays.image.";
-
-export async function getHolidayImage(key: string): Promise<string | null> {
-  const v = await getSetting(HOLIDAY_IMAGE_PREFIX + key);
-  return v && /^[\w.-]+$/.test(v) ? v : null;
-}
-
 /** Today's holiday greeting for the home card (v0.897): the first turned-on
- *  holiday on the day that has a greeting or icon. Null: the usual greeting. */
+ *  holiday on the day that has a greeting. Null: the usual greeting. */
 export async function holidayGreetingFor(dateISO: string): Promise<HolidayGreeting | null> {
   const entries = await holidayEntries([dateISO]);
   for (const h of entries) {
     const g = HOLIDAY_GREETINGS[h.key];
     if (!g) continue;
-    const image = await getHolidayImage(h.key);
-    return { key: h.key, label: h.label, text: g.text ?? null, icon: g.icon ? (HOLIDAY_ICONS[g.icon] ?? null) : null, image };
+    return { key: h.key, label: h.label, text: g.text, icon: null, image: null };
   }
   return null;
 }

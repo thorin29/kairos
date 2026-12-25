@@ -47,7 +47,7 @@ import { loadAlwaysOpenChores, loadChoreBadges } from "@/lib/queries/chores-summ
 import { loadDaySchedule } from "@/lib/queries/calendar";
 import { Suspense } from "react";
 import { GreetingCard } from "@/components/greeting-card";
-import { getHolidayColor, holidayGreetingFor } from "@/lib/holidays";
+import { holidayGreetingFor } from "@/lib/holidays";
 import { HomeTile } from "@/components/home-tile";
 import { ActionItemsTile } from "@/components/action-items";
 import { loadActionItemsFor } from "@/lib/queries/action-items";
@@ -408,8 +408,8 @@ export default async function PersonPage({
   ) : null;
 
 
-  // A holiday's greeting and icon (v0.897).
-  const [holidayGreeting, holidayColor] = await Promise.all([holidayGreetingFor(today), getHolidayColor()]);
+  // A holiday's greeting (v0.897).
+  const holidayGreeting = await holidayGreetingFor(today);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
@@ -417,7 +417,6 @@ export default async function PersonPage({
         <div className="min-w-0 space-y-4">
           <GreetingCard
             holiday={holidayGreeting}
-            holidayColor={holidayColor}
             person={{
               id: person.id,
               name: person.displayName ?? person.name,
