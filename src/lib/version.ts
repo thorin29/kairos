@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.895.0";
+export const APP_VERSION = "0.896.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -236,6 +236,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.896.0",
+    summary: [
+      "The Family page's Phones & app versions says which app version this server needs (0.647.0 or newer), notes that location and SOS work on any version, and marks a phone that's too old with Update needed.",
+    ],
+  },
+  {
     version: "0.895.0",
     summary: [
       "Lifts done together get one card on the day's list, named for them (\"push-ups + pull-ups\"), with a line per lift for its sets and one Logged when both are done. A card of more than three uses the group's name. The density pair's screen is named for its two lifts too.",
@@ -409,13 +415,6 @@ export const CHANGES: Change[] = [
       "Family map: a stop inside a zone's circle is that zone, even when the phone didn't say so. Only stops within 50 m of the middle counted before, so a bigger Home still left unnamed spots across the street.",
       "A stop just past a confirmed place's edge counts as that place when nothing else covers it.",
       "Unnamed spots that a zone or a confirmed place now covers clear up by themselves within the hour.",
-    ],
-  },
-  {
-    version: "0.879.2",
-    summary: [
-      "A person's day: the date fits between the arrows again, and the calendar opens upward when there's no room below.",
-      "Date pickers everywhere open upward near the bottom of the screen.",
     ],
   },
 ];

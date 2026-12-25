@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.896.0
+
+- The Family page's Phones & app versions says which app version this server needs (0.647.0 or newer), notes that location and SOS work on any version, and marks a phone that's too old with Update needed.
+
 ## 0.895.0
 
 - Lifts done together get one card on the day's list, named for them ("push-ups + pull-ups"), with a line per lift for its sets and one Logged when both are done. A card of more than three uses the group's name. The density pair's screen is named for its two lifts too.

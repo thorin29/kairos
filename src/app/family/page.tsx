@@ -5,6 +5,8 @@ import { getFamilyColor, getFamilyAvatar } from "@/lib/settings";
 import { Card, SectionHeading } from "@/components/ui";
 import { Avatar } from "@/components/avatar";
 
+import { MIN_CLIENT_BUILD, MIN_CLIENT_VERSION } from "@/lib/api/device-auth";
+
 export const dynamic = "force-dynamic";
 
 function versionLabel(d: {
@@ -83,6 +85,12 @@ export default async function FamilyPage() {
       </header>
 
       <SectionHeading>Phones &amp; app versions</SectionHeading>
+      {/* The oldest app the server serves (v0.896), and that location and
+          SOS work on any version. */}
+      <p className="mt-2 text-sm text-muted">
+        This server needs app {MIN_CLIENT_VERSION} or newer. An older app still shares location and can send an SOS,
+        but everything else asks it to update.
+      </p>
       {withPhones.length === 0 ? (
         <p className="mt-3 text-sm text-muted">No phones are set up yet.</p>
       ) : (
@@ -109,6 +117,11 @@ export default async function FamilyPage() {
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="font-medium tabular">{versionLabel(d)}</span>
+                      {d.clientBuild != null && d.clientBuild > 0 && d.clientBuild < MIN_CLIENT_BUILD && (
+                        <span className="ml-2 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">
+                          Update needed
+                        </span>
+                      )}
                       <span className="ml-2 text-xs text-muted">
                         {lastSeenLabel(d.lastSeenAt)}
                       </span>

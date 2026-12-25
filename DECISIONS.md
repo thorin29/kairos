@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.896.0 — The minimum app version, where phones are listed
+
+The oldest app the server serves lived only in code (MIN_CLIENT_BUILD 768). The Family page's Phones & app versions now says it as a version (`MIN_CLIENT_VERSION`, 0.647.0), that location and SOS work on any version (0.892.0), and marks a phone below it Update needed. (0.892.0's notes pointed at "Admin → Devices"; versions are on the Family page.)
+
 ## 0.895.0 / app 0.656.0 — One card for lifts done together
 
 0.894.0 kept each paired lift on the day's list under its muscle group, both opening the same screen: two cards for one thing. Owner: one card, labeled by what's in it — the lifts' names, not "alternating"; only a card of more than three gets the group's name.
@@ -36,7 +40,7 @@ Swap day, the Log workout card and late-day cards named a non-program day with `
 
 - `ALWAYS_SERVED` in device-auth.ts: app-points, phone-points, app-sharing, app-zones, sos, alarm and live are served to any build. Everything else still gets `update_required` below the cutoff.
 - Rule for those routes: never change a request shape in a way an older app can't send. `test/always-served.test.ts` checks the list exists and is exempt.
-- Raising MIN_CLIENT_BUILD again: only after Admin → Devices shows no phone below the new number.
+- Raising MIN_CLIENT_BUILD again: only after the Family page's Phones & app versions shows no phone below the new number.
 
 ## 0.891.0 — Gerber lift-off hold; one Done on the last side
 

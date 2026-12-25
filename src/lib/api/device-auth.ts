@@ -283,8 +283,36 @@ export async function authenticateDevice(
 }
 
 /** The oldest app build the server serves (0.884.0: app 0.647.0). Raise it
- *  when the server drops something an older build still reads. */
+ *  when the server drops something an older build still reads — after
+ *  the Family page's Phones & app versions shows no phone below it. */
 export const MIN_CLIENT_BUILD = 768;
+/** MIN_CLIENT_BUILD as the app's version (v0.896): shown on the Family page.
+ *  Raise both together (test/always-served.test.ts pins the pair). */
+export const MIN_CLIENT_VERSION = "0.647.0";
+
+/**
+ * Safety first (v0.892, owner): location sharing, SOS and the Family map
+ * alarm are served to every app build, however old. 0.884.0's cutoff turned
+ * away a phone on 0.644 and it went 20 hours without reporting where it
+ * was. These routes keep their request shapes for old builds; never change
+ * one in a way an older app can't send.
+ */
+export const ALWAYS_SERVED = [
+  "/api/v1/places/app-points",
+  "/api/v1/places/phone-points",
+  "/api/v1/places/app-sharing",
+  "/api/v1/places/app-zones",
+  "/api/v1/places/sos",
+  "/api/v1/places/alarm",
+  "/api/v1/places/live",
+] as const;
+
+/** An app build turned away from this path: below the cutoff, and not a
+ *  safety route. */
+export function buildTurnedAway(build: number, path: string): boolean {
+  if (!(Number.isFinite(build) && build > 0 && build < MIN_CLIENT_BUILD)) return false;
+  return !(ALWAYS_SERVED as readonly string[]).includes(path.replace(/\/+$/, ""));
+}
 
 /** Don't rewrite lastSeenAt more often than this; a chatty app would otherwise
  *  write on every request. */
@@ -475,7 +503,7 @@ export async function requireDevice(
   const buildHeader = Number(req.headers.get("x-client-build"));
   // Old app builds (0.884.0): the server no longer keeps their data shapes.
   // Recorded first, so Admin → Devices shows which phone still needs it.
-  if (Number.isFinite(buildHeader) && buildHeader > 0 && buildHeader < MIN_CLIENT_BUILD) {
+  if (buildTurnedAway(buildHeader, req.nextUrl.pathname)) {
     await touchDevice(result.device.deviceId, buildHeader, req.headers.get("x-client-version"));
     return { response: apiError("update_required", "Update the Kairos app to keep using it: Settings → Software update.") };
   }
