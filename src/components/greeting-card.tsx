@@ -4,6 +4,8 @@ import { householdTz } from "@/lib/dates";
 import { Avatar } from "@/components/avatar";
 import { BibleIcon, CheckIcon, ChoresIcon, DumbbellIcon, SchoolIcon, TasksIcon } from "@/components/icons";
 import { CATEGORY_COLORS } from "@/lib/colors";
+import { greetingText, type HolidayGreeting } from "@/lib/holiday-greeting";
+import { avatarUrl } from "@/lib/avatars";
 
 export type AreaBar = { category: string; total: number; complete: number; overdue: number };
 
@@ -35,12 +37,17 @@ export function GreetingCard({
   dateLabel,
   bars,
   extra,
+  holiday,
+  holidayColor = "#b45309",
 }: {
   person: { id: string; name: string; color: string; avatarPath: string | null; avatarPosition: string | null };
   dateLabel: string;
   bars: AreaBar[];
   /** Level and streak chips. */
   extra?: ReactNode;
+  /** A holiday's greeting and icon (v0.897), in the holiday color. */
+  holiday?: HolidayGreeting | null;
+  holidayColor?: string;
 }) {
   const total = bars.reduce((n, b) => n + b.total, 0);
   const done = bars.reduce((n, b) => n + b.complete, 0);
@@ -57,8 +64,26 @@ export function GreetingCard({
       </Link>
       <div className="min-w-0 flex-1">
         <p className="text-sm text-muted">{dateLabel}</p>
-        <h1 className="font-display text-2xl font-bold tracking-tight">
-          {partOfDay()}, {person.name}
+        <h1 className="flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
+          {holiday?.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatarUrl(holiday.image, 128)} alt={holiday.label} className="h-9 w-9 shrink-0 object-contain" />
+          ) : holiday?.icon ? (
+            <svg
+              viewBox="0 0 24 24"
+              role="img"
+              aria-label={holiday.label}
+              className="h-8 w-8 shrink-0"
+              fill="none"
+              stroke={holidayColor}
+              strokeWidth={1.6}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d={holiday.icon} />
+            </svg>
+          ) : null}
+          <span className="min-w-0">{greetingText(holiday ?? null, person.name, partOfDay())}</span>
         </h1>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {total === 0 && <span className="text-sm text-muted">Nothing scheduled yet today.</span>}

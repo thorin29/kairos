@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.896.0";
+export const APP_VERSION = "0.897.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -236,6 +236,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.897.0",
+    summary: [
+      "On a holiday turned on in Admin → Calendar, the home greeting is the day's own (\"Merry Christmas, Alex!\", \"Happy Thanksgiving, Alex!\") with a drawn icon in the holiday color, in place of Morning, Afternoon or Evening. Memorial Day and Patriot Day get remembrance lines. Admin → Calendar → Holidays shows each greeting and lets you upload your own image in place of the drawn icon.",
+    ],
+  },
+  {
     version: "0.896.0",
     summary: [
       "The Family page's Phones & app versions says which app version this server needs (0.647.0 or newer), notes that location and SOS work on any version, and marks a phone that's too old with Update needed.",
@@ -407,14 +413,6 @@ export const CHANGES: Change[] = [
     summary: [
       "Family map: arriving home is Home. A stop's zone is decided by the points sent while resting there, not by the drive-in points out on the street, which outnumbered them and left unnamed spots across the street.",
       "Days with unnamed spots are written again once, so those at home become Home.",
-    ],
-  },
-  {
-    version: "0.879.3",
-    summary: [
-      "Family map: a stop inside a zone's circle is that zone, even when the phone didn't say so. Only stops within 50 m of the middle counted before, so a bigger Home still left unnamed spots across the street.",
-      "A stop just past a confirmed place's edge counts as that place when nothing else covers it.",
-      "Unnamed spots that a zone or a confirmed place now covers clear up by themselves within the hour.",
     ],
   },
 ];

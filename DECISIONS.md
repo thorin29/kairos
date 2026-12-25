@@ -1,5 +1,14 @@
 # Decisions
 
+## 0.897.0 / app 0.657.0 — Holiday greetings
+
+Owner: on holidays turned on in the calendar, the home greeting is the day's own, with an icon; he approved the full list and the drawn set first.
+
+- `holiday-greeting.ts`: each holiday's text ({name}) and icon, the icons as one SVG path each (24 × 24, stroked) so web and app draw the same lines. Not listed (Confederate Heroes Day, Election Day, Daylight Saving): the usual greeting. Good Friday: the cross with the usual greeting. Day after Thanksgiving: text, no icon. Memorial Day "Remembering the fallen today", Patriot Day "We remember". Veterans Day without a thank-you line (owner). Thanksgiving: a live turkey (owner).
+- `holidayGreetingFor(date)`: the first turned-on holiday that day with a greeting; the whole day, household time.
+- Own pictures: Admin → Calendar → Holidays, per holiday, stored like the Family avatar (uploads, `holidays.image.<key>`), shown in place of the drawn icon. The Marine Corps emblem is the owner's to upload; Kairos doesn't draw it (a protected mark).
+- The app's dashboard read carries `holiday` {text, icon, image, color}; the app strokes the path with PathParser.
+
 ## 0.896.0 — The minimum app version, where phones are listed
 
 The oldest app the server serves lived only in code (MIN_CLIENT_BUILD 768). The Family page's Phones & app versions now says it as a version (`MIN_CLIENT_VERSION`, 0.647.0), that location and SOS work on any version (0.892.0), and marks a phone below it Update needed. (0.892.0's notes pointed at "Admin → Devices"; versions are on the Family page.)

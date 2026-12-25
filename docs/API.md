@@ -1296,6 +1296,10 @@ time; a target set adds `warmup: true` on a 5/3/1 warm-up set (40/50/60% ×
 types (Push, Pull, Hinge, Core, Legs, Hamstrings). The week's activity readout
 gives rowing in metres and other distance in the household unit.
 
+v0.897: the dashboard read (`GET /api/v1/dashboard`) adds `holiday`: null, or `{ key, label, text
+(with {name}; null keeps the usual greeting), icon (one SVG path, 24 × 24, stroked), image (the
+owner's picture, /api/v1/avatars/…), color }`.
+
 v0.894: the day read (`GET /api/v1/workouts`) adds `flows`: `[{ kind: "pairs"|"circuit"|"density", title,
 moves: [{ slot, workoutId }] }]`, program lifts done together today (5/3/1 assistance, Odd squad's
 density pair). The movement log's `flow` can also be "density".

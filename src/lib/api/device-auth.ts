@@ -502,7 +502,7 @@ export async function requireDevice(
   }
   const buildHeader = Number(req.headers.get("x-client-build"));
   // Old app builds (0.884.0): the server no longer keeps their data shapes.
-  // Recorded first, so Admin → Devices shows which phone still needs it.
+  // Recorded first, so the Family page's Phones & app versions shows which phone still needs it.
   if (buildTurnedAway(buildHeader, req.nextUrl.pathname)) {
     await touchDevice(result.device.deviceId, buildHeader, req.headers.get("x-client-version"));
     return { response: apiError("update_required", "Update the Kairos app to keep using it: Settings → Software update.") };

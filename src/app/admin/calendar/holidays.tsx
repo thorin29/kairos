@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import type { HolidayRow, HolidayGroup } from "@/lib/holidays";
-import { saveHolidays, setHolidayColor } from "@/lib/actions/holidays";
+import { saveHolidays, setHolidayColor, setHolidayImageAction } from "@/lib/actions/holidays";
+import { avatarUrl } from "@/lib/avatars";
 import { Card } from "@/components/ui";
 
 const GROUP_ORDER: HolidayGroup[] = [
@@ -99,11 +100,11 @@ export function Holidays({
               {items.map((h) => {
                 const on = enabled.has(h.key);
                 return (
+                  <div key={h.key} className="flex items-center gap-2 pr-3">
                   <button
-                    key={h.key}
                     type="button"
                     onClick={() => toggle(h.key)}
-                    className="flex w-full items-center gap-3 px-4 py-2.5 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-left"
                   >
                     <span
                       className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
@@ -120,11 +121,16 @@ export function Holidays({
                       <span className="block text-sm font-medium">
                         {h.label}
                       </span>
+                      {h.greeting && (
+                        <span className="block truncate text-xs text-muted">{h.greeting.replace("{name}", "Name")}</span>
+                      )}
                     </span>
                     <span className="tabular shrink-0 text-xs text-muted">
                       {formatNext(h.nextISO)}
                     </span>
                   </button>
+                  {(h.icon || h.image || h.greeting) && <HolidayPicture row={h} color={swatch} />}
+                  </div>
                 );
               })}
             </Card>
@@ -143,4 +149,56 @@ function formatNext(iso: string): string {
     year: "numeric",
     timeZone: "UTC",
   });
+}
+
+/**
+ * The greeting's picture (v0.897): the drawn icon, or the owner's own image
+ * (an emblem, a photo) in its place. Upload replaces; Use drawn icon goes back.
+ */
+function HolidayPicture({ row, color }: { row: HolidayRow; color: string }) {
+  const [image, setImage] = useState(row.image);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, start] = useTransition();
+  const send = (file: File | null) =>
+    start(async () => {
+      const fd = new FormData();
+      fd.set("key", row.key);
+      if (file) fd.set("photo", file);
+      const res = await setHolidayImageAction(fd);
+      setError(res.error);
+      if (!res.error) setImage(file ? URL.createObjectURL(file) : null);
+    });
+  const src = image ? (image.startsWith("blob:") ? image : avatarUrl(image, 128)) : null;
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" className="h-8 w-8 object-contain" />
+      ) : row.icon ? (
+        <svg viewBox="0 0 24 24" aria-hidden className="h-7 w-7" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+          <path d={row.icon} />
+        </svg>
+      ) : null}
+      <label className={`cursor-pointer text-xs font-semibold text-accent hover:underline ${busy ? "opacity-50" : ""}`}>
+        {image ? "Change" : "Upload image"}
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          className="sr-only"
+          disabled={busy}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) send(f);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {image && (
+        <button type="button" disabled={busy} onClick={() => send(null)} className="text-xs text-muted hover:underline">
+          {row.icon ? "Use drawn icon" : "Remove"}
+        </button>
+      )}
+      {error && <span className="text-xs text-red-700">{error}</span>}
+    </div>
+  );
 }
