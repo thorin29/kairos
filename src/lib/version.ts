@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.902.0";
+export const APP_VERSION = "0.902.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -238,6 +238,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.902.1",
+    summary: [
+      "Action items' Plan, on Plan what's next, opens the planner instead of just the Workouts page.",
+    ],
+  },
+  {
     version: "0.902.0",
     summary: [
       "USMC HITT: the Marine Corps' 25-week program from its CFT prep guide, every one of its 125 session cards as printed. Warrior Monday, Athlete Tuesday, Reload Wednesday, Combat Thursday, Company Friday, Reload Saturday, card N in week N.",
@@ -425,9 +431,5 @@ export const CHANGES: Change[] = [
       "Admin → Health has Connected services: the game collector, Home Assistant and its Xbox integration, Steam, and ice-time, each checked every 5 minutes.",
       "Admins get a notification when one needs fixing (for example, the Xbox integration needs you to sign in again), a reminder each day it lasts, and another when it's working. Held during quiet hours.",
     ],
-  },
-  {
-    version: "0.879.10",
-    summary: ["Home page: a card with five areas keeps the usual layout, just a little tighter, so it fits without a scroll bar (replaces 0.879.9's one-line rows, whose bars came out too short)."],
   },
 ];

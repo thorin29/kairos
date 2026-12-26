@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.902.1
+
+- Action items' Plan, on Plan what's next, opens the planner instead of just the Workouts page.
+
 ## 0.902.0
 
 - USMC HITT: the Marine Corps' 25-week program from its CFT prep guide, every one of its 125 session cards as printed. Warrior Monday, Athlete Tuesday, Reload Wednesday, Combat Thursday, Company Friday, Reload Saturday, card N in week N.

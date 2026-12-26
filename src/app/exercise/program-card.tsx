@@ -170,6 +170,14 @@ export function ProgramCard({
     loadProgramsFor(userId)
       .then((d) => {
         setData(d);
+        // From Action items' Plan (v0.903): /exercise?plan=next opens Plan what's
+        // next once, then the address drops it.
+        if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("plan") === "next") {
+          const url = new URL(window.location.href);
+          url.searchParams.delete("plan");
+          window.history.replaceState(null, "", url.toString());
+          if (d.active?.lastWeek && d.active.endsOn) setPlanOpen(true);
+        }
         if (d.active?.blockDone && d.active.next?.kind !== "switch") setCycleOpen(true);
         else {
           const waiting = (d.also ?? []).find((x) => x.blockDone);

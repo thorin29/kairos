@@ -276,7 +276,7 @@ export function ActionItemsView({ items, today, goal }: { items: ActionItemsData
       {items.program && (
         <CheckCard label="Workouts" color="#9f1239">
           <ActionRow {...programLine(items.program)}>
-            <Link href="/exercise" className={ROW_BUTTON}>
+            <Link href={items.program.state === "plan" ? "/exercise?plan=next" : "/exercise"} className={ROW_BUTTON}>
               {items.program.state === "plan" ? "Plan" : "Open"}
             </Link>
           </ActionRow>

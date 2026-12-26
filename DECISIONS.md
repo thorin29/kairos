@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.902.1 — Plan from Action items
+
+Action items' Plan links to /exercise?plan=next; the program card opens Plan what's next once when the running program is in its last week, then drops the parameter from the address. The app's Action items page goes to the Programs planner route, as Workouts' own Plan does.
+
 ## 0.902.0 — USMC HITT
 
 Built from the Marine Corps' CFT Prep Guidance (Semper Fit, 2016; a US government work, owner-supplied PDF): its 25-week schedule and all 125 cards, parsed into src/lib/workouts/hitt-cards.ts as printed (column values classed by unit: Yds. distance, Sec. time or rest by the card's own column order). Rules are in hitt.ts; plan doc claude/hitt-plan.md.
