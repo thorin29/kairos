@@ -61,6 +61,10 @@ function thenLine(scheme: Scheme | null, main: boolean, step: number, unit: stri
       return "Two hands first, one hand from week 3.";
     case "MAX":
       return "Warm-ups, then singles: 92%, 100%, then just past it. At the end of the week, use your best or keep this training max.";
+    case "REPS":
+      return main ? `Heavier as the reps come down; +${s} on every set once each gets its reps.` : "Heavier as the reps come down.";
+    case "SPEED":
+      return `${scheme.pct}% of your heavy day's weight, moved fast; it follows that lift up.`;
   }
   return "";
 }
@@ -108,7 +112,7 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
       const own = !r.main ? input.schemes?.[`${i}:${r.key}`] : undefined;
       const offered = r.offer?.find((x) => nameKey(x.name) === nameKey(nameOf(id)))?.scheme;
       const raw = r.main ? schemeKey(r.scheme) : own !== undefined ? cleanPlanScheme(own, today) : schemeKey(offered ?? r.scheme);
-      items.push({ key: `${i}:${r.key}`, day: i, id, scheme: parseScheme(raw), main: !!r.main, lower: !!r.lower, group: r.muscleGroup });
+      items.push({ key: `${i}:${r.key}`, day: i, id, scheme: parseScheme(raw), main: !!r.main || !!program.allProgress, lower: !!r.lower, group: r.muscleGroup });
     }
   });
   (input.added ?? []).forEach((a, n) => {
@@ -182,10 +186,11 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
         from = "Nothing logged yet: set a training max to start.";
       }
       sets = targetsFor({ program, week: 1, scheme, unit, lower, trainingMax: value, last: [], main: true, sizes });
-    } else if (weighted && scheme && (scheme.kind === "RANGE" || scheme.kind === "SAME")) {
+    } else if (weighted && scheme && (scheme.kind === "RANGE" || scheme.kind === "SAME" || scheme.kind === "REPS")) {
       kind = "start";
-      const low = scheme.kind === "RANGE" ? scheme.min : scheme.reps;
-      const high = scheme.kind === "RANGE" ? scheme.max : scheme.reps;
+      // 10, 6, 4 (v0.903): the starting weight is the first set's, for its reps.
+      const low = scheme.kind === "RANGE" ? scheme.min : scheme.kind === "REPS" ? scheme.reps[0] : scheme.reps;
+      const high = scheme.kind === "RANGE" ? scheme.max : scheme.kind === "REPS" ? Math.max(...scheme.reps) : scheme.reps;
       const set = input.startWeights?.[it.id];
       // The same kind of sets lately: they carry on as they are.
       const lastDate = lastDateOf.get(it.id);

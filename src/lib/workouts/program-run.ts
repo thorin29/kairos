@@ -714,6 +714,23 @@ export async function loadProgramChoices(userId?: string | null, opts: { fresh?:
           fits = pool.filter(
             (m) => (m.category === "WEIGHTS" && m.muscleGroup === r.muscleGroup) || names.has(norm(m.name)),
           );
+          // The Arnold split and PHAT (v0.903): a lift the household doesn't
+          // have yet, or its home-gym stand-in, comes from the library when
+          // the equipment is there.
+          if (p.allProgress) {
+            adds = r.match
+              .map((n) => libByName.get(nameKey(n)))
+              .filter((e): e is (typeof LIBRARY)[number] => !!e && !inPool.has(nameKey(e.name)) && e.equipment.every((k) => have.has(k)))
+              .filter((e, i, a) => a.findIndex((x) => x.key === e.key) === i)
+              .map((e) => ({
+                id: `lib:${e.key}`,
+                name: e.name,
+                best: null,
+                ...(e.metric === "DURATION" ? { timed: true } : {}),
+                add: true as const,
+                about: e.about,
+              }));
+          }
         }
         const def0 = defaultFor(r, fits) ?? (r.patterns && !r.main ? (fits[0] ?? null) : null);
         // Back to a program run before: a different companion than last time.

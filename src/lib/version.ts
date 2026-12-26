@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.902.1";
+export const APP_VERSION = "0.903.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -227,6 +227,7 @@ export const MIGRATIONS = [
   "212_lift_off_name",
   "213_week_parity",
   "214_hitt_log",
+  "215_extra_lifts",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -237,6 +238,16 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.903.0",
+    summary: [
+      "Arnold split: the six-day split from Arnold's Encyclopedia of Modern Bodybuilding. Chest and back, shoulders and arms, legs, then again, Sunday off. Mostly 5 × 8–12, deadlifts, stiff-legged deadlifts and good mornings at 10, 6, 4, abs every day.",
+      "PHAT: Layne Norton's five days. Upper and lower power days (3 × 3–5), then back and shoulders, legs, and chest and arms for volume, each starting with 6 fast sets of 3 at 65% of the power day's weight. Machines and cables have home-gym stand-ins: front squats, sissy squats, TRX hamstring curls, TRX rows, band pulldowns and pushdowns, incline dumbbell flys.",
+      "In both, every lift moves up on its own: the reps climb to the top of the range, then the weight goes up a step.",
+      "Lift more: once a day's lifting is done, a card offers three more lifts for that muscle group. Untick any you don't want and Add puts them on the day; Back, Arms and the others are a tap away, and Not today puts it away.",
+      "Your plan has Extra lifts, the list Lift more offers for each muscle group. It starts with defaults from your library and stays the same when you change programs.",
+    ],
+  },
   {
     version: "0.902.1",
     summary: [
@@ -424,12 +435,5 @@ export const CHANGES: Change[] = [
   {
     version: "0.880.1",
     summary: ["5/3/1's TM test week: a test day with leg lifts the day of or before a game offers \"Swap with …\" again, so the heavy test moves to a day away from the game. Deload weeks still show no game card."],
-  },
-  {
-    version: "0.880.0",
-    summary: [
-      "Admin → Health has Connected services: the game collector, Home Assistant and its Xbox integration, Steam, and ice-time, each checked every 5 minutes.",
-      "Admins get a notification when one needs fixing (for example, the Xbox integration needs you to sign in again), a reminder each day it lasts, and another when it's working. Held during quiet hours.",
-    ],
   },
 ];

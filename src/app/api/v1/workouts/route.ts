@@ -28,6 +28,7 @@ import { sportDayView } from "@/lib/workouts/warmup-run";
 import { sportsForDay } from "@/lib/sport/day";
 import { workoutTimeFor } from "@/lib/workouts/workout-time";
 import { extraSimplePlans } from "@/lib/workouts/day-extras-run";
+import { liftMoreFor } from "@/lib/workouts/extra-lifts-run";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -143,6 +144,10 @@ export async function GET(req: NextRequest) {
     // v0.902: USMC HITT entries, each with its card's title; the session is
     // GET/POST /api/v1/workouts/hitt.
     hitt: await hittDay(userId, date),
+    // v0.903: Lift more — once the day's lifting is done, { group, groups:
+    // [{ group, label, lifts: [{ id, name, scheme }] }] } (its group first),
+    // or null. POST /api/v1/workouts/lift-more adds them to the day.
+    liftMore: dayState ? await liftMoreFor(userId, date, dayState as Awaited<ReturnType<typeof loadDayLogState>>) : null,
     // v0.619: every conditioning result that day, for one-offs added to it.
     conditioningDone: await conditioningOnDay(userId, date),
     benchmark: await benchmarkFor(userId, date),

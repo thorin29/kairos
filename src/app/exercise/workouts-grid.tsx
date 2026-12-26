@@ -1,5 +1,6 @@
 "use client";
 
+import { ExtraLiftsCard } from "./lift-more";
 import { ElevationPanel } from "./elevation-panel";
 import { RestSquare } from "./rest-square";
 import { CHIP, PRIMARY_BTN, SECONDARY_BTN, SECONDARY_LG, SECTION_CARD, SECTION_LABEL } from "./buttons";
@@ -416,6 +417,10 @@ export function WorkoutsGrid({
                       (w) => w.ownerId === null || w.ownerId === open.user.id,
                     )}
                   />
+                  {/* Lift more's lists (v0.903). */}
+                  <div className="mt-4">
+                    <ExtraLiftsCard userId={open.user.id} />
+                  </div>
                 </div>
               )}
 

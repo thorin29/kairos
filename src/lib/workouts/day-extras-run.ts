@@ -5,9 +5,12 @@ import { coreDayName, coreMetric, coreScheme, type CoreDay } from "@/lib/workout
 import { coreWorkoutFor, coreWorkoutsFor, resolveMoves } from "@/lib/workouts/core-run";
 import { routineFor, routinesFor } from "@/lib/workouts/warmup-run";
 import type { WarmupRoutine } from "@/lib/workouts/warmup-library";
+import { EXTRA_GROUP_LABEL, extraScheme, parseLiftsRef } from "@/lib/workouts/extra-lifts";
 import {
   MAX_DAY_EXTRAS,
   dayExtraKindOf,
+  hasMoves,
+  storedExtraKindOf,
   extraCategory,
   extraId,
   extraRowId,
@@ -26,16 +29,38 @@ export type DayExtraView = {
   ref: string;
   /** A warm-up, mobility or stretching: its routine. */
   routine: WarmupRoutine | null;
-  /** Isometric: its movements, with their sets. */
+  /** Isometric or Lift more: its movements, with their sets. */
   moves: { poolExerciseId: string; name: string; metric: "REPS" | "DURATION" | "WEIGHT"; scheme: string }[];
+  /** Lift more (v0.903): the muscle group its lifts are for. */
+  group: string | null;
 };
 
 type Row = { id: string; kind: string; ref: string };
 
 async function viewOf(userId: string, r: Row): Promise<DayExtraView | null> {
-  const kind = dayExtraKindOf(r.kind);
+  const kind = storedExtraKindOf(r.kind);
   if (!kind) return null;
-  const base = { id: extraId(r.id), kind, category: extraCategory(kind), ref: r.ref };
+  const base = { id: extraId(r.id), kind, category: extraCategory(kind), ref: r.ref, group: null as string | null };
+  if (kind === "lifts") {
+    // Lift more (v0.903): "CHEST|id|id|id", each lift on its own sets.
+    const parsed = parseLiftsRef(r.ref);
+    if (!parsed) return null;
+    const rows = (await prisma.poolExercise.findMany({
+      where: { id: { in: parsed.ids } },
+      select: { id: true, name: true, metric: true },
+    })) as { id: string; name: string; metric: string | null }[];
+    const moves = parsed.ids
+      .map((id) => rows.find((x) => x.id === id))
+      .filter((x): x is { id: string; name: string; metric: string | null } => !!x)
+      .map((x) => ({
+        poolExerciseId: x.id,
+        name: x.name,
+        metric: (x.metric === "REPS" ? "REPS" : x.metric === "DURATION" ? "DURATION" : "WEIGHT") as "REPS" | "DURATION" | "WEIGHT",
+        scheme: extraScheme(x.name),
+      }));
+    if (moves.length === 0) return null;
+    return { ...base, group: parsed.group, name: `More ${EXTRA_GROUP_LABEL[parsed.group].toLowerCase()}`, routine: null, moves };
+  }
   if (kind === "iso") {
     const w = await coreWorkoutFor(userId, r.ref);
     if (!w) return null;
@@ -70,6 +95,7 @@ export async function dayExtrasFor(userId: string, dateISO: string): Promise<Day
 
 async function known(userId: string, kind: DayExtraKind, ref: string): Promise<boolean> {
   if (kind === "iso") return (await coreWorkoutsFor(userId, "iso")).some((w) => w.id === ref);
+  if (kind === "lifts") return false; // Lift more's own (addLiftMore)
   return (await routinesFor(userId, kind)).some((r) => r.id === ref);
 }
 
@@ -149,8 +175,21 @@ export async function extraSlotFor(userId: string, dateISO: string, slot: string
 /** The day's isometric extras in the shape plan entries are read in, for the
  *  day's movement cards (loadTodayPlannedWorkouts). */
 export async function extraPlanRows(userId: string, dateISO: string, views?: DayExtraView[]) {
-  const list = (views ?? (await dayExtrasFor(userId, dateISO))).filter((v) => v.kind === "iso");
+  const list = (views ?? (await dayExtrasFor(userId, dateISO))).filter((v) => hasMoves(v.kind));
   return list.map((v) => {
+    if (v.kind === "lifts") {
+      // Lift more (v0.903): an ordinary lifting entry for its muscle group.
+      return {
+        id: v.id,
+        name: v.name,
+        category: v.category,
+        muscleGroup: v.group,
+        core: null,
+        hiitWorkoutId: null,
+        hiitWorkout: null,
+        exercises: v.moves.map((m) => ({ poolExerciseId: m.poolExerciseId, metric: m.metric, tracked: true, poolExercise: { name: m.name } })),
+      };
+    }
     const core: CoreDay = {
       rotation: [v.ref],
       test: false,
@@ -182,7 +221,7 @@ export async function extraPlanRows(userId: string, dateISO: string, views?: Day
 /** The day's warm-up, mobility and stretching extras as simple plans (the
  *  phone's routine cards): done once their session exists. */
 export async function extraSimplePlans(userId: string, dateISO: string, views?: DayExtraView[]) {
-  const list = (views ?? (await dayExtrasFor(userId, dateISO))).filter((v) => v.kind !== "iso");
+  const list = (views ?? (await dayExtrasFor(userId, dateISO))).filter((v) => !hasMoves(v.kind));
   if (list.length === 0) return [];
   const sessions = (await prisma.workoutSession.findMany({
     where: { userId, date: toDateColumn(dateISO), isRest: false, category: { in: ["WARMUP", "MOBILITY", "STRETCHING"] as never } },

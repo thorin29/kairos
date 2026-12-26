@@ -19,6 +19,7 @@ import { pyramidSide, type PyramidMove } from "@/lib/workouts/pyramid";
 import { useTimerSettings } from "./timer-kit";
 import { STEP_BACK_EVENT } from "@/components/step-back-link";
 import { PRIMARY_BTN, SECONDARY_BTN, SECONDARY_LG, SECONDARY_SM } from "./buttons";
+import { LiftMoreCard } from "./lift-more";
 import { Modal } from "./plan-file-panel";
 import { AdjustTodayModal } from "./adjust-today";
 import { SportEditModal } from "./sport-edit";
@@ -211,6 +212,8 @@ export function DayLog({
     programAsk?: { id: string; name: string } | null;
     /** One per program when two run today (v0.750). */
     programBlocks?: DayProgramBlock[];
+    /** Lift more (v0.903): once the day's lifting is done. */
+    liftMore?: import("@/lib/workouts/extra-lifts-run").LiftMore | null;
   } | null>(null);
   // Which of the day's workouts is open (v0.744): null lets the day decide,
   // "list" is Today's workouts, "plan" the planned workout, else a sport event.
@@ -1397,6 +1400,17 @@ export function DayLog({
             ))}
           </div>
         )
+      )}
+
+      {/* Lift more (v0.903): after the day's last lift, a few more for it. */}
+      {data?.liftMore && (
+        <LiftMoreCard
+          key={`${date}:${data.liftMore.group}`}
+          userId={userId}
+          dateISO={date}
+          liftMore={data.liftMore}
+          onChanged={() => setTick((n) => n + 1)}
+        />
       )}
 
       {(state?.loggedOther?.length ?? 0) > 0 && (
@@ -3117,7 +3131,7 @@ function extraWorkout(x: DayExtraView): PlanWorkout {
     id: x.id,
     name: x.name,
     category: x.category,
-    muscleGroup: null,
+    muscleGroup: (x.group as PlanWorkout["muscleGroup"]) ?? null,
     isRest: false,
     warmup: x.routine?.id ?? null,
     core: x.kind === "iso" ? { rotation: [x.ref], test: false, at: 0, withTest: false, kind: "iso" } : null,

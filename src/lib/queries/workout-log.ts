@@ -2529,6 +2529,25 @@ export async function movementTarget(
       : undefined;
   // Armstrong's training number (v0.901): the most reps in one set lately.
   const repBest = scheme.kind === "TRAIN" ? await bestSetReps(userId, movement, dateISO) : undefined;
+  // PHAT (v0.903): the same lift is heavy one day and speed sets another.
+  // Speed sets take a share of the heavy day's weight (the heaviest 3–5 reps
+  // lately); the heavy day goes by the last session near its weight, not the
+  // speed sets in between (sessions under 85% of the recent top are speed).
+  let last: LastSet[] = lastSets.map((s) => ({ weight: s.weight, reps: s.reps, seconds: s.seconds }));
+  let powerWeight: number | null = null;
+  if (fromProgram && program.days.some((d) => d.roles.some((r) => r.scheme.kind === "SPEED"))) {
+    const recent = await recentSessionSets(userId, movement, addDays(dateISO, -56), dateISO, 6);
+    const tops = recent.map((s) => Math.max(0, ...s.map((x) => x.weight ?? 0)));
+    const best = Math.max(0, ...tops);
+    if (best > 0) {
+      const heavy = recent.filter((_, i) => tops[i] >= best * 0.85);
+      if (scheme.kind === "SPEED") {
+        powerWeight = Math.max(0, ...heavy.flat().filter((x) => (x.reps ?? 0) >= 3 && (x.reps ?? 0) <= 5).map((x) => x.weight ?? 0)) || null;
+      } else if (heavy.length > 0) {
+        last = heavy[0];
+      }
+    }
+  }
   const planned0 = targetsFor({
     program,
     week,
@@ -2548,10 +2567,12 @@ export async function movementTarget(
           : handWave && bestForThree
             ? trainingMaxFrom(bestForThree, unit)
             : null,
-    last: lastSets.map((s) => ({ weight: s.weight, reps: s.reps, seconds: s.seconds })),
+    last,
+    powerWeight,
     bestForThree,
-    // Only a program's own main lift moves up by itself (v0.627).
-    progress: !!fromProgram && !!role?.main && movement === slotId,
+    // Only a program's own main lift moves up by itself (v0.627), or every
+    // lift of a double-progression program (the Arnold split, PHAT; v0.903).
+    progress: !!fromProgram && (!!role?.main || !!program.allProgress) && movement === slotId,
     lastEasy: lastEffort === "EASY",
     main: !!role?.main,
     garageFeet,
@@ -3010,7 +3031,7 @@ export async function loadDayLogState(
     planIds.length === 0 &&
     (await prisma.plannedWorkout.count({ where: { ...(await dayPlanWhereFor(userId, dateISO)), isRest: true } })) > 0;
   // Routines added to the day (v0.667) show on their own cards, not as extra work.
-  const extraNames = (await dayExtrasFor(userId, dateISO)).filter((x) => x.kind !== "iso").map((x) => x.name);
+  const extraNames = (await dayExtrasFor(userId, dateISO)).filter((x) => !x.moves.length).map((x) => x.name);
   const logged = await loggedOtherFor(userId, dateISO, planned, restPlanned, extraNames);
   // The program titles only days it put work on (v0.663); a day with just
   // its own entries (a Core day beside 5/3/1) is titled by them.

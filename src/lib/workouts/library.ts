@@ -122,6 +122,8 @@ export const DEFAULT_EQUIPMENT: EquipmentItem[] = [
   { key: "back_ext", label: "Back extension chair", have: true, sizes: [], unit: "" },
   { key: "rower", label: "Concept2 rower", have: true, sizes: [], unit: "" },
   { key: "jump_rope", label: "Jump rope", have: true, sizes: [], unit: "" },
+  // PHAT's band stand-ins (v0.903).
+  { key: "bands", label: "Resistance bands", have: false, sizes: [], unit: "" },
 ];
 
 export type LibraryMovement = {
@@ -195,6 +197,21 @@ const STRENGTH: Short[] = [
   ["Power clean", "FULL_BODY", "HINGE", "barbell", "W", "From the floor, pull the bar fast, jump and shrug, drop under to catch it on the shoulders in a quarter squat."],
   ["Hang clean", "FULL_BODY", "HINGE", "barbell", "W", "Power clean starting with the bar at the thighs instead of the floor."],
   ["Thruster", "FULL_BODY", "SQUAT", "barbell", "W", "Front squat, and as you stand use the drive to press the bar overhead in one move."],
+  // Arnold split and PHAT (v0.903)
+  ["Stiff-legged deadlift", "DEADLIFT", "HINGE", "barbell", "W", "Legs nearly straight, hinge with a flat back and lower the bar along the legs as far as the hamstrings allow, then stand."],
+  ["Standing calf raise", "LEGS", "SQUAT", "barbell", "W", "Bar on the back, balls of the feet on a plate or step. Rise as high as you can, pause, lower all the way."],
+  ["Lying triceps extension", "ARMS", "PUSH", "barbell", "W", "Lie on a bench, bar over the chest with a narrow grip. Bend only the elbows to bring the bar to the forehead, press back up."],
+  ["Barbell wrist curl", "ARMS", "PULL", "barbell", "W", "Forearms on the thighs or a bench, palms up. Let the bar roll to the fingers, curl the wrists up."],
+  ["Barbell wrist extension", "ARMS", "PULL", "barbell", "W", "Forearms on the thighs or a bench, palms down. Lower the bar with the wrists, then raise the knuckles up."],
+  ["Upright row", "SHOULDERS", "PULL", "barbell", "W", "Hands a little narrower than the shoulders. Pull the bar up the body to the lower chest, elbows leading, lower it."],
+  ["Spider curl", "ARMS", "PULL", "dumbbells", "W", "Chest down on an incline bench, arms hanging straight. Curl the dumbbells up without swinging, lower all the way."],
+  ["Incline dumbbell fly", "CHEST", "PUSH", "dumbbells", "W", "On an incline bench, dumbbells over the chest, arms slightly bent. Open wide until you feel the stretch, bring them back."],
+  ["Single-leg dumbbell calf raise", "LEGS", "SQUAT", "dumbbells", "W", "One foot on a step, a dumbbell in that hand, a hand on the wall. Rise as high as you can, lower all the way. One side, then the other."],
+  ["Seated dumbbell calf raise", "LEGS", "SQUAT", "dumbbells", "W", "Sit on a bench, balls of the feet on a plate, dumbbells on the knees. Raise the heels as high as you can, lower all the way."],
+  ["EZ bar overhead extension", "ARMS", "PUSH", "ez_bar", "W", "Stand holding the bar overhead with a narrow grip. Lower it behind the head bending only the elbows, press back up."],
+  ["Band pushdown", "ARMS", "PUSH", "bands", "R", "Band anchored high. Elbows at the sides, push the band down until the arms are straight, back up slowly."],
+  ["Band lat pulldown", "BACK", "PULL", "bands,pullup_bar", "R", "Band over the pull-up bar, kneel below it. Pull the hands down to the chest, elbows to the sides, back up slowly."],
+  ["Sissy squat", "LEGS", "SQUAT", "", "R", "Hold something for balance. Rise on the toes and lean back as the knees go forward and down, then stand. A leg-extension stand-in."],
   // EZ bar
   ["EZ bar curl", "ARMS", "PULL", "ez_bar", "W", "Hold the angled grips, elbows at the sides, curl up, lower slowly."],
   ["EZ bar skull crusher", "ARMS", "PUSH", "ez_bar", "W", "Lie on a bench, bar over the chest. Bend only the elbows to lower it to the forehead, then straighten."],

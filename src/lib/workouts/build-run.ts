@@ -26,6 +26,8 @@ const PROGRAM_MINUTES: Record<string, number> = {
   "starting-strength": 40,
   "tb-operator": 45,
   "usmc-hitt": 60,
+  "arnold-split": 100,
+  phat: 75,
   maintain: 40,
 };
 

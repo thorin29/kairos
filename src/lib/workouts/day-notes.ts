@@ -29,6 +29,8 @@ export const DAY_NOTE = {
   sportWarmup: "sportWarmup",
   /** The day's own workout time (minutes after midnight). */
   workoutTime: "workoutTime",
+  /** Lift more was turned down for the day (v0.903). */
+  liftMore: "liftMore",
 } as const;
 
 export type DayNoteKey = (typeof DAY_NOTE)[keyof typeof DAY_NOTE];

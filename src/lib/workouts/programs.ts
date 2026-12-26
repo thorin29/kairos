@@ -61,7 +61,13 @@ export type Scheme =
   | { kind: "LADDER_UP" }
   /** Training sets (Armstrong, v0.901): `sets` sets at the training number,
    *  about a third of your best set. Stored "train:9". */
-  | { kind: "TRAIN"; sets: number };
+  | { kind: "TRAIN"; sets: number }
+  /** Sets of given reps, the weight going up as the reps come down (the
+   *  Arnold split's 10, 6, 4, v0.903). Stored "reps:10-6-4". */
+  | { kind: "REPS"; reps: number[] }
+  /** Speed sets (PHAT's volume days, v0.903): `sets` × `reps` at `pct`% of
+   *  the weight lately lifted for 3–5 reps, moved fast. Stored "speed:6x3@65". */
+  | { kind: "SPEED"; sets: number; reps: number; pct: number };
 
 export function schemeKey(s: Scheme): string {
   if (s.kind === "WAVE") return s.start ? `wave:${s.start}` : "wave";
@@ -77,6 +83,8 @@ export function schemeKey(s: Scheme): string {
   if (s.kind === "AMRAP") return `amrap:${s.sets}`;
   if (s.kind === "LADDER_UP") return "ladderup";
   if (s.kind === "TRAIN") return `train:${s.sets}`;
+  if (s.kind === "REPS") return `reps:${s.reps.join("-")}`;
+  if (s.kind === "SPEED") return `speed:${s.sets}x${s.reps}@${s.pct}`;
   return `same:${s.sets}x${s.reps}`;
 }
 
@@ -95,6 +103,13 @@ export function parseScheme(raw: string | null | undefined): Scheme | null {
     if (am && +am[1] >= 1) return { kind: "AMRAP", sets: +am[1] };
     const tr = /^train:(\d{1,2})$/.exec(raw);
     if (tr && +tr[1] >= 1) return { kind: "TRAIN", sets: +tr[1] };
+    const rp = /^reps:(\d{1,2}(?:-\d{1,2}){1,7})$/.exec(raw);
+    if (rp) {
+      const reps = rp[1].split("-").map(Number);
+      if (reps.every((x) => x >= 1 && x <= 30)) return { kind: "REPS", reps };
+    }
+    const sp = /^speed:(\d{1,2})x(\d{1,2})@(\d{2})$/.exec(raw);
+    if (sp && +sp[1] >= 1 && +sp[2] >= 1 && +sp[3] >= 40 && +sp[3] <= 90) return { kind: "SPEED", sets: +sp[1], reps: +sp[2], pct: +sp[3] };
   }
   let o: RegExpExecArray | null = /^ladder:([1-9])$/.exec(raw);
   if (o) return { kind: "LADDER", cap: +o[1] };
@@ -148,7 +163,7 @@ export function cleanPlanScheme(raw: unknown, todayISO: string, current?: string
   // The Odd squad block kinds are set by the program, not picked in a plan.
   if (s.kind === "LADDER" || s.kind === "DENSITY" || s.kind === "CARRY" || s.kind === "CLUBS" || s.kind === "MAX" || s.kind === "PYRAMID") return schemeKey(s);
   // Program kinds too (v0.901): set by the program.
-  if (s.kind === "INTERVAL" || s.kind === "AMRAP" || s.kind === "LADDER_UP" || s.kind === "TRAIN") return schemeKey(s);
+  if (s.kind === "INTERVAL" || s.kind === "AMRAP" || s.kind === "LADDER_UP" || s.kind === "TRAIN" || s.kind === "REPS" || s.kind === "SPEED") return schemeKey(s);
   if (s.sets < 1 || s.sets > 10) return null;
   if (s.kind === "RANGE" && !(s.min >= 1 && s.max >= s.min && s.max <= 50)) return null;
   if (s.kind === "SAME" && !(s.reps >= 1 && s.reps <= 50)) return null;
@@ -171,6 +186,8 @@ export function schemeLabel(s: Scheme): string {
   if (s.kind === "AMRAP") return `${s.sets} sets, as many as you can`;
   if (s.kind === "LADDER_UP") return "1, 2, 3… until you miss, then one all-out set";
   if (s.kind === "TRAIN") return `${s.sets} training sets`;
+  if (s.kind === "REPS") return `${s.reps.length} sets · ${s.reps.join(", ")}`;
+  if (s.kind === "SPEED") return `${s.sets} × ${s.reps} fast · ${s.pct}%`;
   return `${s.sets} × ${s.reps}`;
 }
 
@@ -272,6 +289,10 @@ export type Program = {
   /** Easy cardio by the program's week (Tactical Barbell's steady work,
    *  v0.900): see steadySession. */
   steady?: boolean;
+  /** Every lift moves up by itself (double progression, v0.903): once every
+   *  set reaches the top of its reps, the next session goes up a step. The
+   *  Arnold split and PHAT; elsewhere only main lifts do. */
+  allProgress?: boolean;
 };
 
 const SQUAT = ["back squat", "squat", "front squat", "goblet squat"];
@@ -1007,6 +1028,191 @@ const BASE_PROGRAMS: readonly Program[] = [
   },
 ];
 
+/**
+ * The Arnold split and PHAT (v0.903): bodybuilding splits with several
+ * movements a muscle group. Every lift is double progression (allProgress):
+ * the reps climb to the top of the range, then the weight goes up a step.
+ * `bb` is one of their lifts: optional when it's an accessory, so a home gym
+ * without it just goes without; the day's big lifts are always there.
+ */
+const bb = (
+  key: string,
+  label: string,
+  muscleGroup: MuscleGroup,
+  match: string[],
+  scheme: Scheme,
+  opts: { lower?: boolean; optional?: boolean; patterns?: Pattern[] } = {},
+): ProgramRole => ({
+  key,
+  label,
+  muscleGroup,
+  match,
+  scheme,
+  ...(opts.lower || muscleGroup === "LEGS" || muscleGroup === "DEADLIFT" ? { lower: true } : {}),
+  ...(opts.optional ? { optional: true } : {}),
+  ...(opts.patterns ? { patterns: opts.patterns } : {}),
+});
+const REPS_10_6_4: Scheme = { kind: "REPS", reps: [10, 6, 4] };
+const ABS_25 = same(5, 25);
+
+/** The Arnold split's three workouts (The New Encyclopedia of Modern
+ *  Bodybuilding, Level I): 5 × 8–12 unless it says otherwise, abs every day. */
+const ARNOLD_CHEST_BACK: ProgramRole[] = [
+  bb("bench", "Bench press", "CHEST", ["bench press"], r(5, 8, 12)),
+  bb("incline", "Incline press", "CHEST", ["incline bench press", "incline dumbbell press"], r(5, 8, 12)),
+  bb("pullover", "Pullover", "CHEST", ["dumbbell pullover"], r(5, 8, 12), { optional: true }),
+  bb("pullup", "Pull-ups", "BACK", ["pull-up", "pull up", "chin-up", "wide-grip pull-up"], { kind: "AMRAP", sets: 4 }),
+  bb("row", "Row", "BACK", ["bent over row", "barbell row", "pendlay row"], r(5, 8, 12)),
+  bb("deadlift", "Deadlift", "DEADLIFT", DEAD, REPS_10_6_4),
+  bb("abs", "Abs", "CORE", ["hanging leg raise", "hanging knee raise"], ABS_25, { optional: true }),
+];
+const ARNOLD_SHOULDERS_ARMS: ProgramRole[] = [
+  bb("press", "Overhead press", "SHOULDERS", ["overhead press", "military press", "press"], r(5, 8, 12)),
+  bb("lateral", "Lateral raise", "SHOULDERS", ["lateral raise"], r(5, 8, 12), { optional: true }),
+  bb("pushpress", "Push press", "SHOULDERS", ["push press"], r(5, 8, 12), { optional: true }),
+  bb("bbcurl", "Barbell curl", "ARMS", ["barbell curl", "ez bar curl"], r(5, 8, 12)),
+  bb("dbcurl", "Dumbbell curl", "ARMS", ["dumbbell curl", "hammer curl"], r(5, 8, 12), { optional: true }),
+  bb("closegrip", "Close-grip bench", "ARMS", ["close-grip bench press"], r(5, 8, 12), { optional: true }),
+  bb("lying", "Lying triceps extension", "ARMS", ["lying triceps extension", "ez bar skull crusher", "skull crusher"], r(5, 8, 12), { optional: true }),
+  bb("wristcurl", "Wrist curl", "ARMS", ["barbell wrist curl"], r(5, 8, 12), { optional: true }),
+  bb("wristext", "Wrist extension", "ARMS", ["barbell wrist extension"], r(5, 8, 12), { optional: true }),
+  bb("abs2", "Abs", "CORE", ["crunch", "sit-up"], ABS_25, { optional: true }),
+];
+const ARNOLD_LEGS: ProgramRole[] = [
+  bb("squat", "Squat", "LEGS", SQUAT, r(5, 8, 12)),
+  bb("lunge", "Lunge", "LEGS", ["barbell lunge", "dumbbell lunge"], r(5, 8, 12), { optional: true }),
+  // A lying leg curl, at home a TRX hamstring curl.
+  bb("legcurl", "Leg curl", "LEGS", ["leg curl", "trx hamstring curl", "hamstring curl"], r(5, 8, 12), { optional: true }),
+  bb("calf", "Calf raise", "LEGS", ["standing calf raise", "calf raise", "dumbbell calf raise"], r(5, 8, 12), { optional: true }),
+  bb("sldl", "Stiff-legged deadlift", "DEADLIFT", ["stiff-legged deadlift", "romanian deadlift"], REPS_10_6_4, { optional: true }),
+  bb("goodmorning", "Good morning", "LEGS", ["good morning"], REPS_10_6_4, { optional: true }),
+  bb("abs3", "Abs", "CORE", ["hanging leg raise", "hanging knee raise"], ABS_25, { optional: true }),
+];
+
+/** PHAT's speed sets: 6 × 3 at 65% of the power day's weight. */
+const SPEED_6X3: Scheme = { kind: "SPEED", sets: 6, reps: 3, pct: 65 };
+const PHAT_ROW = ["pendlay row", "bent over row", "barbell row"];
+const DB_PRESS = ["dumbbell bench press", "dumbbell chest press"];
+
+/** Layne Norton's PHAT (v0.903): two power days, then three hypertrophy
+ *  days, each starting with speed sets of the power lift. Machines and cables
+ *  have home-gym stand-ins first in their lists. */
+const PHAT_DAYS: ProgramDay[] = [
+  {
+    name: "Upper power",
+    roles: [
+      bb("row", "Row", "BACK", PHAT_ROW, r(3, 3, 5)),
+      bb("pullup", "Weighted pull-up", "BACK", ["weighted pull-up", "pull-up"], r(2, 6, 10), { optional: true }),
+      // A lat pulldown, at home chin-ups.
+      bb("pulldown", "Pulldown", "BACK", ["lat pulldown", "chin-up", "chin up"], r(2, 6, 10), { optional: true }),
+      bb("dbpress", "Dumbbell press", "CHEST", DB_PRESS, r(3, 3, 5)),
+      bb("dip", "Weighted dip", "ARMS", ["weighted dip", "dip"], r(2, 6, 10), { optional: true }),
+      bb("shoulder", "Seated dumbbell press", "SHOULDERS", ["dumbbell shoulder press", "seated dumbbell press"], r(3, 6, 10), { optional: true }),
+      bb("curl", "Curl", "ARMS", ["ez bar curl", "barbell curl"], r(3, 6, 10), { optional: true }),
+      bb("lying", "Lying triceps extension", "ARMS", ["lying triceps extension", "ez bar skull crusher", "skull crusher"], r(3, 6, 10), { optional: true }),
+    ],
+  },
+  {
+    name: "Lower power",
+    roles: [
+      bb("squat", "Squat", "LEGS", SQUAT, r(3, 3, 5)),
+      // A hack squat, at home a front squat.
+      bb("hack", "Hack squat", "LEGS", ["hack squat", "front squat"], r(2, 6, 10), { optional: true }),
+      // A leg extension, at home a sissy squat.
+      bb("legext", "Leg extension", "LEGS", ["leg extension", "sissy squat"], r(2, 6, 10), { optional: true }),
+      bb("sldl", "Stiff-legged deadlift", "DEADLIFT", ["stiff-legged deadlift", "romanian deadlift"], r(3, 5, 8)),
+      bb("legcurl", "Leg curl", "LEGS", ["leg curl", "trx hamstring curl", "hamstring curl"], r(2, 6, 10), { optional: true }),
+      bb("calf", "Standing calf raise", "LEGS", ["standing calf raise", "calf raise", "dumbbell calf raise"], r(3, 6, 10), { optional: true }),
+      bb("seatedcalf", "Seated calf raise", "LEGS", ["seated calf raise", "seated dumbbell calf raise"], r(2, 6, 10), { optional: true }),
+    ],
+  },
+  {
+    name: "Back & shoulders",
+    roles: [
+      bb("rowspeed", "Row · speed", "BACK", PHAT_ROW, SPEED_6X3),
+      bb("pulldown2", "Pulldown", "BACK", ["lat pulldown", "pull-up", "pull up"], r(3, 8, 12), { optional: true }),
+      // A seated cable row, at home a TRX row.
+      bb("cablerow", "Cable row", "BACK", ["seated row", "trx row"], r(3, 8, 12), { optional: true }),
+      bb("dbrow", "Dumbbell row", "BACK", ["one-arm dumbbell row", "dumbbell row", "one arm dumbbell row"], r(2, 12, 15), { optional: true }),
+      // A close-grip pulldown, at home a band pulldown.
+      bb("cgpulldown", "Close-grip pulldown", "BACK", ["close-grip lat pulldown", "band lat pulldown"], r(2, 15, 20), { optional: true }),
+      bb("shoulder2", "Seated dumbbell press", "SHOULDERS", ["dumbbell shoulder press", "seated dumbbell press"], r(3, 8, 12), { optional: true }),
+      bb("upright", "Upright row", "SHOULDERS", ["upright row"], r(2, 12, 15), { optional: true }),
+      bb("lateral", "Lateral raise", "SHOULDERS", ["lateral raise"], r(3, 12, 20), { optional: true }),
+    ],
+  },
+  {
+    name: "Lower body",
+    roles: [
+      bb("squatspeed", "Squat · speed", "LEGS", SQUAT, SPEED_6X3),
+      bb("hack2", "Hack squat", "LEGS", ["hack squat", "front squat"], r(3, 8, 12), { optional: true }),
+      // A leg press, at home a Bulgarian split squat.
+      bb("legpress", "Leg press", "LEGS", ["leg press", "bulgarian split squat"], r(2, 12, 15), { optional: true }),
+      bb("legext2", "Leg extension", "LEGS", ["leg extension", "sissy squat"], r(3, 15, 20), { optional: true }),
+      bb("rdl", "Romanian deadlift", "DEADLIFT", ["romanian deadlift", "dumbbell romanian deadlift"], r(3, 8, 12)),
+      bb("legcurl2", "Leg curl", "LEGS", ["leg curl", "trx hamstring curl", "hamstring curl"], r(2, 12, 15), { optional: true }),
+      // A seated leg curl, at home a hip extension on the back extension chair.
+      bb("seatedcurl", "Seated leg curl", "LEGS", ["seated leg curl", "hip extension"], r(2, 15, 20), { optional: true }),
+      // A donkey calf raise, at home a single-leg dumbbell calf raise.
+      bb("calf2", "Donkey calf raise", "LEGS", ["donkey calf raise", "single-leg dumbbell calf raise", "dumbbell calf raise"], r(4, 10, 15), { optional: true }),
+      bb("seatedcalf2", "Seated calf raise", "LEGS", ["seated calf raise", "seated dumbbell calf raise"], r(3, 15, 20), { optional: true }),
+    ],
+  },
+  {
+    name: "Chest & arms",
+    roles: [
+      bb("dbpressspeed", "Dumbbell press · speed", "CHEST", DB_PRESS, SPEED_6X3),
+      bb("incline", "Incline dumbbell press", "CHEST", ["incline dumbbell press", "incline bench press"], r(3, 8, 12), { optional: true }),
+      // A machine chest press, at home push-ups.
+      bb("machine", "Chest press", "CHEST", ["machine chest press", "push-up", "push up"], r(3, 12, 15), { optional: true }),
+      // A cable incline fly, at home an incline dumbbell fly.
+      bb("fly", "Incline fly", "CHEST", ["cable incline fly", "incline dumbbell fly", "dumbbell fly"], r(2, 15, 20), { optional: true }),
+      bb("preacher", "Preacher curl", "ARMS", ["barbell preacher curl", "ez bar preacher curl", "dumbbell preacher curl"], r(3, 8, 12), { optional: true }),
+      bb("concentration", "Concentration curl", "ARMS", ["concentration curl"], r(2, 12, 15), { optional: true }),
+      bb("spider", "Spider curl", "ARMS", ["spider curl"], r(2, 15, 20), { optional: true }),
+      bb("overhead", "Standing triceps extension", "ARMS", ["ez bar overhead extension", "overhead triceps extension"], r(3, 8, 12), { optional: true }),
+      // A rope pushdown, at home a band pushdown.
+      bb("pushdown", "Pushdown", "ARMS", ["tricep pushdown", "band pushdown"], r(2, 12, 15), { optional: true }),
+      bb("kickback", "Kickback", "ARMS", ["triceps kickback"], r(2, 15, 20), { optional: true }),
+    ],
+  },
+];
+
+export const ARNOLD_SPLIT: Program = {
+  key: "arnold-split",
+  name: "Arnold split",
+  blurb:
+    "Arnold's six-day split from The New Encyclopedia of Modern Bodybuilding: chest and back, shoulders and arms, legs, then again. " +
+    "Mostly 5 × 8–12, abs every day. When every set reaches 12, the weight goes up. Week 8 is light.",
+  weeks: 8,
+  lightWeeks: [8],
+  testWeeks: [],
+  defaultDays: [1, 2, 3, 4, 5, 6],
+  allProgress: true,
+  days: [
+    { name: "Chest & back", roles: ARNOLD_CHEST_BACK },
+    { name: "Shoulders & arms", roles: ARNOLD_SHOULDERS_ARMS },
+    { name: "Legs", roles: ARNOLD_LEGS },
+    { name: "Chest & back", roles: ARNOLD_CHEST_BACK },
+    { name: "Shoulders & arms", roles: ARNOLD_SHOULDERS_ARMS },
+    { name: "Legs", roles: ARNOLD_LEGS },
+  ],
+};
+
+export const PHAT: Program = {
+  key: "phat",
+  name: "PHAT",
+  blurb:
+    "Layne Norton's Power Hypertrophy Adaptive Training: two heavy days (3 × 3–5), then back and shoulders, legs, and chest and arms for volume, " +
+    "each starting with 6 fast sets of 3 at 65% of the heavy day's weight. Reach the top of the reps on every set and the weight goes up. Week 8 is light.",
+  weeks: 8,
+  lightWeeks: [8],
+  testWeeks: [],
+  defaultDays: [1, 2, 4, 5, 6],
+  allProgress: true,
+  days: PHAT_DAYS,
+};
+
 /** Odd squad's blocks (v0.732). */
 const LADDER: Scheme = { kind: "LADDER" };
 const DENSITY: Scheme = { kind: "DENSITY", minutes: 15 };
@@ -1107,7 +1313,7 @@ export const ODD_SQUAD: Program = {
   ],
 };
 
-export const PROGRAMS: readonly Program[] = [...BASE_PROGRAMS, ODD_SQUAD];
+export const PROGRAMS: readonly Program[] = [...BASE_PROGRAMS, ARNOLD_SPLIT, PHAT, ODD_SQUAD];
 
 /** Programs renamed since they were started (a running one keeps working). */
 const RENAMED: Record<string, string> = { "strength-waves": "wendler-531" };
@@ -1340,6 +1546,9 @@ export function targetsFor(input: {
   misses?: number;
   /** The most reps in one set lately (Armstrong's training number, v0.901). */
   repBest?: number | null;
+  /** The heaviest weight lifted for 3–5 reps lately (PHAT's power day), for
+   *  speed sets (v0.903). */
+  powerWeight?: number | null;
 }): TargetSet[] {
   const { program, week, scheme, unit, lower, trainingMax, last } = input;
   const bells = input.sizes && input.sizes.length > 0 ? input.sizes : null;
@@ -1393,6 +1602,35 @@ export function targetsFor(input: {
     // The training number: about a third of the best set lately.
     const reps = input.repBest ? Math.max(1, Math.round(input.repBest / 3)) : Math.max(1, last[0]?.reps ?? 3);
     return Array.from({ length: scheme.sets }, () => ({ weight: null, reps }));
+  }
+
+  // PHAT's speed sets (v0.903): a share of the power day's weight, moved
+  // fast; nothing lifted for 3–5 yet: the weights come from last time.
+  if (scheme.kind === "SPEED") {
+    const at = input.powerWeight ? load((input.powerWeight * scheme.pct) / 100) : null;
+    const count = intent === "LIGHT" ? Math.max(2, scheme.sets - 2) : scheme.sets;
+    return Array.from({ length: count }, (_, i) => ({ weight: at ?? last[i]?.weight ?? last[0]?.weight ?? null, reps: scheme.reps, pct: scheme.pct / 100 }));
+  }
+
+  // Reps coming down as the weight goes up (the Arnold split's 10, 6, 4,
+  // v0.903): each set keeps last time's weight for it; once every set got its
+  // reps, the program's lifts go up a step. A first time: the starting weight
+  // on the first set and what it allows for the rest.
+  if (scheme.kind === "REPS") {
+    const step = input.step ?? stepFor(lower, unit);
+    const allDone = last.length >= scheme.reps.length && scheme.reps.every((r, i) => (last[i]?.reps ?? 0) >= r && (last[i]?.weight ?? 0) > 0);
+    const sets = scheme.reps.map((reps, i) => {
+      const prev = last[i]?.weight ?? null;
+      let weight: number | null = prev && prev > 0 ? prev : null;
+      if (weight == null && input.startWeight) {
+        weight = i === 0 ? load(input.startWeight) : weightForReps([{ weight: input.startWeight, reps: scheme.reps[0] }], reps, unit);
+      }
+      if (weight == null) weight = weightForReps(last, reps, unit);
+      if (weight != null && input.progress && allDone) weight = up(weight, step);
+      if (weight != null && intent === "LIGHT") weight = load(weight * 0.8);
+      return { weight, reps };
+    });
+    return sets;
   }
 
   if (scheme.kind === "PYRAMID") {

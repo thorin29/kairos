@@ -146,6 +146,15 @@ import {
 import { planSummary, type PlanSummary } from "@/lib/workouts/plan-summary";
 import type { ProgramVersion } from "@/lib/workouts/program-version";
 import { addDayExtra, dayExtrasFor, removeDayExtra, type DayExtraView } from "@/lib/workouts/day-extras-run";
+import {
+  addLiftMore,
+  dismissLiftMore,
+  extraLists,
+  liftMoreFor,
+  saveExtraList,
+  type ExtraList,
+  type LiftMore,
+} from "@/lib/workouts/extra-lifts-run";
 import { liftNext } from "@/lib/workouts/lift-next-run";
 import {
   CATEGORY_LABEL,
@@ -1363,6 +1372,8 @@ export async function loadDayLog(
   programBlocks: DayProgramBlock[];
   /** USMC HITT entries that day (v0.902), each with its card. */
   hitt: HittDayEntry[];
+  /** Lift more (v0.903): once the day's lifting is done, extra lifts to add. */
+  liftMore: LiftMore | null;
 }> {
   await requireInteractive();
   await requireCanActFor(userId);
@@ -1389,7 +1400,9 @@ export async function loadDayLog(
     dayProgramBlocks(userId, dateISO),
     hittDay(userId, dateISO),
   ]);
+  const liftMore = await liftMoreFor(userId, dateISO, state);
   return {
+    liftMore,
     hitt,
     programBlocks,
     sports,
@@ -1423,6 +1436,41 @@ export async function addDayExtraAction(
   await requireCanActFor(userId);
   if (!ISO.test(dateISO)) return { ok: false, error: "Bad date" };
   return addDayExtra(userId, dateISO, kind, ref);
+}
+
+/** Lift more (v0.903): add the picked lifts to the day only. */
+export async function addLiftMoreAction(
+  userId: string,
+  dateISO: string,
+  group: string,
+  ids: string[],
+): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  if (!ISO.test(dateISO)) return { ok: false, error: "Bad date" };
+  return addLiftMore(userId, dateISO, group, ids);
+}
+
+/** Lift more's "Not today" (v0.903). */
+export async function dismissLiftMoreAction(userId: string, dateISO: string): Promise<void> {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  if (!ISO.test(dateISO)) return;
+  await dismissLiftMore(userId, dateISO);
+}
+
+/** Your plan's Extra lifts (v0.903). */
+export async function loadExtraLists(userId: string): Promise<{ lists: ExtraList[]; choices: Record<string, { id: string; name: string }[]> }> {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  return extraLists(userId);
+}
+
+/** Save one group's Extra lifts (null: back to the defaults). */
+export async function saveExtraListAction(userId: string, group: string, ids: string[] | null): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  return saveExtraList(userId, group, ids);
 }
 
 /** Take a day extra off its day (v0.667). */

@@ -1300,6 +1300,14 @@ v0.897: the dashboard read (`GET /api/v1/dashboard`) adds `holiday`: null, or `{
 (with {name}; null keeps the usual greeting), icon (one SVG path, 24 × 24, stroked), image (the
 owner's picture, /api/v1/avatars/…), color }`.
 
+v0.903: the day read adds `liftMore`: null, or `{ group, groups: [{ group, label, lifts: [{ id, name,
+scheme }] }] }` once every lifting entry of today's plan is done (its group first). POST
+`/api/v1/workouts/lift-more` `{ date, group, ids }` adds them as a day extra (a WEIGHTS entry "More chest",
+id `extra_…`, removed like any extra); POST `/api/v1/workouts/lift-more/dismiss` `{ date }` puts the card
+away for the day. GET `/api/v1/workouts/extra-lifts` returns `{ lists: [{ group, label, lifts, saved }],
+choices: { GROUP: [{ id, name }] } }`; POST it `{ group, ids, reset? }` to save a list (reset: the defaults).
+New programs `arnold-split` and `phat`; new schemes `reps:10-6-4` and `speed:6x3@65`, targets as usual.
+
 v0.902: USMC HITT. The day read adds `hitt`: `[{ plannedWorkoutId, type, n, title, done, started }]`, each a
 session card (type WARRIOR | ATHLETE | COMBAT | RELOAD | COMPANY, card n = the program week). GET
 `/api/v1/workouts/hitt?date=&plannedWorkoutId=` returns `{ session }`: the entry plus `card` (`{ title,
