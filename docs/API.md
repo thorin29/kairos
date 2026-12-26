@@ -1300,6 +1300,15 @@ v0.897: the dashboard read (`GET /api/v1/dashboard`) adds `holiday`: null, or `{
 (with {name}; null keeps the usual greeting), icon (one SVG path, 24 × 24, stroked), image (the
 owner's picture, /api/v1/avatars/…), color }`.
 
+v0.902: USMC HITT. The day read adds `hitt`: `[{ plannedWorkoutId, type, n, title, done, started }]`, each a
+session card (type WARRIOR | ATHLETE | COMBAT | RELOAD | COMPANY, card n = the program week). GET
+`/api/v1/workouts/hitt?date=&plannedWorkoutId=` returns `{ session }`: the entry plus `card` (`{ title,
+sections: [{ key, title, part: "list"|"lifts"|"circuit", lines: [{ name, sets?, reps?, yards?, time?, rest?, shown,
+standIn?, marker? }], circuit?: { work, rest, rounds }, notes?, text? }] }`), `state` (`{ ticks: [section index],
+lifts: { name: [{ weight, reps }] }, rounds: { "index": n } }`), `last` (each lift's sets last time) and `gear`
+(`[{ key, label, have }]`). POST it `{ date, plannedWorkoutId, state, finish? }` to save; `finish` logs a HIIT
+session with the lifts' sets. Program choices add `hitt` and `gear`.
+
 v0.901: the movement set log adds `interval`: `{ every, reps }` or null, sets started on a clock
 (Simple & Sinister); the app's Start runs the day's clocked movements in order, a minute apart, logging
 each set (`logNext`) as its time runs out. `flows` can hold `kind: "clock"` for them; the log's own `flow`

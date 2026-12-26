@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.901.0";
+export const APP_VERSION = "0.902.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -226,6 +226,7 @@ export const MIGRATIONS = [
   "211_history_progress",
   "212_lift_off_name",
   "213_week_parity",
+  "214_hitt_log",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -236,6 +237,15 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.902.0",
+    summary: [
+      "USMC HITT: the Marine Corps' 25-week program from its CFT prep guide, every one of its 125 session cards as printed. Warrior Monday, Athlete Tuesday, Reload Wednesday, Combat Thursday, Company Friday, Reload Saturday, card N in week N.",
+      "Each session opens to its card: movement prep and drills to tick off, primary lifts to log set by set, circuits with a Start timer (work, move, rounds), then flexibility or mobility. Finish logs it, with the lifts in their history.",
+      "Gear you don't have gets a stand-in (a 30 lb dumbbell for the ammo can, slam-ball work for battle ropes, sandbag for sled and tire) and drills say what to use for cones, ladder and hurdles. Setup lists what's missing; add it under Equipment and the card's own exercise comes back.",
+      "Company HITT, written for a unit, runs alone: each station's two exercises back to back, 30 seconds each, 15 to move, and the squad run with the same distance, runs and rest.",
+    ],
+  },
   {
     version: "0.901.0",
     summary: [
@@ -419,9 +429,5 @@ export const CHANGES: Change[] = [
   {
     version: "0.879.10",
     summary: ["Home page: a card with five areas keeps the usual layout, just a little tighter, so it fits without a scroll bar (replaces 0.879.9's one-line rows, whose bars came out too short)."],
-  },
-  {
-    version: "0.879.9",
-    summary: ["Home page: a card with five or more areas shows each on one line (name, bar, count), so it fits without a scroll bar and stays the same size as the others."],
   },
 ];

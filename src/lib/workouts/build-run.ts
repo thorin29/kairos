@@ -25,6 +25,7 @@ const PROGRAM_MINUTES: Record<string, number> = {
   "stronglifts-5x5": 45,
   "starting-strength": 40,
   "tb-operator": 45,
+  "usmc-hitt": 60,
   maintain: 40,
 };
 

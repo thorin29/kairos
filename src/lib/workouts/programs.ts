@@ -260,6 +260,9 @@ export type Program = {
   /** Weekdays it suggests for conditioning (Tactical Barbell, v0.899), when
    *  the plan has none. */
   conditioningDays?: number[];
+  /** USMC HITT (v0.902): each day is that week's session card (hitt.ts),
+   *  one plan entry a day, no lifts picked. */
+  hitt?: boolean;
   /** The last set of each main lift is as many reps as you can (a "+" set;
    *  Metallicadpa's push/pull/legs, v0.901). */
   plusLast?: boolean;
@@ -740,6 +743,20 @@ const BASE_PROGRAMS: readonly Program[] = [
       { name: "Training sets", roles: [extra("pullup", "Pull-up", "BACK", ["pull-up"], { kind: "TRAIN", sets: 9 }), ARMSTRONG_PUSH] },
       { name: "Hardest day", roles: [extra("pullup", "Pull-up", "BACK", ["pull-up"], { kind: "AMRAP", sets: 5 }), ARMSTRONG_PUSH] },
     ],
+  },
+  {
+    key: "usmc-hitt",
+    name: "USMC HITT",
+    blurb:
+      "The Marine Corps' High Intensity Tactical Training, 25 weeks from its CFT prep guide: Warrior Monday, Athlete Tuesday, " +
+      "Reload Wednesday, Combat Thursday, Company Friday, Reload Saturday. Each day is that week's session card: movement prep, " +
+      "drills, strength and power, then flexibility or mobility. Gear you don't have gets a stand-in.",
+    weeks: 25,
+    lightWeeks: [],
+    testWeeks: [],
+    defaultDays: [1, 2, 3, 4, 5, 6],
+    hitt: true,
+    days: ["Warrior", "Athlete", "Reload", "Combat", "Company", "Reload"].map((name) => ({ name, roles: [] })),
   },
   {
     key: "tb-operator",

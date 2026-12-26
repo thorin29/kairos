@@ -91,6 +91,15 @@ export const GEAR_CATALOG: { key: string; label: string }[] = [
   { key: "ab_wheel", label: "Ab wheel" },
   { key: "jump_rope", label: "Jump rope" },
   { key: "rower", label: "Concept2 rower" },
+  // USMC HITT's gear (v0.902): with these, its cards' own exercises replace the stand-ins.
+  { key: "foam_roller", label: "Foam roller" },
+  { key: "cones", label: "Cones" },
+  { key: "agility_ladder", label: "Agility ladder" },
+  { key: "hurdles", label: "Hurdles" },
+  { key: "battle_rope", label: "Battle rope" },
+  { key: "ammo_can", label: "Ammo can (30 lb)" },
+  { key: "sled", label: "Sled" },
+  { key: "tire", label: "Tire" },
 ];
 
 /** Bells, balls and loads with sizes (v0.867): the Equipment page's sections. */

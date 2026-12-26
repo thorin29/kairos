@@ -1,5 +1,6 @@
 import "server-only";
 import { alternateDay, parityWhere, weekParity } from "@/lib/workouts/week-parity";
+import { HITT_WEEK, hittGearNeeded } from "@/lib/workouts/hitt";
 import { planDow } from "@/lib/workouts/day-swap-run";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
@@ -547,6 +548,11 @@ export type ProgramChoice = {
   conditioningDays?: number[];
   /** Easy-cardio weekdays it suggests (v0.900). */
   cardioDays?: number[];
+  /** USMC HITT (v0.902): the gear its cards call for, and what the
+   *  household has; the missing ones get stand-ins. */
+  gear?: { key: string; label: string; have: boolean }[];
+  /** USMC HITT (v0.902): no lifts to pick; each day is its session card. */
+  hitt?: boolean;
   days: {
     name: string;
     row: boolean;
@@ -647,6 +653,7 @@ export async function loadProgramChoices(userId?: string | null, opts: { fresh?:
     ...(p.maxTest ? { maxTest: true } : {}),
     ...(p.conditioningDays ? { conditioningDays: p.conditioningDays } : {}),
     ...(p.cardioDays ? { cardioDays: p.cardioDays } : {}),
+    ...(p.hitt ? { gear: hittGearNeeded(have), hitt: true } : {}),
     days: p.days.map((d, di) => ({
       name: d.name,
       row: !!d.row,
@@ -1443,6 +1450,14 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
   const thisWeek = weekParity(today);
   for (let i = 0; i < program.days.length; i++) {
     const dow = input.days[i];
+    // USMC HITT (v0.902): the day is that week's session card.
+    if (program.hitt) {
+      const made = await prisma.plannedWorkout.create({
+        data: { userId, dayOfWeek: dow, name: `HITT \u00b7 ${program.days[i].name}`, category: "HIIT", sortOrder: nextOrder(dow), core: { hitt: HITT_WEEK[i] } },
+      });
+      ownRows.push(made.id);
+      continue;
+    }
     const picks = picksFor(i);
     if (!program.alternate) {
       await weekRows(dow, picks, null);

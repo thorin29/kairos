@@ -1601,7 +1601,10 @@ function ProgramSetupSteps({
       : alongside
         ? STEPS.filter((x) => !PLAN_WIDE.includes(x))
         : STEPS
-  ).map((x) => (x === "Maxes" && newStart ? "Weights" : x));
+  )
+    // USMC HITT (v0.902): the cards are the lifts, warm-up and finishers.
+    .filter((x) => !program.hitt || !["Lifts", "Warm-up", "Finishers", "Maxes"].includes(x))
+    .map((x) => (x === "Maxes" && newStart ? "Weights" : x));
   const cur = steps[step];
   const [days, setDays] = useState<number[]>(presetDays ?? initial?.days ?? program.defaultDays);
   // The Max test week (v0.869): days whose lift sits the week out. They hold
@@ -1758,6 +1761,14 @@ function ProgramSetupSteps({
         {cur === "Days" && (
           <div className="space-y-4">
             <p className="text-sm text-muted">{program.blurb}</p>
+            {/* USMC HITT (v0.902): the gear its cards call for. */}
+            {program.gear && program.gear.some((g) => !g.have) && (
+              <div className="rounded-xl border border-hairline bg-surface px-4 py-3 text-sm">
+                <p className="font-semibold">Gear you don&rsquo;t have yet</p>
+                <p className="mt-1">{program.gear.filter((g) => !g.have).map((g) => g.label).join(", ")}</p>
+                <p className="mt-1 text-muted">Stand-ins until you add them on the Equipment page.</p>
+              </div>
+            )}
             {program.days.map((d, i) => (
               <div key={`${d.name}-${i}`} className="space-y-1.5">
                 <p className="text-sm font-semibold">{d.name}</p>

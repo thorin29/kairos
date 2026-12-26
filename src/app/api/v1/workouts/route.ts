@@ -20,6 +20,7 @@ import { orderForDay } from "@/lib/workouts/day-order";
 import { cardioDay, simplePlansFor } from "@/lib/workouts/cardio-run";
 import { conditioningFor } from "@/lib/workouts/conditioning-run";
 import { benchmarkFor, conditioningOnDay, pickPlansFor } from "@/lib/workouts/wod-run";
+import { hittDay } from "@/lib/workouts/hitt-run";
 import { dayProgramInfo } from "@/lib/workouts/program-run";
 import { dayLightFactor, daySuggestionFor } from "@/lib/workouts/suggest-run";
 import { adjustView } from "@/lib/workouts/adjust-run";
@@ -139,6 +140,9 @@ export async function GET(req: NextRequest) {
     // SUGGEST, or null). Each conditioning plan also carries `about`,
     // `scaled` and the person's starting `version`.
     picks: kept(await pickPlansFor(userId, date)),
+    // v0.902: USMC HITT entries, each with its card's title; the session is
+    // GET/POST /api/v1/workouts/hitt.
+    hitt: await hittDay(userId, date),
     // v0.619: every conditioning result that day, for one-offs added to it.
     conditioningDone: await conditioningOnDay(userId, date),
     benchmark: await benchmarkFor(userId, date),

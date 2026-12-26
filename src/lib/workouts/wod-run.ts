@@ -553,9 +553,10 @@ export async function pickPlansFor(userId: string, dateISO: string): Promise<Pic
       createdAt: { lt: toDateColumn(addDays(dateISO, 1)) },
     },
     orderBy: { sortOrder: "asc" },
-    select: { id: true, name: true, _count: { select: { exercises: true } } },
-  })) as { id: string; name: string; _count: { exercises: number } }[];
-  const list = plans.filter((p) => p._count.exercises === 0);
+    select: { id: true, name: true, core: true, _count: { select: { exercises: true } } },
+  })) as { id: string; name: string; core: unknown; _count: { exercises: number } }[];
+  // A USMC HITT day (v0.902) is its own card, not a pick.
+  const list = plans.filter((p) => p._count.exercises === 0 && !(p.core as { hitt?: unknown } | null)?.hitt);
   if (list.length === 0) return [];
   const [done, feedback, skips] = (await Promise.all([
     conditioningOnDay(userId, dateISO),

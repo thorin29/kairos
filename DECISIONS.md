@@ -1,5 +1,13 @@
 # Decisions
 
+## 0.902.0 — USMC HITT
+
+Built from the Marine Corps' CFT Prep Guidance (Semper Fit, 2016; a US government work, owner-supplied PDF): its 25-week schedule and all 125 cards, parsed into src/lib/workouts/hitt-cards.ts as printed (column values classed by unit: Yds. distance, Sec. time or rest by the card's own column order). Rules are in hitt.ts; plan doc claude/hitt-plan.md.
+
+A HITT program day is one plan entry (category HIIT, `core.hitt` = the type), not program roles: lifts change card to card, so the card is the day. The week is the program's week (1–25, then again). The session screen (web and app) shows the card in parts: lists to tick, primary lifts (rows with reps, as the card says, all sets first) logged by set, circuits (rows on a time, Combat's strength, Reload's active recovery, Company's metcon) on a circuit timer. State saves as it goes in HittLog (migration 214); Finish writes a HIIT session "HITT · Warrior 3" with the lift sets under their movements (found by name, else made as the person's own), so they show in lift history, and settles the day. A HITT entry is not a Conditioning pick.
+
+Owner decisions: Company HITT alone (stations as a circuit, 30 s each, 15 s to move, 2 rounds; the squad run as written, alone). Missing gear gets stand-ins (ammo can → dumbbell at 30 lb, the CFT can's weight; battle rope → slam ball, rope side plank → side plank; sled → sandbag drag or carry; tire flip → sandbag over shoulder) and marker notes for cones, ladder, hurdles and the foam roller; the eight new gear keys are on the Equipment page, and setup lists what's missing. With the gear, the card's own exercise shows. A program started mid-week starts on that day's card of week 1.
+
 ## 0.901.0 — Push/pull/legs, Simple & Sinister, Armstrong
 
 All three from their published sources. Push/pull/legs is Metallicadpa's (r/Fitness): compounds on linear progression with a "+" last set (`plusLast`), 3 misses in a row dropping 10% as the novice programs do, accessories on double progression; cable movements have home-gym stand-ins first (pull-ups for pulldowns, dumbbell rows for cable rows, rear delt flys for face pulls, Bulgarian split squats for the leg press). Lateral raises are one 6-set slot, the two supersets of 3 in one place. Accessory keys differ from main keys on the other push day (`bench2`, `press2`), because a role is looked up by key.

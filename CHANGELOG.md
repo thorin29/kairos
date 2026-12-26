@@ -2,6 +2,13 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.902.0
+
+- USMC HITT: the Marine Corps' 25-week program from its CFT prep guide, every one of its 125 session cards as printed. Warrior Monday, Athlete Tuesday, Reload Wednesday, Combat Thursday, Company Friday, Reload Saturday, card N in week N.
+- Each session opens to its card: movement prep and drills to tick off, primary lifts to log set by set, circuits with a Start timer (work, move, rounds), then flexibility or mobility. Finish logs it, with the lifts in their history.
+- Gear you don't have gets a stand-in (a 30 lb dumbbell for the ammo can, slam-ball work for battle ropes, sandbag for sled and tire) and drills say what to use for cones, ladder and hurdles. Setup lists what's missing; add it under Equipment and the card's own exercise comes back.
+- Company HITT, written for a unit, runs alone: each station's two exercises back to back, 30 seconds each, 15 to move, and the squad run with the same distance, runs and rest.
+
 ## 0.901.0
 
 - Push/pull/legs (Metallicadpa's six days): pull, push, legs twice, Sunday off. Deadlift and barbell row take turns on the pull days, bench and overhead press on the push days, the last set of each as many reps as you can; 5 lb more each session you get every rep (10 lb on the deadlift), and the accessories go up a rep at a time.

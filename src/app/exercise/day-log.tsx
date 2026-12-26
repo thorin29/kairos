@@ -11,6 +11,7 @@ import { clockText as clockFromSeconds, secondsFromTyped } from "@/lib/workouts/
 import { SidesTimer } from "./sides-timer";
 import { PyramidTimer } from "./pyramid-timer";
 import { IntervalTimer, type IntervalMove } from "./interval-timer";
+import { HittCard, HittScreen } from "./hitt-screen";
 import { parseScheme, type Scheme } from "@/lib/workouts/programs";
 import { flowFor, flowOrder, type WorkoutFlow } from "@/lib/workouts/core-library";
 import { DensityTimer } from "./density-timer";
@@ -197,6 +198,7 @@ export function DayLog({
     cardio: CardioEntry[];
     conditioning: ConditioningPlan[];
     picks: PickPlan[];
+    hitt?: import("@/lib/workouts/hitt-run").HittDayEntry[];
     benchmark: BenchmarkState;
     conditioningDone: { name: string; result: string | null }[];
     warmups?: { plannedWorkoutId: string; routine: WarmupRoutine | null }[];
@@ -238,6 +240,8 @@ export function DayLog({
   const [openCore, setOpenCore] = useState<string | null>(null);
   // Program lifts done together (v0.894): the index of today's flow opened.
   const [openFlow, setOpenFlow] = useState<number | null>(null);
+  // A USMC HITT session open (v0.902): its plan entry.
+  const [openHitt, setOpenHitt] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [c2, setC2] = useState<Concept2Day | null>(null);
   const [c2Checking, setC2Checking] = useState(false);
@@ -598,6 +602,20 @@ export function DayLog({
         flowAnchor.set(it.poolExerciseId, fi);
       }
     }
+  }
+  if (openHitt) {
+    return (
+      <HittScreen
+        key={`${date}:hitt:${openHitt}`}
+        userId={userId}
+        dateISO={date}
+        plannedWorkoutId={openHitt}
+        onBack={() => {
+          setOpenHitt(null);
+          setTick((n) => n + 1);
+        }}
+      />
+    );
   }
   if (openFlow != null && flows[openFlow]) {
     const f = flows[openFlow];
@@ -1090,6 +1108,8 @@ export function DayLog({
                           />
                         );
                       }
+                      const hitt = data.hitt?.find((h) => h.plannedWorkoutId === w.id);
+                      if (hitt) return <HittCard key={`${date}:${w.id}`} entry={hitt} onOpen={() => setOpenHitt(w.id)} />;
                       const pick = data.picks.find((p) => p.plannedWorkoutId === w.id);
                       if (pick) {
                         return (

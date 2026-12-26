@@ -1,5 +1,6 @@
 "use server";
 
+import { hittDay, hittSession, saveHitt, type HittDayEntry, type HittSession } from "@/lib/workouts/hitt-run";
 import { swapOptions, swapToday, type SwapOption } from "@/lib/workouts/day-swap-options";
 import { lateWorkoutCards, type LateWorkoutCard } from "@/lib/workouts/late-cards";
 import { previewProgramStart, type StartDay, type StartPreviewInput } from "@/lib/workouts/program-start";
@@ -1360,6 +1361,8 @@ export async function loadDayLog(
   programAsk: { id: string; name: string } | null;
   /** Two programs that day (v0.749): each its own workout. */
   programBlocks: DayProgramBlock[];
+  /** USMC HITT entries that day (v0.902), each with its card. */
+  hitt: HittDayEntry[];
 }> {
   await requireInteractive();
   await requireCanActFor(userId);
@@ -1377,15 +1380,17 @@ export async function loadDayLog(
     conditioningOnDay(userId, dateISO),
     warmupsForDay(userId, dateISO),
   ]);
-  const [extras, familyWod, sports, workoutTime, prog, programBlocks] = await Promise.all([
+  const [extras, familyWod, sports, workoutTime, prog, programBlocks, hitt] = await Promise.all([
     dayExtrasFor(userId, dateISO),
     familyWodDay(userId, dateISO, conditioning),
     sportsForDay(userId, dateISO),
     workoutTimeFor(userId, dateISO),
     dayProgramInfo(userId, dateISO),
     dayProgramBlocks(userId, dateISO),
+    hittDay(userId, dateISO),
   ]);
   return {
+    hitt,
     programBlocks,
     sports,
     workoutTime,
@@ -1425,6 +1430,30 @@ export async function removeDayExtraAction(userId: string, id: string): Promise<
   await requireInteractive();
   await requireCanActFor(userId);
   await removeDayExtra(userId, String(id));
+}
+
+/** A USMC HITT session (v0.902): its card and how far it's got. */
+export async function loadHittSession(userId: string, dateISO: string, plannedWorkoutId: string): Promise<HittSession | null> {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  if (!ISO.test(dateISO)) return null;
+  return hittSession(userId, dateISO, String(plannedWorkoutId));
+}
+
+/** Save a HITT session as it goes; `finish` logs it (v0.902). */
+export async function saveHittSession(
+  userId: string,
+  dateISO: string,
+  plannedWorkoutId: string,
+  state: unknown,
+  finish: boolean,
+): Promise<HittSession | null> {
+  await requireInteractive();
+  await requireCanActFor(userId);
+  if (!ISO.test(dateISO)) return null;
+  const out = await saveHitt(userId, dateISO, String(plannedWorkoutId), state, !!finish);
+  if (finish) refresh();
+  return out;
 }
 
 // --- conditioning: Pick one, Build one, the monthly benchmark (v0.617) ------
