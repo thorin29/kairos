@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.904.3 — Plates for EZ bar lifts
+
+`barOf` read only the pool movement's equipment, so a movement someone added by hand ("ez bar skull crusher", no equipment) had no plate button on the web, and the app's own name check missed anything not named "EZ bar". It now falls back to the library movement of the same name, then the name (`ez bar`/`ez`, `barbell`); equipment that is set and has no bar still wins. The web calculator takes `ez` and opens on the household's EZ bar. The app's pairs and circuits showed a blank where a bar lift's plates go (fixed rows hid the button with remove); app 0.662.2 shows it.
+
 ## 0.904.2 — Even sets when movements go together
 
 Owner rule: movements done together (a library workout's pairs or circuit, a program's paired or round-by-round assistance) have the same number of sets, so none is left alone at the end. Carry and hold ladder's farmer carry went from 4 sets to 3 (three rounds, keeping its 20 minutes); Preacher and dips went to 4 + 4 in 0.904.1. Everything else already matched. test/even-flows.test.ts checks every library flow and every program flow; density pairs and clocked sets are by time, not set count, and are left out.

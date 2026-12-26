@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.904.3
+
+- EZ bar and barbell lifts get the plates button on every set, also a movement you added yourself with no equipment set ("ez bar skull crusher"): Kairos goes by the library movement of the same name, then the name. The calculator opens on the EZ bar for an EZ bar lift.
+
 ## 0.904.2
 
 - Carry and hold ladder is three even rounds: the farmer carry has 3 sets, like the wall sit and dead hang it goes round with. Every workout done in pairs or rounds now has matching sets, and a test keeps it that way.

@@ -65,7 +65,10 @@ import { soreSpotsFor } from "@/lib/workouts/sore-run";
 import { pauseOn, pauseText, pausedDays, workoutPausesFor } from "@/lib/workouts/pause-run";
 
 import { ADJUST_FACTOR, adjustKeep, loadsArea, type Adjust } from "@/lib/workouts/adjust";
-import { isWeightedHold } from "@/lib/workouts/library";
+import { LIBRARY, isWeightedHold, nameKey } from "@/lib/workouts/library";
+
+const LIB_BY_NAME = new Map(LIBRARY.map((e) => [nameKey(e.name), e]));
+const libraryEntryByName = (name: string) => LIB_BY_NAME.get(nameKey(name)) ?? null;
 import type { Suggestion } from "@/lib/workouts/suggest";
 import type { HeatMap } from "@/lib/workouts/heat";
 import { loadHeat } from "@/lib/workouts/heat-run";
@@ -2116,11 +2119,24 @@ export type MovementLog = {
   bar?: "barbell" | "ez" | null;
 };
 
-/** The bar a movement is loaded on, from its equipment keys (v0.791). */
-export function barOf(equipment: string | null | undefined): "barbell" | "ez" | null {
-  const keys = (equipment ?? "").split(",").map((k) => k.trim().toLowerCase());
-  if (keys.includes("ez_bar")) return "ez";
-  if (keys.includes("barbell")) return "barbell";
+/** The bar a movement is loaded on (v0.791): its equipment keys, else the
+ *  library movement of the same name, else its name (v0.904.3: a movement
+ *  someone added as "ez bar skull crusher" has no equipment, and its sets
+ *  had no plate calculator). */
+export function barOf(equipment: string | null | undefined, name?: string | null): "barbell" | "ez" | null {
+  const fromKeys = (eq: string | null | undefined) => {
+    const keys = (eq ?? "").split(",").map((k) => k.trim().toLowerCase());
+    if (keys.includes("ez_bar")) return "ez" as const;
+    if (keys.includes("barbell")) return "barbell" as const;
+    return null;
+  };
+  const own = fromKeys(equipment);
+  // Equipment entered and no bar in it: not on a bar, whatever the name.
+  if (own || !name || (equipment ?? "").trim()) return own;
+  const lib = libraryEntryByName(name);
+  if (lib) return fromKeys(lib.equipment.join(","));
+  if (/\bez[ -]?bar\b|\bez\b/i.test(name)) return "ez";
+  if (/\bbarbell\b/i.test(name)) return "barbell";
   return null;
 }
 
@@ -2330,7 +2346,7 @@ export async function loadMovementLog(
   }
   const { suggestion, recentTop } = await movementSuggestionFor({ userId, dateISO, slot: slotId, movement });
   return {
-    bar: barOf(poolRow?.equipment),
+    bar: barOf(poolRow?.equipment, poolRow?.name),
     sets: daySets.map(setRow),
     loggedAs,
     last,

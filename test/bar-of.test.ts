@@ -17,4 +17,12 @@ describe("barOf", () => {
     expect(barOf(null)).toBeNull();
     expect(barOf(undefined)).toBeNull();
   });
+  it("with no equipment, goes by the library and then the name (v0.904.3)", () => {
+    expect(barOf(null, "ez bar skull crusher")).toBe("ez");
+    expect(barOf("", "EZ-bar curl")).toBe("ez");
+    expect(barOf(null, "Bench press")).toBe("barbell");
+    expect(barOf(null, "Barbell hip thrust")).toBe("barbell");
+    expect(barOf(null, "Dumbbell preacher curl")).toBeNull();
+    expect(barOf("dumbbells", "EZ bar curl")).toBeNull();
+  });
 });

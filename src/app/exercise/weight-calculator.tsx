@@ -188,8 +188,11 @@ export function WeightCalculator({
   startTotal,
   onUse,
   useLabel,
+  ez,
 }: {
   onClose: () => void;
+  /** An EZ bar lift (v0.904.3): opens on the EZ bar, not the straight bar. */
+  ez?: boolean;
   /** Open already loaded to this weight (on the standard bar), e.g. the set
    *  being entered. Omitted: an empty bar, as before. */
   startTotal?: number;
@@ -200,10 +203,11 @@ export function WeightCalculator({
   // The household's bars and plates (v0.867); none entered: any plate.
   const [bars, setBars] = useState<BarOption[]>(BARS);
   const [owned, setOwned] = useState<OwnedPlate[] | null>(null);
-  const [bar, setBar] = useState<BarOption>(BARS[0]);
+  const pick = (list: BarOption[]) => (ez ? (list.find((b) => b.type === "ez") ?? list[0]) : list[0]);
+  const [bar, setBar] = useState<BarOption>(() => pick(BARS));
   // Plate ids, one entry = one pair.
   const [loaded, setLoaded] = useState<string[]>(() =>
-    startTotal && startTotal > BARS[0].weight ? platesForStock(startTotal, BARS[0].weight, null) : [],
+    startTotal && startTotal > pick(BARS).weight ? platesForStock(startTotal, pick(BARS).weight, null) : [],
   );
   useEffect(() => {
     let live = true;
@@ -218,7 +222,7 @@ export function WeightCalculator({
           type: b.ez ? "ez" : "straight",
         }));
         const own = ownedPlates(s.plates);
-        const first = mine[0] ?? BARS[0];
+        const first = pick(mine.length ? mine : BARS);
         setBars(mine.length ? mine : BARS);
         setOwned(own);
         setBar(first);

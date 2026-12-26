@@ -2951,6 +2951,7 @@ function MovementLogger({
       {calcKey != null && (
         <WeightCalculator
           onClose={() => setCalcKey(null)}
+          ez={log?.bar === "ez"}
           startTotal={calcRow && unit === "lb" ? (valueOf(calcRow).weight ?? undefined) : undefined}
           useLabel={calcRow ? `Use for set ${rows.indexOf(calcRow) + 1}` : undefined}
           onUse={

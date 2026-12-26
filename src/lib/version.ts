@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.904.2";
+export const APP_VERSION = "0.904.3";
 
 export const MIGRATIONS = [
   "0_init",
@@ -240,6 +240,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.904.3",
+    summary: [
+      "EZ bar and barbell lifts get the plates button on every set, also a movement you added yourself with no equipment set (\"ez bar skull crusher\"): Kairos goes by the library movement of the same name, then the name. The calculator opens on the EZ bar for an EZ bar lift.",
+    ],
+  },
+  {
     version: "0.904.2",
     summary: [
       "Carry and hold ladder is three even rounds: the farmer carry has 3 sets, like the wall sit and dead hang it goes round with. Every workout done in pairs or rounds now has matching sets, and a test keeps it that way.",
@@ -434,9 +440,5 @@ export const CHANGES: Change[] = [
       "The app must be 0.647.0 or newer; an older one is told to update (Settings → Software update).",
       "About shows the latest releases; every release is in CHANGELOG.md.",
     ],
-  },
-  {
-    version: "0.883.0",
-    summary: ["Swap day: on today's workout, trade today with a later day this week that isn't logged yet (each shows its workout; a game day is marked). This week only, with Undo. Works on a rest day too, and the \"Swapped with … · Undo\" line now shows there as well."],
   },
 ];
