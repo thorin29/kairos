@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.904.0";
+export const APP_VERSION = "0.904.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -240,6 +240,13 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.904.1",
+    summary: [
+      "Arms · Preacher and dips is four rounds of both: the preacher curl has 4 sets, like the dips it alternates with. It takes effect the next time the workout comes round.",
+      "Ice time: a section's session count no longer breaks across lines; a long name wraps instead.",
+    ],
+  },
+  {
     version: "0.904.0",
     summary: [
       "Game time goes back in time: open a person and step to last week or any week before with the arrows, a swipe on the chart, or the arrow keys. The week shows its total, the daily average, the change from the week before, each day and the top games.",
@@ -431,13 +438,6 @@ export const CHANGES: Change[] = [
     summary: [
       "Log a workout: a missed workout is its own entry above today's, tinted red (\"Mon Dec 21 · logging late\"), with its progress and a Skip. It replaces the yellow banner; open it to log that day.",
       "Routines: a warm-up can be added to today as a second one (legs and arms, say), with its own card, as well as started right away.",
-    ],
-  },
-  {
-    version: "0.881.0",
-    summary: [
-      "Admin → Health keeps its history through restarts: requests, phones, slow requests and refresh pushes for 7 days, with Last 24 hours and Last 7 days views.",
-      "Connected services lists recent problems (last 90 days) with when each began and cleared.",
     ],
   },
 ];

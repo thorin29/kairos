@@ -194,7 +194,8 @@ export const ARMS_LIBRARY: readonly CoreWorkout[] = ([
     ["Diamond push-up", "REPS", 3, 10, 15],
   ]),
   lib("arms-preacher", "Preacher and dips", 25, "Dumbbells, bench, dip bar", [
-    ["Dumbbell preacher curl", "WEIGHT", 3, 8, 12],
+    // Four rounds of both (v0.904.1, owner): they alternate set by set.
+    ["Dumbbell preacher curl", "WEIGHT", 4, 8, 12],
     ["Weighted dip", "WEIGHT", 4, 6, 10],
     ["Concentration curl", "WEIGHT", 3, 10, 12],
     ["EZ bar skull crusher", "WEIGHT", 3, 10, 12],

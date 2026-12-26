@@ -1,5 +1,11 @@
 # Decisions
 
+## 0.904.1 — Preacher and dips; where the workouts come from
+
+Preacher and dips is 4 + 4 sets (owner): the two alternate set by set, and 3 against 4 left the last dip set alone. The plan entry takes it when the rotation next puts the workout in place.
+
+An owner-requested audit of where each built-in workout comes from. From a published source: every program (programs.ts names its source; Lift more's 3 × 8–12 and 12–15 are standard ranges, not a program), USMC HITT, the CrossFit benchmarks and heroes (Cindy, Annie, Karen, Murph, Kalsu; Fran and Grace are home adaptations with stand-in movements), Couch to 5K, the aerobic base plan's 4 × 4 (Helgerud 2007; its easy-day growth is ours, as cardio-plans.ts says), the McGill Big 3, the PFT plank test, and Wendler's jumps-and-throws warm-up. Made by us, from the research notes in this file and claude/stretching-plan.md but not a published routine: the other core workouts, all arms workouts, the isometric workouts and their monthly test, the endurance circuits, the carry finishers, the goalie splits sessions, the stretching, mobility and other warm-up routines, the daily conditioning workouts (standard formats, our movements) and "Build one". New workouts follow a published protocol, or are named as ours when there isn't one.
+
 ## 0.904.0 — Game time history and sessions
 
 Past weeks need nothing new: GameDay and GameDayTitle already keep every day Kairos was sent. The person's view (web overlay, app detail) loads one week at a time (`loadGameWeek`, GET /api/v1/game-time/week?userId=&offset=), with the same visibility as the page: a child sees only themselves, a parent themselves and the children, the shared tablet everyone. The back arrow stops at the first day with game time. The daily average is over the days so far in the current week. Swipe follows the Bible page: right for the week before, left for the next (web pointer events over the chart, app horizontal drag), plus arrow keys on the web.

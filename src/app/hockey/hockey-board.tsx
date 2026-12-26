@@ -247,13 +247,14 @@ function SectionCard({
           type="button"
           onClick={onToggle}
           aria-expanded={s.open}
-          className="-mx-2 flex min-h-11 items-center gap-2 rounded-xl px-2 text-left hover:bg-ink/5"
+          className="-mx-2 flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-2 text-left hover:bg-ink/5"
         >
           <ChevronDownIcon
             className={`h-5 w-5 shrink-0 text-muted transition-transform ${s.open ? "" : "-rotate-90"}`}
           />
-          <h2 className="font-display text-xl font-semibold">{s.name}</h2>
-          <span className="text-sm text-muted">
+          <h2 className="min-w-0 font-display text-xl font-semibold">{s.name}</h2>
+          {/* The count never breaks across lines (v0.904.1); the name wraps instead. */}
+          <span className="shrink-0 whitespace-nowrap text-sm text-muted">
             {n === 0 ? "none this week" : `${n} session${n === 1 ? "" : "s"}`}
           </span>
         </button>
@@ -272,7 +273,7 @@ function SectionCard({
               href={s.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm font-medium text-accent hover:underline"
+              className="whitespace-nowrap text-sm font-medium text-accent hover:underline"
             >
               {s.rink ? `Sign up at ${s.rink}` : "Sign up"} ↗
             </a>
