@@ -2230,6 +2230,9 @@ model GameSpan {
   minutes  Int      @default(0)
   // Cut at the Ally's screen time.
   capped   Boolean  @default(false)
+  // A cut session: when the game was really closed (0.904.4). It was open
+  // start → openEnd; `minutes` were counted, which of them isn't known.
+  openEnd  DateTime?
   // Still going when it was sent.
   live     Boolean  @default(false)
 

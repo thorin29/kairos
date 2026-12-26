@@ -16,6 +16,9 @@ export type GameWeekSession = {
   end: string;
   minutes: number;
   capped: boolean;
+  /** A cut session (0.904.4): when the game was closed; open start → openEnd,
+   *  `minutes` counted. */
+  openEnd: string | null;
   live: boolean;
 };
 export type GameWeekDay = {
@@ -78,7 +81,7 @@ export async function loadGameWeek(userId: string, weekStart: string, today = to
     prisma.gameSpan.findMany({
       where: { userId, date: { gte: asDate(start), lte: asDate(end) } },
       orderBy: { start: "asc" },
-      select: { date: true, game: true, source: true, platform: true, start: true, end: true, minutes: true, capped: true, live: true },
+      select: { date: true, game: true, source: true, platform: true, start: true, end: true, minutes: true, capped: true, openEnd: true, live: true },
     }),
     prisma.gameDay.aggregate({ where: { userId, date: { gte: asDate(prevStart), lt: asDate(start) } }, _sum: { minutes: true } }),
     prisma.gameDay.findFirst({ where: { userId, minutes: { gt: 0 } }, orderBy: { date: "asc" }, select: { date: true } }),
@@ -103,6 +106,7 @@ export async function loadGameWeek(userId: string, weekStart: string, today = to
         end: s.end.toISOString(),
         minutes: s.minutes,
         capped: s.capped,
+        openEnd: s.openEnd ? s.openEnd.toISOString() : null,
         live: s.live,
       })),
   }));

@@ -56,6 +56,8 @@ type DayEntry = {
     end?: string;
     minutes?: number;
     capped?: boolean;
+    /** Collector 5.9.1+: a cut session's real close. */
+    openEnd?: string;
     live?: boolean;
   }[];
   status?: {
@@ -169,6 +171,10 @@ export async function POST(req: NextRequest) {
           end,
           minutes: clampMin(x.minutes ?? (end.getTime() - start.getTime()) / 60000),
           capped: x.capped === true,
+          openEnd: (() => {
+            const t = x.capped === true && x.openEnd ? new Date(String(x.openEnd)) : null;
+            return t && !Number.isNaN(t.getTime()) && t > end ? t : null;
+          })(),
           live: x.live === true,
         }));
       if (spans.length > 0) await prisma.gameSpan.createMany({ data: spans });

@@ -1302,7 +1302,8 @@ owner's picture, /api/v1/avatars/…), color }`.
 
 v0.904: GET `/api/v1/game-time/week?userId=&offset=` (weeks back, 0 = this week) returns `{ week: { userId,
 start, end, label, range, days: [{ date, label, minutes, games: [{ game, minutes, platform }], sessions: [{ game,
-source, platform, start, end, minutes, capped, live }] }], total, average, previous, games, older, newer } }`,
+source, platform, start, end, minutes, capped, openEnd, live }] }], total, average, previous, games, older, newer } }`
+(v0.904.4: `openEnd` on a session cut at screen time, when the game was closed; `minutes` is the time counted),
 for the caller or a person they can see. The collector's ingest takes `sessions` per day (collector 5.9.0+).
 
 v0.903: the day read adds `liftMore`: null, or `{ group, groups: [{ group, label, lifts: [{ id, name,

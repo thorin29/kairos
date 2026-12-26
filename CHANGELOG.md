@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.904.4
+
+- Game time: an Ally session cut to its screen time no longer shows made-up times. It shows when the game was open ("12:00 – 8:22 am") and the time counted ("open, 2h 53m counted"), striped on the day's bar. Needs game collector 5.9.1; run its --backfill to fix earlier days.
+
 ## 0.904.3
 
 - EZ bar and barbell lifts get the plates button on every set, also a movement you added yourself with no equipment set ("ez bar skull crusher"): Kairos goes by the library movement of the same name, then the name. The calculator opens on the EZ bar for an EZ bar lift.

@@ -262,7 +262,15 @@ export function GameCards({ rows }: { rows: GameMonitorRow[] }) {
 /** A colour per game, the same for the whole week (no teal). */
 const GAME_COLORS = ["#534AB7", "#D85A30", "#BA7517", "#D4537E", "#378ADD", "#639922", "#993556", "#5E5E5E"];
 
-/** "9:00 – 10:30 am", "11:30 am – 1:05 pm", in this device's time zone. */
+/** "9:00 – 10:30 am", "11:30 am – 1:05 pm", in this device's time zone. A
+ *  session cut at screen time (0.904.4) shows the window the game was open
+ *  (to `openEnd`); one sent before that, only when it opened. */
+function sessionTimes(x: GameWeekSession): string {
+  if (x.capped && x.openEnd) return spanLabel(x.start, x.openEnd, false);
+  if (x.capped) return `from ${spanLabel(x.start, x.start, true).replace(/ – now$/, "")}`;
+  return spanLabel(x.start, x.end, x.live);
+}
+
 function spanLabel(startIso: string, endIso: string, live: boolean): string {
   const f = (iso: string) => {
     const d = new Date(iso);
@@ -298,12 +306,22 @@ function DayDetail({ day, colorOf }: { day: GameWeekDay; colorOf: (g: string) =>
           <div className="relative mt-3 h-5 overflow-hidden rounded bg-hairline/50" aria-hidden="true">
             {day.sessions.map((x: GameWeekSession, i) => {
               const a = dayMinute(x.start, day.date);
-              const b = dayMinute(x.end, day.date);
+              // A cut session: the whole window it was open, striped, as which
+              // minutes were play isn't known (0.904.4).
+              const open = x.capped && x.openEnd;
+              const b = dayMinute(open ? x.openEnd! : x.end, day.date);
+              const c = colorOf(x.game);
               return (
                 <div
                   key={i}
                   className="absolute inset-y-0 rounded-sm"
-                  style={{ left: `${(a / 1440) * 100}%`, width: `max(3px, ${((b - a) / 1440) * 100}%)`, backgroundColor: colorOf(x.game) }}
+                  style={{
+                    left: `${(a / 1440) * 100}%`,
+                    width: `max(3px, ${((b - a) / 1440) * 100}%)`,
+                    ...(open
+                      ? { backgroundImage: `repeating-linear-gradient(135deg, ${c} 0 3px, transparent 3px 7px)`, boxShadow: `inset 0 0 0 1px ${c}` }
+                      : { backgroundColor: c }),
+                  }}
                 />
               );
             })}
@@ -317,13 +335,21 @@ function DayDetail({ day, colorOf }: { day: GameWeekDay; colorOf: (g: string) =>
           </div>
           <ul className="mt-2 divide-y divide-hairline">
             {day.sessions.map((x, i) => (
-              <li key={i} className="flex items-center gap-3 py-2 text-sm">
-                <span className="tabular w-32 shrink-0 text-muted sm:w-40">{spanLabel(x.start, x.end, x.live)}</span>
-                <span className="flex min-w-0 flex-1 items-center gap-2">
-                  <span className="h-2 w-2 shrink-0 rounded-sm" style={{ backgroundColor: colorOf(x.game) }} />
-                  <span className="truncate">{x.game}</span>
-                  <span className="shrink-0 text-xs text-muted">
-                    {[x.source ? (SOURCE_LABEL[x.source] ?? x.source) : null, x.capped ? "cut at screen time" : null].filter(Boolean).join(" · ")}
+              <li key={i} className="flex items-start gap-3 py-2 text-sm">
+                <span className="tabular w-32 shrink-0 text-muted sm:w-40">{sessionTimes(x)}</span>
+                <span className="flex min-w-0 flex-1 items-start gap-2">
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-sm" style={{ backgroundColor: colorOf(x.game) }} />
+                  <span className="min-w-0">
+                    <span className="block truncate">{x.game}</span>
+                    {/* The device, and for a cut session what was counted (0.904.4), under the name. */}
+                    <span className="block text-xs text-muted">
+                      {[
+                        x.source ? (SOURCE_LABEL[x.source] ?? x.source) : null,
+                        x.capped ? (x.openEnd ? `open, ${hhmm(x.minutes)} counted` : "cut at screen time") : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
                   </span>
                 </span>
                 <span className="tabular shrink-0 text-muted">{hhmm(x.minutes)}</span>

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.904.3";
+export const APP_VERSION = "0.904.4";
 
 export const MIGRATIONS = [
   "0_init",
@@ -229,6 +229,7 @@ export const MIGRATIONS = [
   "214_hitt_log",
   "215_extra_lifts",
   "216_game_spans",
+  "217_game_span_open_end",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -239,6 +240,12 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.904.4",
+    summary: [
+      "Game time: an Ally session cut to its screen time no longer shows made-up times. It shows when the game was open (\"12:00 – 8:22 am\") and the time counted (\"open, 2h 53m counted\"), striped on the day's bar. Needs game collector 5.9.1; run its --backfill to fix earlier days.",
+    ],
+  },
   {
     version: "0.904.3",
     summary: [
@@ -430,15 +437,6 @@ export const CHANGES: Change[] = [
       "School plans: a lesson counts as done when its task is done, so reopening a task reopens the lesson everywhere.",
       "Two programs at once: each day uses the program that put work on it (its light or test week too), the Programs page shows the first program's card with the others beside it, and a training max change goes to the program with that lift.",
       "Behind the scenes: workout day notes and shared date, time and image helpers each live in one place.",
-    ],
-  },
-  {
-    version: "0.884.0",
-    summary: [
-      "Family map: drives are drawn on roads piece by piece. Stretches with frequent reports are snapped to the road, quiet gaps are routed, and a piece that doesn't fit is drawn as recorded without turning the rest of the drive into straight lines. Every drive is redrawn once.",
-      "Workout suggestions are down to the ones used: a sore spot, a game day and a sore movement's swap.",
-      "The app must be 0.647.0 or newer; an older one is told to update (Settings → Software update).",
-      "About shows the latest releases; every release is in CHANGELOG.md.",
     ],
   },
 ];

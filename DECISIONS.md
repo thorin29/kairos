@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.904.4 — Cut Ally sessions show when they were open
+
+The collector caps an Ally day at its screen time by keeping each session's first minutes, so a game left open overnight read as played from midnight to 2:53 am. The minutes are right; which of them were play isn't known. Collector 5.9.1 sends `openEnd` with a cut session (when the game was really closed), stored on GameSpan (migration 217). The day view shows the open window ("12:00 – 8:22 am"), the time counted ("open, 2h 53m counted") and a striped bar; a cut session sent before 5.9.1 shows only when it opened ("from 12:00 am") until a backfill re-sends it.
+
 ## 0.904.3 — Plates for EZ bar lifts
 
 `barOf` read only the pool movement's equipment, so a movement someone added by hand ("ez bar skull crusher", no equipment) had no plate button on the web, and the app's own name check missed anything not named "EZ bar". It now falls back to the library movement of the same name, then the name (`ez bar`/`ez`, `barbell`); equipment that is set and has no bar still wins. The web calculator takes `ez` and opens on the household's EZ bar. The app's pairs and circuits showed a blank where a bar lift's plates go (fixed rows hid the button with remove); app 0.662.2 shows it.
