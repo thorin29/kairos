@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.904.2
+
+- Carry and hold ladder is three even rounds: the farmer carry has 3 sets, like the wall sit and dead hang it goes round with. Every workout done in pairs or rounds now has matching sets, and a test keeps it that way.
+
 ## 0.904.1
 
 - Arms · Preacher and dips is four rounds of both: the preacher curl has 4 sets, like the dips it alternates with. It takes effect the next time the workout comes round.

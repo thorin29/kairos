@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.904.2 — Even sets when movements go together
+
+Owner rule: movements done together (a library workout's pairs or circuit, a program's paired or round-by-round assistance) have the same number of sets, so none is left alone at the end. Carry and hold ladder's farmer carry went from 4 sets to 3 (three rounds, keeping its 20 minutes); Preacher and dips went to 4 + 4 in 0.904.1. Everything else already matched. test/even-flows.test.ts checks every library flow and every program flow; density pairs and clocked sets are by time, not set count, and are left out.
+
 ## 0.904.1 — Preacher and dips; where the workouts come from
 
 Preacher and dips is 4 + 4 sets (owner): the two alternate set by set, and 3 against 4 left the last dip set alone. The plan entry takes it when the rotation next puts the workout in place.

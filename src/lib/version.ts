@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.904.1";
+export const APP_VERSION = "0.904.2";
 
 export const MIGRATIONS = [
   "0_init",
@@ -240,6 +240,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.904.2",
+    summary: [
+      "Carry and hold ladder is three even rounds: the farmer carry has 3 sets, like the wall sit and dead hang it goes round with. Every workout done in pairs or rounds now has matching sets, and a test keeps it that way.",
+    ],
+  },
+  {
     version: "0.904.1",
     summary: [
       "Arms · Preacher and dips is four rounds of both: the preacher curl has 4 sets, like the dips it alternates with. It takes effect the next time the workout comes round.",
@@ -432,12 +438,5 @@ export const CHANGES: Change[] = [
   {
     version: "0.883.0",
     summary: ["Swap day: on today's workout, trade today with a later day this week that isn't logged yet (each shows its workout; a game day is marked). This week only, with Undo. Works on a rest day too, and the \"Swapped with … · Undo\" line now shows there as well."],
-  },
-  {
-    version: "0.882.0",
-    summary: [
-      "Log a workout: a missed workout is its own entry above today's, tinted red (\"Mon Dec 21 · logging late\"), with its progress and a Skip. It replaces the yellow banner; open it to log that day.",
-      "Routines: a warm-up can be added to today as a second one (legs and arms, say), with its own card, as well as started right away.",
-    ],
   },
 ];

@@ -281,7 +281,8 @@ export const ENDURANCE_LIBRARY: readonly CoreWorkout[] = ([
     ["Push-up", "REPS", 4, 15, 25],
   ]),
   lib("end-carry-hold", "Carry and hold ladder", 20, "Dumbbells, wall, pull-up bar", [
-    ["Farmer carry", "WEIGHT", 4, 40, 60],
+    // Three even rounds (v0.904.2, owner: movements together have even sets).
+    ["Farmer carry", "WEIGHT", 3, 40, 60],
     ["Wall sit", "TIME", 3, 45, 90],
     ["Dead hang", "TIME", 3, 30, 60],
   ]),
