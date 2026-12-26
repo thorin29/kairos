@@ -1,5 +1,11 @@
 # Decisions
 
+## 0.904.0 — Game time history and sessions
+
+Past weeks need nothing new: GameDay and GameDayTitle already keep every day Kairos was sent. The person's view (web overlay, app detail) loads one week at a time (`loadGameWeek`, GET /api/v1/game-time/week?userId=&offset=), with the same visibility as the page: a child sees only themselves, a parent themselves and the children, the shared tablet everyone. The back arrow stops at the first day with game time. The daily average is over the days so far in the current week. Swipe follows the Bible page: right for the week before, left for the next (web pointer events over the chart, app horizontal drag), plus arrow keys on the web.
+
+Start and end times come from collector 5.9.0, which sends each day's sessions as credited: the winning stretches of its precedence merge, so they add up to the day's total, without Game Pass copies, cut to the day, the Ally cut to screen time (`capped`), the one still going `live`. They are stored in GameSpan (migration 216) and replaced whole with each push for the day, like the games; a push without `sessions` (an older collector) leaves them. Times show in the viewing device's time zone. A day with no sessions shows its games and says it has no times.
+
 ## 0.903.0 — Arnold split, PHAT, Lift more
 
 Both programs follow their published sources. The Arnold split is Level I of The New Encyclopedia of Modern Bodybuilding as StrengthLog lays it out: three workouts twice a week, 5 × 8–12, pull-ups 4 × max, deadlift, stiff-legged deadlift and good morning at 10, 6, 4 (new scheme `reps:10-6-4`), abs every day. PHAT is Layne Norton's: power days at 3 × 3–5 (2 × 6–10 assistance), hypertrophy days at his ranges, each led by speed sets (new scheme `speed:6x3@65`: 65% of the heaviest 3–5 reps of that lift in the last 8 weeks; the power day's target skips sessions under 85% of the recent top, so the speed sets never set it). Norton calls for 65–70%; the low end is used. Both are double progression on every lift (`allProgress`): a range goes up a step once every set reaches the top, 10, 6, 4 once every set gets its reps. Week 8 is a light week in both: Norton deloads every 6–12 weeks; the Arnold split sets no deload, so it takes the same.

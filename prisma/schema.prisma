@@ -76,6 +76,7 @@ model User {
   gameSessions    GameSession[]
   gameDays        GameDay[]
   gameDayTitles   GameDayTitle[]
+  gameSpans       GameSpan[]
   playerCard      PlayerCard?
   placesPerson    PlacesPerson?
   placeNames      PlaceName[]
@@ -2212,6 +2213,27 @@ model GameDayTitle {
   platform String?
 
   @@unique([userId, date, game])
+}
+
+/// One game session as credited on a local day (collector 5.9.0+), for start
+/// and end times: after Game Pass copies, the day cut and the Ally cap.
+model GameSpan {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date     DateTime @db.Date
+  game     String
+  source   String?
+  platform String?
+  start    DateTime
+  end      DateTime
+  minutes  Int      @default(0)
+  // Cut at the Ally's screen time.
+  capped   Boolean  @default(false)
+  // Still going when it was sent.
+  live     Boolean  @default(false)
+
+  @@index([userId, date])
 }
 
 /// Latest profile status for a person, synced from the collector and shown on

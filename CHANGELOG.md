@@ -2,6 +2,11 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.904.0
+
+- Game time goes back in time: open a person and step to last week or any week before with the arrows, a swipe on the chart, or the arrow keys. The week shows its total, the daily average, the change from the week before, each day and the top games.
+- Tap a day to see when they played: a 24-hour bar and each session with its start and end time, game and device. An Ally session shortened to its screen time says so. Needs game collector 5.9.0; earlier days show their games without times.
+
 ## 0.903.0
 
 - Arnold split: the six-day split from Arnold's Encyclopedia of Modern Bodybuilding. Chest and back, shoulders and arms, legs, then again, Sunday off. Mostly 5 × 8–12, deadlifts, stiff-legged deadlifts and good mornings at 10, 6, 4, abs every day.

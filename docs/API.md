@@ -1300,6 +1300,11 @@ v0.897: the dashboard read (`GET /api/v1/dashboard`) adds `holiday`: null, or `{
 (with {name}; null keeps the usual greeting), icon (one SVG path, 24 × 24, stroked), image (the
 owner's picture, /api/v1/avatars/…), color }`.
 
+v0.904: GET `/api/v1/game-time/week?userId=&offset=` (weeks back, 0 = this week) returns `{ week: { userId,
+start, end, label, range, days: [{ date, label, minutes, games: [{ game, minutes, platform }], sessions: [{ game,
+source, platform, start, end, minutes, capped, live }] }], total, average, previous, games, older, newer } }`,
+for the caller or a person they can see. The collector's ingest takes `sessions` per day (collector 5.9.0+).
+
 v0.903: the day read adds `liftMore`: null, or `{ group, groups: [{ group, label, lifts: [{ id, name,
 scheme }] }] }` once every lifting entry of today's plan is done (its group first). POST
 `/api/v1/workouts/lift-more` `{ date, group, ids }` adds them as a day extra (a WEIGHTS entry "More chest",

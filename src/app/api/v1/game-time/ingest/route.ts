@@ -29,6 +29,11 @@ export const dynamic = "force-dynamic";
  *   }
  * Idempotent: safe to re-send "today so far" repeatedly.
  *
+ * 0.904.0: each day may carry "sessions" (collector 5.9.0+): [{ game, source,
+ * platform, start, end, minutes, capped?, live? }], the day's sessions as
+ * credited, which replace the day's stored ones. A push without the key
+ * (an older collector) leaves them as they are.
+ *
  * 0.880.0: an optional top-level "collector" object (collector 5.7.0+) says
  * how Home Assistant, its Xbox integration and Steam look from the collector;
  * each push also counts as the collector checking in. See src/lib/services.ts.
@@ -42,6 +47,17 @@ type DayEntry = {
   minutes?: number;
   games?: { game: string; minutes?: number; platform?: string | null }[];
   platforms?: string[];
+  /** Collector 5.9.0+: the day's sessions as credited, start and end. */
+  sessions?: {
+    game?: string;
+    source?: string | null;
+    platform?: string | null;
+    start?: string;
+    end?: string;
+    minutes?: number;
+    capped?: boolean;
+    live?: boolean;
+  }[];
   status?: {
     gamerscore?: number | null;
     gamerpic?: string | null;
@@ -134,6 +150,28 @@ export async function POST(req: NextRequest) {
       .map((g) => ({ userId: user.id, date, game: g.game, minutes: clampMin(g.minutes), platform: g.platform ?? null }));
     if (titles.length > 0) {
       await prisma.gameDayTitle.createMany({ data: titles });
+    }
+
+    // Sessions (0.904.0): replaced whole, like the games, when sent at all.
+    if (Array.isArray(e.sessions)) {
+      await prisma.gameSpan.deleteMany({ where: { userId: user.id, date } });
+      const spans = e.sessions
+        .map((x) => ({ x, start: new Date(String(x?.start ?? "")), end: new Date(String(x?.end ?? "")) }))
+        .filter(({ x, start, end }) => x?.game && !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && end > start)
+        .slice(0, 200)
+        .map(({ x, start, end }) => ({
+          userId: user.id,
+          date,
+          game: String(x.game).slice(0, 200),
+          source: x.source ? String(x.source).slice(0, 20) : null,
+          platform: x.platform ? String(x.platform).slice(0, 60) : null,
+          start,
+          end,
+          minutes: clampMin(x.minutes ?? (end.getTime() - start.getTime()) / 60000),
+          capped: x.capped === true,
+          live: x.live === true,
+        }));
+      if (spans.length > 0) await prisma.gameSpan.createMany({ data: spans });
     }
 
     const platforms = Array.isArray(e.platforms) && e.platforms.length > 0

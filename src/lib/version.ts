@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.903.0";
+export const APP_VERSION = "0.904.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -228,6 +228,7 @@ export const MIGRATIONS = [
   "213_week_parity",
   "214_hitt_log",
   "215_extra_lifts",
+  "216_game_spans",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -238,6 +239,13 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.904.0",
+    summary: [
+      "Game time goes back in time: open a person and step to last week or any week before with the arrows, a swipe on the chart, or the arrow keys. The week shows its total, the daily average, the change from the week before, each day and the top games.",
+      "Tap a day to see when they played: a 24-hour bar and each session with its start and end time, game and device. An Ally session shortened to its screen time says so. Needs game collector 5.9.0; earlier days show their games without times.",
+    ],
+  },
   {
     version: "0.903.0",
     summary: [
@@ -431,9 +439,5 @@ export const CHANGES: Change[] = [
       "Admin → Health keeps its history through restarts: requests, phones, slow requests and refresh pushes for 7 days, with Last 24 hours and Last 7 days views.",
       "Connected services lists recent problems (last 90 days) with when each began and cleared.",
     ],
-  },
-  {
-    version: "0.880.1",
-    summary: ["5/3/1's TM test week: a test day with leg lifts the day of or before a game offers \"Swap with …\" again, so the heavy test moves to a day away from the game. Deload weeks still show no game card."],
   },
 ];

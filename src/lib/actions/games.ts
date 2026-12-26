@@ -5,6 +5,8 @@ import { requireInteractive, requireCanActFor } from "@/lib/gate";
 import { prisma } from "@/lib/prisma";
 import { toDateColumn, todayISO, weekDays } from "@/lib/dates";
 import { isAdmin, requireAdmin } from "@/lib/session";
+import { personalVisibleIds } from "@/lib/personal-scope";
+import { loadGameWeek, weekStartFor, type GameWeek } from "@/lib/queries/game-week";
 
 export type PlayState = { error: string | null };
 
@@ -140,4 +142,13 @@ export async function grantToken(userId: string): Promise<void> {
 
   revalidatePath("/games");
   revalidatePath("/admin/games");
+}
+
+/** One person's week of game time for the Game time page (v0.904): `offset`
+ *  weeks back from this one. A child's phone sees only them; the shared
+ *  tablet and a parent see the household, as the page does. */
+export async function loadGameWeekAction(userId: string, offset: number): Promise<GameWeek | null> {
+  const visible = await personalVisibleIds();
+  if (visible && !visible.includes(userId)) return null;
+  return loadGameWeek(userId, weekStartFor(offset));
 }

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactElement } from "react";
+import { loadGameWeekAction } from "@/lib/actions/games";
+import type { GameWeek, GameWeekDay, GameWeekSession } from "@/lib/queries/game-week";
 import { Card } from "@/components/ui";
 import { Avatar } from "@/components/avatar";
 import type { GameMonitorRow } from "@/lib/queries/game-monitor";
@@ -145,41 +147,6 @@ function TopGames({ r }: { r: GameMonitorRow }) {
   );
 }
 
-function WeekChart({ days }: { days: { label: string; minutes: number }[] }) {
-  const max = Math.max(1, ...days.map((d) => d.minutes));
-  return (
-    <div>
-      <div className="flex h-40 items-end gap-2">
-        {days.map((d, i) => (
-          <div
-            key={i}
-            className="flex h-full flex-1 flex-col items-center justify-end gap-1"
-          >
-            {d.minutes > 0 && (
-              <span className="tabular text-[0.6rem] text-muted">{hhmm(d.minutes)}</span>
-            )}
-            <div
-              className="w-full rounded-t"
-              style={{
-                height: `${(d.minutes / max) * 100}%`,
-                minHeight: d.minutes > 0 ? 4 : 0,
-                backgroundColor: XBOX_GREEN,
-              }}
-            />
-          </div>
-        ))}
-      </div>
-      <div className="mt-1 flex gap-2">
-        {days.map((d, i) => (
-          <div key={i} className="flex-1 text-center text-[0.65rem] text-muted">
-            {d.label}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function Overlay({ row, onClose }: { row: GameMonitorRow; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -232,14 +199,7 @@ function Overlay({ row, onClose }: { row: GameMonitorRow; onClose: () => void })
           <Stat label="This month" value={hhmm(row.month)} />
         </div>
 
-        <div className="mt-6 border-t border-hairline pt-4">
-          <div className="mb-3 text-[0.65rem] font-semibold uppercase tracking-widest text-muted">
-            This week
-          </div>
-          <WeekChart days={row.weekDaily} />
-        </div>
-
-        <TopGames r={row} />
+        <WeekBrowser row={row} />
       </div>
     </div>
   );
@@ -290,5 +250,261 @@ export function GameCards({ rows }: { rows: GameMonitorRow[] }) {
 
       {selected && <Overlay row={selected} onClose={() => setSelected(null)} />}
     </>
+  );
+}
+
+/* ------------------------------------------------------------------------
+ * Past weeks and sessions (v0.904): the person's view steps back a week at a
+ * time (arrows, a swipe on the chart, or ← →); tapping a day shows its
+ * sessions with start and end times (collector 5.9.0+), else its games.
+ */
+
+/** A colour per game, the same for the whole week (no teal). */
+const GAME_COLORS = ["#534AB7", "#D85A30", "#BA7517", "#D4537E", "#378ADD", "#639922", "#993556", "#5E5E5E"];
+
+/** "9:00 – 10:30 am", "11:30 am – 1:05 pm", in this device's time zone. */
+function spanLabel(startIso: string, endIso: string, live: boolean): string {
+  const f = (iso: string) => {
+    const d = new Date(iso);
+    const h = d.getHours();
+    return { t: `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}`, ap: h < 12 ? "am" : "pm" };
+  };
+  const a = f(startIso);
+  if (live) return `${a.t} ${a.ap} – now`;
+  const b = f(endIso);
+  return a.ap === b.ap ? `${a.t} – ${b.t} ${b.ap}` : `${a.t} ${a.ap} – ${b.t} ${b.ap}`;
+}
+
+const SOURCE_LABEL: Record<string, string> = { xbox: "Xbox", steam: "Steam", ally: "Ally" };
+
+/** Minutes after local midnight of `dateIso`, clamped to the day. */
+function dayMinute(iso: string, dateIso: string): number {
+  const d = new Date(iso);
+  const [y, m, day] = dateIso.split("-").map(Number);
+  const midnight = new Date(y, m - 1, day).getTime();
+  return Math.max(0, Math.min(1440, (d.getTime() - midnight) / 60000));
+}
+
+function DayDetail({ day, colorOf }: { day: GameWeekDay; colorOf: (g: string) => string }) {
+  const long = new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+  return (
+    <div className="mt-4 border-t border-hairline pt-3">
+      <div className="flex items-baseline justify-between text-sm">
+        <span className="font-semibold">{long}</span>
+        <span className="tabular text-muted">{hhmm(day.minutes)}</span>
+      </div>
+      {day.sessions.length > 0 ? (
+        <>
+          <div className="relative mt-3 h-5 overflow-hidden rounded bg-hairline/50" aria-hidden="true">
+            {day.sessions.map((x: GameWeekSession, i) => {
+              const a = dayMinute(x.start, day.date);
+              const b = dayMinute(x.end, day.date);
+              return (
+                <div
+                  key={i}
+                  className="absolute inset-y-0 rounded-sm"
+                  style={{ left: `${(a / 1440) * 100}%`, width: `max(3px, ${((b - a) / 1440) * 100}%)`, backgroundColor: colorOf(x.game) }}
+                />
+              );
+            })}
+          </div>
+          <div className="mt-1 flex justify-between text-[0.6rem] text-muted" aria-hidden="true">
+            <span>12a</span>
+            <span>6a</span>
+            <span>12p</span>
+            <span>6p</span>
+            <span>12a</span>
+          </div>
+          <ul className="mt-2 divide-y divide-hairline">
+            {day.sessions.map((x, i) => (
+              <li key={i} className="flex items-center gap-3 py-2 text-sm">
+                <span className="tabular w-32 shrink-0 text-muted sm:w-40">{spanLabel(x.start, x.end, x.live)}</span>
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className="h-2 w-2 shrink-0 rounded-sm" style={{ backgroundColor: colorOf(x.game) }} />
+                  <span className="truncate">{x.game}</span>
+                  <span className="shrink-0 text-xs text-muted">
+                    {[x.source ? (SOURCE_LABEL[x.source] ?? x.source) : null, x.capped ? "cut at screen time" : null].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <span className="tabular shrink-0 text-muted">{hhmm(x.minutes)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : day.games.length > 0 ? (
+        <>
+          <ul className="mt-2 space-y-1.5">
+            {day.games.map((g) => (
+              <li key={g.game} className="flex items-center justify-between gap-3 text-sm">
+                <span className="truncate">{g.game}</span>
+                <span className="tabular shrink-0 text-muted">{hhmm(g.minutes)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted">No start and end times for this day.</p>
+        </>
+      ) : (
+        <p className="mt-2 text-sm text-muted">No games.</p>
+      )}
+    </div>
+  );
+}
+
+function WeekBrowser({ row }: { row: GameMonitorRow }) {
+  const [offset, setOffset] = useState(0);
+  const [week, setWeek] = useState<GameWeek | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const swipeFrom = useRef<number | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    start(async () => {
+      const w = await loadGameWeekAction(row.userId, offset).catch(() => null);
+      if (!live || !w) return;
+      setWeek(w);
+      // The day shown: the latest with game time, else the week's last day so far.
+      const withTime = [...w.days].reverse().find((d) => d.minutes > 0);
+      setPicked(withTime?.date ?? null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [row.userId, offset]);
+
+  const move = (dir: -1 | 1) => {
+    if (!week) return;
+    if (dir === -1 && week.older) setOffset((o) => o + 1);
+    if (dir === 1 && week.newer) setOffset((o) => Math.max(0, o - 1));
+  };
+
+  if (!week) return <div className="mt-6 h-64 animate-pulse rounded-xl bg-hairline/40" />;
+  const order = [...new Set([...week.games.map((g) => g.game), ...week.days.flatMap((d) => d.sessions.map((x) => x.game))])];
+  const colorOf = (g: string) => GAME_COLORS[Math.max(0, order.indexOf(g)) % GAME_COLORS.length];
+  const max = Math.max(1, ...week.days.map((d) => d.minutes));
+  const day = week.days.find((d) => d.date === picked) ?? null;
+  const diff = week.total - week.previous;
+
+  return (
+    <div className={`mt-6 border-t border-hairline pt-4 transition-opacity ${pending ? "opacity-60" : ""}`}>
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <div className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted">{week.label}</div>
+          {week.label !== week.range && <div className="text-xs text-muted">{week.range}</div>}
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Previous week"
+            disabled={!week.older}
+            onClick={() => move(-1)}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-hairline/60 disabled:opacity-30"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            aria-label="Next week"
+            disabled={!week.newer}
+            onClick={() => move(1)}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-hairline/60 disabled:opacity-30"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+        <Stat label="Week" value={hhmm(week.total)} />
+        <Stat label="Daily average" value={hhmm(week.average)} />
+        <Stat label="Vs week before" value={diff === 0 ? "Same" : `${diff > 0 ? "+" : "−"}${hhmm(Math.abs(diff))}`} />
+      </div>
+
+      <div
+        role="group"
+        aria-label={`Game time by day, ${week.range}. Swipe or use the arrow keys for other weeks.`}
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            move(-1);
+          }
+          if (e.key === "ArrowRight") {
+            e.preventDefault();
+            move(1);
+          }
+        }}
+        onPointerDown={(e) => {
+          swipeFrom.current = e.clientX;
+        }}
+        onPointerUp={(e) => {
+          const from = swipeFrom.current;
+          swipeFrom.current = null;
+          if (from === null) return;
+          const dx = e.clientX - from;
+          // Swipe right for the week before, left for the week after.
+          if (Math.abs(dx) > 40) move(dx > 0 ? -1 : 1);
+        }}
+        className="mt-4 touch-pan-y select-none outline-none"
+      >
+        <div className="flex h-40 items-end gap-2">
+          {week.days.map((d) => {
+            const on = d.date === picked;
+            return (
+              <button
+                key={d.date}
+                type="button"
+                onClick={() => setPicked(d.date)}
+                aria-pressed={on}
+                aria-label={`${d.label} ${hhmm(d.minutes)}`}
+                className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+              >
+                {d.minutes > 0 && <span className="tabular text-[0.6rem] text-muted">{hhmm(d.minutes)}</span>}
+                <span
+                  className={`w-full rounded-t ${on ? "ring-2 ring-offset-2 ring-offset-surface" : ""}`}
+                  style={{
+                    height: `${(d.minutes / max) * 100}%`,
+                    minHeight: d.minutes > 0 ? 4 : 0,
+                    backgroundColor: XBOX_GREEN,
+                    opacity: picked && !on ? 0.55 : 1,
+                    ...(on ? ({ "--tw-ring-color": XBOX_GREEN } as React.CSSProperties) : {}),
+                  }}
+                />
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-1 flex gap-2">
+          {week.days.map((d) => (
+            <div key={d.date} className={`flex-1 text-center text-[0.65rem] ${d.date === picked ? "font-semibold text-ink" : "text-muted"}`}>
+              {d.label}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {day && <DayDetail day={day} colorOf={colorOf} />}
+
+      {week.games.length > 0 && (
+        <div className="mt-4 border-t border-hairline pt-3">
+          <div className="mb-2 text-[0.65rem] font-semibold uppercase tracking-widest text-muted">Top games</div>
+          <div className="space-y-1.5">
+            {week.games.map((g) => (
+              <div key={g.game} className="flex items-center justify-between gap-3 text-sm">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="h-2 w-2 shrink-0 rounded-sm" style={{ backgroundColor: colorOf(g.game) }} />
+                  <span className="truncate">{g.game}</span>
+                </span>
+                <span className="tabular shrink-0 text-muted">{hhmm(g.minutes)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
