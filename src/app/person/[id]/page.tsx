@@ -43,7 +43,7 @@ import { Companion } from "@/components/companion";
 import { HatchControls } from "@/components/hatch-controls";
 import { deviceMode } from "@/lib/device";
 import { loadOpenTasks } from "@/lib/queries/overview";
-import { loadAlwaysOpenChores, loadChoreBadges } from "@/lib/queries/chores-summary";
+import { loadAlwaysOpenChores, loadChoreBadges, loadChoresDoneOn } from "@/lib/queries/chores-summary";
 import { loadDaySchedule } from "@/lib/queries/calendar";
 import { Suspense } from "react";
 import { GreetingCard } from "@/components/greeting-card";
@@ -139,6 +139,7 @@ export default async function PersonPage({
   // card (one-tap complete for them), so load them regardless of device.
   const choreOpenTasks = await loadOpenTasks(today, id);
   const choreAlwaysOpen = await loadAlwaysOpenChores(today, id);
+  const choresDone = await loadChoresDoneOn(id, today);
   const schoolAhead = await loadSchoolGetAhead(id, today);
   const schoolProgress = await loadSchoolProgress(id);
 
@@ -300,7 +301,7 @@ export default async function PersonPage({
       </HomeTile>,
     );
   }
-  if (catRows("CHORE").length > 0 || getAhead.length > 0 || choreOpenTasks.length > 0 || choreAlwaysOpen.length > 0) {
+  if (catRows("CHORE").length > 0 || getAhead.length > 0 || choreOpenTasks.length > 0 || choreAlwaysOpen.length > 0 || choresDone > 0) {
     tiles.push(
       <ChoresTile
         key="chore"
@@ -309,6 +310,7 @@ export default async function PersonPage({
         openTitles={choreOpenTasks.filter((t) => !(t.isShared && t.furthestBehind)).map((t) => t.title)}
         turnTitles={choreOpenTasks.filter((t) => t.isShared && t.furthestBehind).map((t) => t.title)}
         badges={choreBadges}
+        doneToday={choresDone}
         href={`/person/${id}/chores`}
       />,
     );

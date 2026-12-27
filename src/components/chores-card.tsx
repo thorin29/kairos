@@ -9,8 +9,9 @@ export const CHORE_COLOR = "#ea580c";
 
 /**
  * Chores' home tile (v0.799), the same as the app's. It opens Chores' own
- * page (v0.800); only personally assigned chores earn or block "All caught
- * up" — an up-for-grabs one doesn't, and shows in an amber box (v0.841).
+ * page (v0.800); only personally assigned chores block "All caught up" — an
+ * up-for-grabs one left undone doesn't, and shows in an amber box (v0.841);
+ * finishing any chore, one grabbed included, earns the green (v0.904.5).
  */
 export function ChoresTile({
   overdue,
@@ -19,6 +20,7 @@ export function ChoresTile({
   badges = [],
   href,
   turnTitles = [],
+  doneToday = 0,
 }: {
   overdue: Row[];
   today: Row[];
@@ -28,10 +30,15 @@ export function ChoresTile({
   href: string;
   /** Shared chores this person did longest ago (v0.842): "Your turn", red. */
   turnTitles?: string[];
+  /** Chores this person finished today (v0.904.5), up-for-grabs included. */
+  doneToday?: number;
 }) {
   const pendingOverdue = overdue.filter((r) => r.status !== "COMPLETE");
   const pendingToday = today.filter((r) => r.status !== "COMPLETE");
-  const completeForToday = pendingOverdue.length === 0 && pendingToday.length === 0 && (today.length > 0 || overdue.length > 0);
+  // Green once there's nothing left, and either something was theirs today or
+  // they finished a chore anyway (v0.904.5: an up-for-grabs one on a free day).
+  const completeForToday =
+    pendingOverdue.length === 0 && pendingToday.length === 0 && (today.length > 0 || overdue.length > 0 || doneToday > 0);
   const summary =
     pendingOverdue.length || pendingToday.length
       ? [pendingOverdue.length ? `${pendingOverdue.length} overdue` : null, pendingToday.length ? `${pendingToday.length} today` : null]

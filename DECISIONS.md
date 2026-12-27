@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.904.5 — A finished chore turns the tile green
+
+The Chores tile went green only when the person had chores assigned that day (or overdue) and none were left. On a free day it stayed plain even after they grabbed and did an up-for-grabs chore (owner: mowing the lawn). Now a chore finished that day also earns the green: `loadChoresDoneOn` counts the person's CHORE tasks completed on the household's day by completedAt (a grabbed task keeps its old due date). Undone up-for-grabs and always-open chores still don't block it. The dashboard API sends it as `choresDoneToday`, and the tile shows on such a day even with nothing else to show.
+
 ## 0.904.4 — Cut Ally sessions show when they were open
 
 The collector caps an Ally day at its screen time by keeping each session's first minutes, so a game left open overnight read as played from midnight to 2:53 am. The minutes are right; which of them were play isn't known. Collector 5.9.1 sends `openEnd` with a cut session (when the game was really closed), stored on GameSpan (migration 217). The day view shows the open window ("12:00 – 8:22 am"), the time counted ("open, 2h 53m counted") and a striped bar; a cut session sent before 5.9.1 shows only when it opened ("from 12:00 am") until a backfill re-sends it.

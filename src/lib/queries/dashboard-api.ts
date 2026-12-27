@@ -24,7 +24,7 @@ import { generatePoolChores } from "@/lib/chores/pool";
 import { generateReadingTasks } from "@/lib/bible/generate";
 import { loadPersonalPlan } from "@/lib/queries/personal-plan";
 import { loadOpenTasks } from "@/lib/queries/overview";
-import { loadAlwaysOpenChores, loadChoreBadges } from "@/lib/queries/chores-summary";
+import { loadAlwaysOpenChores, loadChoreBadges, loadChoresDoneOn } from "@/lib/queries/chores-summary";
 import { loadGetAhead } from "@/lib/queries/get-ahead";
 import { loadSchoolProgress } from "@/lib/queries/school-card";
 import { loadSchoolGetAhead } from "@/lib/queries/school-get-ahead";
@@ -194,6 +194,9 @@ export type ApiDashboard = {
   /** Glyphs for chores this person completed today (one per icon, count for
    *  always-open repeats), shown after the Chores summary line. */
   choreBadges: { icon: string; count: number }[];
+  /** Chores this person finished that day, up-for-grabs included (v0.904.5):
+   *  the Chores tile turns green on a day with none assigned once it's > 0. */
+  choresDoneToday: number;
   /** The whole household's events today ("Today's schedule"), all-day first then
    *  by start. Empty unless `date` is today. */
   schedule: {
@@ -449,6 +452,7 @@ export async function loadApiDashboard(
   // (`pendingMoneyCount` above has no date at all — a pending approval is a
   // pending approval; it is current state, not a property of a day.)
   const choreBadges = await loadChoreBadges(userId, dayISO);
+  const choresDoneToday = await loadChoresDoneOn(userId, dayISO);
   const [reading, readingBooks] = await Promise.all([loadReadingProgress(userId, dayISO), loadOpenBooks(userId)]);
   // "Overdue" is measured against the real today by definition, so asking for a
   // future day must not invent a number for it.
@@ -500,6 +504,7 @@ export async function loadApiDashboard(
     upForGrabs,
     alwaysOpen,
     choreBadges,
+    choresDoneToday,
     ...(dayISO === today ? await upcomingFor(userId, today) : {}),
     workoutPause: dayISO === today ? await tilePause(userId, today) : null,
     getAhead: getAhead.map((c) => ({ taskId: c.taskId, title: c.title, dueDateISO: c.dueDateISO, bonus: c.bonus })),

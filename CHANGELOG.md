@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.904.5
+
+- The Chores tile turns green when you finish a chore on a day with none assigned to you, such as grabbing and doing an up-for-grabs one. Before, a free day stayed plain whatever you did.
+
 ## 0.904.4
 
 - Game time: an Ally session cut to its screen time no longer shows made-up times. It shows when the game was open ("12:00 – 8:22 am") and the time counted ("open, 2h 53m counted"), striped on the day's bar. Needs game collector 5.9.1; run its --backfill to fix earlier days.

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.904.4";
+export const APP_VERSION = "0.904.5";
 
 export const MIGRATIONS = [
   "0_init",
@@ -241,6 +241,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.904.5",
+    summary: [
+      "The Chores tile turns green when you finish a chore on a day with none assigned to you, such as grabbing and doing an up-for-grabs one. Before, a free day stayed plain whatever you did.",
+    ],
+  },
+  {
     version: "0.904.4",
     summary: [
       "Game time: an Ally session cut to its screen time no longer shows made-up times. It shows when the game was open (\"12:00 – 8:22 am\") and the time counted (\"open, 2h 53m counted\"), striped on the day's bar. Needs game collector 5.9.1; run its --backfill to fix earlier days.",
@@ -428,15 +434,6 @@ export const CHANGES: Change[] = [
     version: "0.885.1",
     summary: [
       "5/3/1's 7th-week training max test: only the four main lifts test. Assistance lifts are a light day (one set fewer at 80% of last time) instead of being worked up to a heavy 3.",
-    ],
-  },
-  {
-    version: "0.885.0",
-    summary: [
-      "Family map: a visit's place is worked out when it's shown, so confirming, moving or resizing a place updates every past visit at once. Days that need it are saved again in the background.",
-      "School plans: a lesson counts as done when its task is done, so reopening a task reopens the lesson everywhere.",
-      "Two programs at once: each day uses the program that put work on it (its light or test week too), the Programs page shows the first program's card with the others beside it, and a training max change goes to the program with that lift.",
-      "Behind the scenes: workout day notes and shared date, time and image helpers each live in one place.",
     ],
   },
 ];

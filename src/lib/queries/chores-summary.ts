@@ -398,3 +398,21 @@ export async function loadChoreBadges(
     .map(([icon, count]) => ({ icon, count }))
     .sort((a, b) => a.icon.localeCompare(b.icon));
 }
+
+/**
+ * How many chores this person finished on the day (v0.904.5): theirs and any
+ * up-for-grabs one they grabbed, by when it was done (completedAt, the
+ * household's day), not when it was due. A day with nothing assigned still
+ * turns the Chores tile green once they've done one.
+ */
+export async function loadChoresDoneOn(userId: string, dayISO: string): Promise<number> {
+  const { addDays } = await import("@/lib/dates");
+  // completedAt is an instant; the household's day is within a day of UTC's.
+  const lo = new Date(`${addDays(dayISO, -1)}T00:00:00Z`);
+  const hi = new Date(`${addDays(dayISO, 2)}T00:00:00Z`);
+  const rows = (await prisma.task.findMany({
+    where: { userId, category: "CHORE", status: "COMPLETE", completedAt: { gte: lo, lt: hi } },
+    select: { completedAt: true },
+  })) as { completedAt: Date | null }[];
+  return rows.filter((t) => t.completedAt && todayISO(t.completedAt) === dayISO).length;
+}
