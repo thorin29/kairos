@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.904.5";
+export const APP_VERSION = "0.905.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -230,6 +230,7 @@ export const MIGRATIONS = [
   "215_extra_lifts",
   "216_game_spans",
   "217_game_span_open_end",
+  "218_routine_rotation",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -240,6 +241,13 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.905.0",
+    summary: [
+      "A program's other days can hold more than one add: Core plus Isometric on Wednesday, Arms plus Mobility on Saturday. Tap + Add another in setup, up to four a day.",
+      "Mobility rotates like the others. Pick several routines in setup, numbered in order, and the day moves to the next one each week after you do it.",
+    ],
+  },
   {
     version: "0.904.5",
     summary: [
@@ -428,12 +436,6 @@ export const CHANGES: Change[] = [
       "Bible reading history: Admin → Bible → Import history brings in reading from before Kairos for the family or one person, from a simple file (one line per day). A preview shows what it adds and anything already in Kairos for those dates; each import can be removed. History counts toward times read, milestones and finished plans, and never changes a plan's progress.",
       "Each person's Bible progress now shows lifetime totals: times through the whole Bible, each testament and each book, plus books and chapters read. It counts the family's reading as well as their own; their progress bars still follow their own plan.",
       "Log a reading: on your Bible progress, log a passage read outside any plan, on any day. It counts toward times read and never changes your plan.",
-    ],
-  },
-  {
-    version: "0.885.1",
-    summary: [
-      "5/3/1's 7th-week training max test: only the four main lifts test. Assistance lifts are a light day (one set fewer at 80% of last time) instead of being worked up to a heavy 3.",
     ],
   },
 ];

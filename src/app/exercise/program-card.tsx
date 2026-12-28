@@ -2,7 +2,7 @@
 
 import { StartWeightsStep } from "./start-weights";
 import { startNumbers, type StartDay } from "@/lib/workouts/start-text";
-import { carryFinishers, splitOther } from "@/lib/workouts/other-days";
+import { carryFinishers, otherItems, splitOther } from "@/lib/workouts/other-days";
 import { PRIMARY_BTN, SECONDARY_BTN } from "./buttons";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { Plateau } from "@/lib/workouts/plateau-run";
@@ -1746,13 +1746,15 @@ function ProgramSetupSteps({
   const review = MONDAY_FIRST.map((d) => {
     const parts: string[] = [];
     const prog = program.days.filter((_, i) => days[i] === d && !skip.has(i)).map((x) => x.name);
-    const k = splitOther(other[d] ?? "skip").kind;
+    // A day can hold several adds (0.905).
+    const kinds = otherItems(other[d] ?? "skip").map((x) => splitOther(x).kind);
+    const k = kinds[0] ?? "skip";
     const work = prog.length > 0 || (k !== "rest" && k !== "skip");
-    if (warmup !== "none" && work && k !== "mobility" && k !== "stretching") parts.push("Warm-up");
+    if (warmup !== "none" && work && kinds.some((x) => x !== "mobility" && x !== "stretching")) parts.push("Warm-up");
     parts.push(...prog);
     const fin = prog.length ? splitOther(finishers[d] ?? "none").kind : "none";
     if (fin !== "none") parts.push(FINISH_LABEL[fin] ?? fin);
-    if (!prog.length && k !== "skip" && k !== "cardio" && k !== "conditioning") parts.push(otherWords(k));
+    if (!prog.length) for (const x of kinds) if (x !== "skip" && x !== "cardio" && x !== "conditioning") parts.push(otherWords(x));
     const p = otherPayload(liveDays, other, cardioDays, conditioning);
     if (p.cardioDays.includes(d)) parts.push("Cardio");
     if (p.conditioningDays.includes(d)) parts.push("Conditioning");

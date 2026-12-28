@@ -11,7 +11,11 @@ import {
   enduranceIds,
   enduranceName,
   enduranceOf,
+  hasItemKind,
+  joinItems,
   joinOther,
+  MAX_DAY_ADDS,
+  otherItems,
   splitOther,
 } from "@/lib/workouts/other-days";
 import { useEffect, useState } from "react";
@@ -127,6 +131,8 @@ function Chip({ on, label, onClick }: { on: boolean; label: string; onClick: () 
 
 /** A kind's words: "Core", "Strength · Legs", "As it is". */
 export function otherWords(raw: string): string {
+  // Several adds (0.905): "Core + Isometric".
+  if (otherItems(raw).length > 1) return otherItems(raw).map((x) => otherWords(x)).join(" + ");
   const kind = splitOther(raw).kind;
   if (kind.startsWith("strength:")) return `Strength · ${MUSCLE_GROUP_LABEL[kind.slice(9) as MuscleGroup] ?? ""}`;
   return OTHER_LABEL[kind] ?? kind;
@@ -152,62 +158,105 @@ export function OtherDaysStep({
   /** With it, picking an add opens that kind's window (v0.753). */
   userId?: string;
 }) {
-  const [win, setWin] = useState<{ day: number; raw: string } | null>(null);
+  // The window open: the day, which of its adds (its place), and the add.
+  const [win, setWin] = useState<{ day: number; at: number; raw: string } | null>(null);
+  // Days showing the kinds to add another.
+  const [adding, setAdding] = useState<Set<number>>(new Set());
   const open = MONDAY_FIRST.filter((d) => !programDays.includes(d));
   if (open.length === 0) return <p className="text-sm text-muted">Every day has the program.</p>;
-  const pickAdd = (d: number, raw: string) => {
-    onChange(d, raw);
-    if (userId && hasWindow(splitOther(raw).kind)) setWin({ day: d, raw });
+  const setAdd = (d: number, on: boolean) =>
+    setAdding((s) => {
+      const n = new Set(s);
+      if (on) n.add(d);
+      else n.delete(d);
+      return n;
+    });
+  /** Add a kind to a day (0.905: alongside what's there), opening its window. */
+  const addKind = (d: number, items: string[], a: string) => {
+    const item = a === "strength" ? "strength:CHEST" : a;
+    const next = [...items, item];
+    onChange(d, joinItems(next));
+    setAdd(d, false);
+    if (userId && hasWindow(splitOther(item).kind)) setWin({ day: d, at: next.length - 1, raw: item });
   };
   return (
     <div className="divide-y divide-hairline">
       {open.map((d) => {
         const raw = other[d] ?? "skip";
         const k = splitOther(raw).kind;
-        const picked = pickedWords(raw);
-        const added = k !== "rest" && k !== "skip";
         const custom = had?.[d] === "custom";
+        const items = k === "rest" || k === "skip" || k === "custom" ? [] : otherItems(raw);
+        const added = k !== "rest" && k !== "skip";
+        const kinds = items.map((x) => splitOther(x).kind);
+        const showKinds = added && k !== "custom" && (items.length === 0 || adding.has(d));
         return (
           <div key={d} className="space-y-2 py-2.5 first:pt-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="w-10 text-sm font-semibold">{SETUP_WEEKDAYS[d]}</span>
               <Chip on={k === "rest"} label="Rest" onClick={() => onChange(d, "rest")} />
               <Chip on={k === "skip"} label="Skip" onClick={() => onChange(d, "skip")} />
-              <Chip on={added} label="Add" onClick={() => onChange(d, custom ? "custom" : "core")} />
+              <Chip
+                on={added}
+                label="Add"
+                onClick={() => {
+                  if (added) return;
+                  if (custom) onChange(d, "custom");
+                  else addKind(d, [], "core");
+                }}
+              />
             </div>
             {added && (
-              <div className="flex flex-wrap gap-1.5 pl-12">
+              <div className="space-y-1.5 pl-12">
                 {custom && <Chip on={k === "custom"} label={OTHER_LABEL.custom} onClick={() => onChange(d, "custom")} />}
-                {OTHER_ADDS.map((a) => (
-                  <Chip
-                    key={a}
-                    on={a === "strength" ? k.startsWith("strength:") : k === a}
-                    label={OTHER_LABEL[a]}
-                    onClick={() =>
-                      (a === "strength" ? k.startsWith("strength:") : k === a) && userId && hasWindow(k)
-                        ? setWin({ day: d, raw })
-                        : pickAdd(d, a === "strength" ? "strength:CHEST" : a)
-                    }
-                  />
+                {/* What the day holds (0.905: one or more), each opening its window. */}
+                {items.map((item, at) => (
+                  <div key={`${at}:${splitOther(item).kind}`} className="flex items-center gap-2 rounded-lg bg-hairline/40 px-3 py-1.5">
+                    <button
+                      type="button"
+                      disabled={!userId || !hasWindow(splitOther(item).kind)}
+                      onClick={() => setWin({ day: d, at, raw: item })}
+                      className="min-w-0 flex-1 text-left text-sm"
+                    >
+                      <span className="font-semibold">{otherWords(item)}</span>
+                      {userId && hasWindow(splitOther(item).kind) && <span className="text-muted"> · {pickedShort(item)}</span>}
+                    </button>
+                    {!userId && splitOther(item).kind.startsWith("strength:") && (
+                      <select
+                        aria-label={`${SETUP_WEEKDAYS[d]} muscle group`}
+                        value={splitOther(item).kind.slice(9)}
+                        onChange={(e) => onChange(d, joinItems(items.map((x, i) => (i === at ? `strength:${e.target.value}` : x))))}
+                        className={SELECT}
+                      >
+                        {STRENGTH_GROUPS.map((g) => (
+                          <option key={g} value={g}>
+                            {MUSCLE_GROUP_LABEL[g as MuscleGroup]}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${otherWords(item)}`}
+                      onClick={() => onChange(d, joinItems(items.filter((_, i) => i !== at)))}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hairline"
+                    >
+                      ×
+                    </button>
+                  </div>
                 ))}
-                {k.startsWith("strength:") && !userId && (
-                  <select
-                    aria-label={`${SETUP_WEEKDAYS[d]} muscle group`}
-                    value={k.slice(9)}
-                    onChange={(e) => onChange(d, `strength:${e.target.value}`)}
-                    className={SELECT}
-                  >
-                    {STRENGTH_GROUPS.map((g) => (
-                      <option key={g} value={g}>
-                        {MUSCLE_GROUP_LABEL[g as MuscleGroup]}
-                      </option>
+                {showKinds ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {OTHER_ADDS.filter((a) => !kinds.some((x) => (a === "strength" ? x.startsWith("strength:") : x === a))).map((a) => (
+                      <Chip key={a} on={false} label={OTHER_LABEL[a]} onClick={() => addKind(d, items, a)} />
                     ))}
-                  </select>
-                )}
-                {userId && hasWindow(k) && (
-                  <button type="button" onClick={() => setWin({ day: d, raw })} className="h-8 px-1 text-sm font-semibold text-accent">
-                    {picked}
-                  </button>
+                  </div>
+                ) : (
+                  items.length > 0 &&
+                  items.length < MAX_DAY_ADDS && (
+                    <button type="button" onClick={() => setAdd(d, true)} className="h-8 text-sm font-semibold text-accent">
+                      + Add another
+                    </button>
+                  )
                 )}
               </div>
             )}
@@ -221,7 +270,10 @@ export function OtherDaysStep({
           raw={win.raw}
           onClose={() => setWin(null)}
           onDone={(v) => {
-            onChange(win.day, v);
+            // Put the window's pick in the add's place on the day (0.905).
+            const items = otherItems(other[win.day] ?? "skip").filter((x) => !["rest", "skip", "custom"].includes(splitOther(x).kind));
+            items[win.at] = v;
+            onChange(win.day, joinItems(items));
             setWin(null);
           }}
         />
@@ -231,6 +283,19 @@ export function OtherDaysStep({
 }
 
 const hasWindow = (k: string) => ["core", "arms", "iso", "mobility", "stretching", "endurance", "carry"].includes(k) || k.startsWith("strength:");
+
+/** An add's pick beside its name (0.905): "4 rotating", "2 picked",
+ *  "Row 40 min", or "Choose". */
+function pickedShort(raw: string): string {
+  const { kind, ids } = splitOther(raw);
+  if (kind === "endurance" && ids.length) {
+    const p = enduranceOf(ids);
+    return p.mode === "circuit" ? `circuits · ${ids.length} rotating` : enduranceName(p).replace(/^(Long steady|Intervals) · /, "");
+  }
+  if (!ids.length) return "Choose";
+  const rotating = ["core", "arms", "iso", "carry", "mobility"].includes(kind);
+  return rotating && ids.length > 1 ? `${ids.length} rotating` : `${ids.length} picked`;
+}
 
 /** What a day's window picked, in a few words: "Long steady · Row 40 min",
  *  "Core · 2 picked", or "Choose". */
@@ -305,7 +370,8 @@ function OtherDayWindow({
       onDone(pick.mode === "circuit" && ids.length === 0 ? "endurance" : joinOther("endurance", enduranceIds(pick)));
     } else if (rot) onDone(joinOther(kind, ids, kind === "core" || kind === "iso" ? test : null));
     else if (kind.startsWith("strength:")) onDone(joinOther(`strength:${group}`, ids));
-    else onDone(joinOther(kind, ids.slice(0, 1)));
+    // Mobility rotates (0.905): every routine picked, in order.
+    else onDone(joinOther(kind, kind === "mobility" ? ids : ids.slice(0, 1)));
   };
   const moves = (pool ?? []).filter((p) => p.isActive && p.category === "WEIGHTS" && p.muscleGroup === group);
   return (
@@ -375,16 +441,32 @@ function OtherDayWindow({
         ) : !routines ? (
           <p className="text-sm text-muted">Loading…</p>
         ) : (
-          <ul className="divide-y divide-hairline">
-            {routines.map((r) => (
-              <li key={r.id}>
-                <button type="button" onClick={() => setIds([r.id])} aria-pressed={ids[0] === r.id} className="flex w-full items-center gap-3 py-2 text-left">
-                  <span className={`h-4 w-4 shrink-0 rounded-full border-2 ${ids[0] === r.id ? "border-accent bg-accent" : "border-hairline"}`} />
-                  <span className="text-sm font-semibold">{r.name}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            {kind === "mobility" && <p className="text-xs text-muted">Pick the routines to rotate, one a week, in order.</p>}
+            <ul className="divide-y divide-hairline">
+              {routines.map((r) => {
+                // Mobility (0.905): numbered like the other rotations; Stretching, one.
+                const n = ids.indexOf(r.id);
+                return (
+                  <li key={r.id}>
+                    {kind === "mobility" ? (
+                      <button type="button" onClick={() => toggle(r.id)} aria-pressed={n >= 0} className="flex w-full items-center gap-3 py-2 text-left">
+                        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-xs font-bold ${n >= 0 ? "border-accent bg-accent text-on-accent" : "border-accent text-accent"}`}>
+                          {n >= 0 ? n + 1 : ""}
+                        </span>
+                        <span className="text-sm font-semibold">{r.name}</span>
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => setIds([r.id])} aria-pressed={ids[0] === r.id} className="flex w-full items-center gap-3 py-2 text-left">
+                        <span className={`h-4 w-4 shrink-0 rounded-full border-2 ${ids[0] === r.id ? "border-accent bg-accent" : "border-hairline"}`} />
+                        <span className="text-sm font-semibold">{r.name}</span>
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
         <div className="flex gap-2">
           <button type="button" onClick={onClose} className={`${SECONDARY_BTN} flex-1 justify-center`}>
@@ -577,7 +659,8 @@ export function otherPayload(
 ): { other: Record<string, string>; cardioDays: number[]; conditioningDays: number[] } {
   const out: Record<string, string> = {};
   for (let d = 0; d < 7; d++) if (!programDays.includes(d)) out[String(d)] = other[d] ?? "skip";
-  const pick = (k: string) => Object.entries(out).filter(([, v]) => v === k).map(([d]) => Number(d));
+  // A day with several adds (0.905) counts for each.
+  const pick = (k: string) => Object.entries(out).filter(([, v]) => hasItemKind(v, k)).map(([d]) => Number(d));
   return {
     other: out,
     cardioDays: [...new Set([...cardio, ...pick("cardio")])].sort(),

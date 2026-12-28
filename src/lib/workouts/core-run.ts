@@ -1,4 +1,5 @@
 import "server-only";
+import { syncRoutineRotations } from "@/lib/workouts/routine-rotation-run";
 import { prisma } from "@/lib/prisma";
 import { addDays, dayOfWeek, fromDateColumn, toDateColumn, todayISO } from "@/lib/dates";
 import { generateWorkoutTasks } from "@/lib/workouts/generate";
@@ -335,6 +336,8 @@ async function repairEarlyStep(e: Entry & { userId: string }, today: string): Pr
 }
 
 export async function syncCoreDays(userId?: string, today: string = todayISO()): Promise<void> {
+  // Mobility rotations (0.905) move on with the rest.
+  await syncRoutineRotations(userId, today);
   const entries = await coreEntries(userId);
   for (const stored of entries) {
     const e = stored.day.v === 2 ? stored : { ...stored, day: await repairEarlyStep(stored, today) };

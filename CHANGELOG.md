@@ -2,6 +2,11 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.905.0
+
+- Other days take several adds. `other` values in the setup payload join items with `;` (`core@a,b|test;iso@c`), up to four, one per kind; Rest, Skip and As it is stay single. Each item makes its own plan row.
+- Mobility rotation. Mobility with more than one routine stores `PlannedWorkout.routineRotation` `{ids, at, since}` (migration 218). The day's `warmup` routine moves to the next one the day after a finished Mobility session on its weekday, in the same pass as core rotations. Stretching stays a single routine.
+
 ## 0.904.5
 
 - The Chores tile turns green when you finish a chore on a day with none assigned to you, such as grabbing and doing an up-for-grabs one. Before, a free day stayed plain whatever you did.

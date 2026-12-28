@@ -21,6 +21,9 @@ import { hasRotationTest, rotationKindOf, rotationLibrary } from "@/lib/workouts
 import {
   ENDURANCE_CARDIO,
   cleanOtherKind,
+  hasItemKind,
+  itemKinds,
+  otherItems,
   enduranceName,
   enduranceOf,
   joinOther,
@@ -1341,7 +1344,9 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
   const ownRows: string[] = [];
   // Warm-up on each workout day (v0.748: the other days with work too).
   const warmOther = otherIn
-    ? [...otherIn.entries()].filter(([, k]) => k === "core" || k === "arms" || k === "iso" || k === "custom" || k.startsWith("strength:")).map(([d]) => d)
+    ? [...otherIn.entries()]
+        .filter(([, v]) => itemKinds(v).some((k) => k === "core" || k === "arms" || k === "iso" || k === "custom" || k.startsWith("strength:")))
+        .map(([d]) => d)
     : [];
   const programDays = [...new Set([...input.days, ...warmOther])].sort();
 
@@ -1370,7 +1375,7 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
   // Cardio: a day the old plan had cardio on keeps it; a program's rowing day
   // gets "Rowing · <program>", so the Cardio card says it's the program's.
   const rowDays = new Set(program.days.flatMap((d, i) => (d.row ? [input.days[i]] : [])));
-  const otherOf = (k: string) => (otherIn ? [...otherIn.entries()].filter(([, v]) => v === k).map(([d]) => d) : []);
+  const otherOf = (k: string) => (otherIn ? [...otherIn.entries()].filter(([, v]) => hasItemKind(v, k)).map(([d]) => d) : []);
   const cardioDays = [...new Set([...(input.cardioDays ?? []).filter(okDay), ...otherOf("cardio")])].sort();
   for (const dow of cardioDays) {
     if (rowDays.has(dow)) {
@@ -1504,7 +1509,8 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
   }
 
   // The other days that changed (v0.748), made fresh.
-  for (const [dow, kind] of changedOther) await makeOtherDay(userId, dow, kind, nextOrder(dow));
+  // A day can hold several (0.905): each made in turn, in the order picked.
+  for (const [dow, raw] of changedOther) for (const item of otherItems(raw)) await makeOtherDay(userId, dow, item, nextOrder(dow));
 
   // Finishers after the lifts (v0.754): a Core, Holds or Carries rotation at
   // the end of the lift day, the program's own.
@@ -1694,8 +1700,11 @@ async function makeOtherDay(userId: string, dow: number, raw: string, sortOrder:
       });
     }
   } else if (kind === "mobility" || kind === "stretching") {
-    const mine = ids[0] && (await routinesFor(userId, kind)).some((r) => r.id === ids[0]) ? ids[0] : null;
-    const routine = mine ?? libraryRoutinesOf(kind)[0]?.id ?? null;
+    // Mobility rotates (0.905): the routines picked, in order, one a week.
+    const known = new Set((await routinesFor(userId, kind)).map((r) => r.id));
+    const mine = ids.filter((id) => known.has(id));
+    const list = kind === "mobility" ? mine.slice(0, 12) : mine.slice(0, 1);
+    const routine = list[0] ?? libraryRoutinesOf(kind)[0]?.id ?? null;
     await prisma.plannedWorkout.create({
       data: {
         userId,
@@ -1704,6 +1713,7 @@ async function makeOtherDay(userId: string, dow: number, raw: string, sortOrder:
         category: (kind === "mobility" ? "MOBILITY" : "STRETCHING") as never,
         warmup: routine,
         sortOrder,
+        ...(list.length > 1 ? { routineRotation: { ids: list, at: 0, since: todayISO() } } : {}),
       },
     });
   } else if (kind.startsWith("strength:")) {

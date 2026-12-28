@@ -30,6 +30,20 @@ export const OTHER_LABEL: Record<string, string> = {
   custom: "As it is",
 };
 
+/**
+ * A day can hold more than one add (0.905): "core@a,b|test;iso@c" is Core
+ * and Isometric on the same day. Rest, Skip and "As it is" stand alone; a
+ * kind comes once a day; at most MAX_DAY_ADDS.
+ */
+export const OTHER_SEP = ";";
+export const MAX_DAY_ADDS = 4;
+export const otherItems = (raw: string): string[] => raw.split(OTHER_SEP).filter(Boolean);
+export const joinItems = (items: readonly string[]): string => (items.length ? items.join(OTHER_SEP) : "skip");
+/** Each add's kind: "core", "strength:LEGS". */
+export const itemKinds = (raw: string): string[] => otherItems(raw).map((x) => splitOther(x).kind);
+/** Whether a day holds an add of this kind. */
+export const hasItemKind = (raw: string, kind: string): boolean => itemKinds(raw).includes(kind);
+
 /** Muscle groups for a Strength day. */
 export const STRENGTH_GROUPS = ["CHEST", "BACK", "SHOULDERS", "LEGS", "DEADLIFT", "ARMS", "FULL_BODY"] as const;
 
@@ -124,6 +138,11 @@ export function enduranceCardioRow(r: { category: string | null; name?: string |
 }
 
 /** What a day holds now, as an Other days choice. */
+/** A kind's family: every strength group is one ("strength"). */
+export function kindFamily(kind: string): string {
+  return kind.startsWith("strength:") ? "strength" : kind;
+}
+
 export function otherKindOf(rows: readonly Row[]): OtherKind {
   if (rows.some((r) => r.isRest)) return "rest";
   const own = rows.filter((r) => !setupRow(r));
@@ -132,7 +151,14 @@ export function otherKindOf(rows: readonly Row[]): OtherKind {
     if (rows.some((r) => !!r.category && CARDIO_CATEGORIES.includes(r.category))) return "cardio";
     return "skip";
   }
-  if (own.length > 1) return "custom";
+  if (own.length > 1) {
+    // Several adds on one day (0.905): each of its own kind, in plan order.
+    const kinds = own.map((r) => otherKindOf([r]));
+    // One strength group a day: two read as As it is, as before.
+    const fam = kinds.map(kindFamily);
+    if (kinds.some((k) => k === "custom" || k === "skip" || k === "rest") || new Set(fam).size !== fam.length) return "custom";
+    return kinds.join(OTHER_SEP);
+  }
   const r = own[0];
   if (enduranceCardioRow(r)) return "endurance";
   const rot = rotationKind(r.core);
@@ -151,6 +177,17 @@ export function otherKindOf(rows: readonly Row[]): OtherKind {
  *  "strength:LEGS@poolId,poolId". */
 export function cleanOtherKind(v: unknown): OtherKind | null {
   if (typeof v !== "string") return null;
+  if (v.includes(OTHER_SEP)) {
+    // Several adds (0.905): each cleaned, Rest/Skip/As it is dropped, a kind once.
+    const out: string[] = [];
+    for (const item of otherItems(v)) {
+      const c = cleanOtherKind(item);
+      if (!c || c === "rest" || c === "skip" || c === "custom") continue;
+      if (out.some((x) => kindFamily(splitOther(x).kind) === kindFamily(splitOther(c).kind))) continue;
+      out.push(c);
+    }
+    return out.length ? out.slice(0, MAX_DAY_ADDS).join(OTHER_SEP) : null;
+  }
   const { kind, ids, test } = splitOther(v);
   if (kind === "rest" || kind === "skip" || kind === "custom") return ids.length ? null : kind;
   const base = /^strength:([A-Z_]+)$/.exec(kind);

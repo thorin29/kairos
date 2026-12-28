@@ -1665,6 +1665,11 @@ whose kind matches what it holds keeps it. `GET /api/v1/workouts`: `program`
 carries the same fields; a movement's `target` adds `up` ("↑ 5 from cycle 1")
 and its title adds "Cycle N" from cycle 2.
 
+v0.905: an `other` value may hold several adds joined by `;`
+(`core@a,b|test;iso@c`), up to four, one per kind; the `other` read in
+`GET /workouts/programs` returns them the same way. `mobility@id,id,...` with
+more than one routine rotates them a week at a time.
+
 v0.747: `GET /api/v1/workouts/programs` adds `plan`: `strip` (Monday first:
 `day`, `label`, `kind` lift|core|iso|conditioning|cardio|other|rest|none,
 `program`), `ends` (the plan's last day or null), `hasPlan`, and `others`

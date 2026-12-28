@@ -1,5 +1,11 @@
 # Decisions
 
+## Several adds a day, and Mobility rotation (0.905.0)
+
+An other day's value is a `;`-joined list rather than a new field, so old plans, the API and the review read unchanged when a day holds one add. One add per kind keeps the plan rows unambiguous when reading a day back (`otherKindOf`); two rows of the same kind read as As it is. Four is the cap: past that the day is a full workout and belongs in Build my plan.
+
+Mobility keeps its routine in `warmup`, as before, and the rotation sits beside it in `routineRotation`, so everything that shows the day's routine needed no change. It steps once per finished Mobility session on its weekday, counted from `since`, the day after. Days ahead on the week view still show the current routine, not the one it will rotate to; `routineAhead` exists for when that's wanted. Stretching is one routine, not a rotation, since it's a daily recovery piece rather than a progression.
+
 ## 0.904.5 — A finished chore turns the tile green
 
 The Chores tile went green only when the person had chores assigned that day (or overdue) and none were left. On a free day it stayed plain even after they grabbed and did an up-for-grabs chore (owner: mowing the lawn). Now a chore finished that day also earns the green: `loadChoresDoneOn` counts the person's CHORE tasks completed on the household's day by completedAt (a grabbed task keeps its old due date). Undone up-for-grabs and always-open chores still don't block it. The dashboard API sends it as `choresDoneToday`, and the tile shows on such a day even with nothing else to show.

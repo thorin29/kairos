@@ -1494,6 +1494,9 @@ model PlannedWorkout {
   /// A Warm-up entry's routine (v0.622): "lib:<key>" or a WarmupRoutine id;
   /// null is a plain check.
   warmup      String?
+  /// A Mobility day's routines to rotate (0.905): { ids, at, since } —
+  /// `warmup` holds ids[at], one step a week once it's done on its day.
+  routineRotation Json?
   /// A Core day's rotation (v0.637): { rotation: ids, test, at, since,
   /// testedMonth } (src/lib/workouts/core-library.ts). Null otherwise.
   core        Json?
