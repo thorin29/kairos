@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.910.1
+
+- Plan parts: the Cardio part takes ROWING, RUNNING and RUCKING rows (not a program's), not only CARDIO; they used to fall into "Your own workouts", where they couldn't be changed as cardio.
+
 ## 0.910.0
 
 - Sunday-first weeks across Workouts. Lists: setup (`WEEK_ORDER`, was `MONDAY_FIRST`), the review week, the block builder, Build my plan (`buildPlan` week, popup), start weights (`previewProgramStart`), `dayList`, plan files, shared-plan text, the AI pack. Week starts: `training-heat` `weekStart`, `lift-stats` `mondayOf` (now the Sunday), core progress and endurance charts' weekly buckets.

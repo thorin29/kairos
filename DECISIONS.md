@@ -1,5 +1,9 @@
 # Decisions
 
+## Rowing is cardio in Your plan's parts (0.910.1)
+
+A Cardio day set to Row becomes a ROWING row named "Rowing". Program setup's Cardio step starts from the days that had any cardio, rowing included, and keeps those rows, but the parts list only counted CARDIO rows as the Cardio part, so rowing days showed as "Your own workouts" with no way to drop them as cardio. The Cardio part now takes every cardio category (not a program's own rowing), and its Change can turn those days off.
+
 ## The week starts on Sunday (0.910.0)
 
 The household's week starts on Sunday, and the calendar, Home and the date pickers already did; Workouts had drifted to Monday-first (lists, week buckets, swap weeks). Everything shown as a week now runs Sunday to Saturday. Day swaps are keyed by the week's Sunday; a swap stored under its Monday before this release keeps its old Monday–Sunday span until it expires, so nothing set this week moves. Weekly charts and counts regroup Sunday–Saturday, which can shift a session at a week's edge into the neighbouring week. Not changed: goalie splits' internal planning week and school term compiles, which aren't lists of days. Don't add a Monday-first list again.

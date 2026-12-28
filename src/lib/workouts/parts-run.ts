@@ -68,7 +68,10 @@ async function planRows(userId: string): Promise<Row[]> {
 }
 
 const rotationOf = (r: Row): RotationKind | null => (r.core && typeof r.core === "object" ? rotationKindOf((r.core as { kind?: unknown }).kind) : null);
-const isCardio = (r: Row) => r.category === "CARDIO" && !r.programId && !enduranceCardioRow(r);
+// Rowing, running and rucking are cardio too (0.910.1): a day that picked
+// Row counted as "Your own workouts" before.
+const CARDIO_CATS = new Set(["CARDIO", "ROWING", "RUNNING", "RUCKING"]);
+const isCardio = (r: Row) => !!r.category && CARDIO_CATS.has(r.category) && !r.programId && !enduranceCardioRow(r);
 const isConditioning = (r: Row) => (r.category === "HIIT" || !!r.hiitWorkoutId) && !r.programId;
 
 /** The rows a part is made of. */

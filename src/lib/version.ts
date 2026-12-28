@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.910.0";
+export const APP_VERSION = "0.910.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -243,6 +243,10 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.910.1",
+    summary: ["Your plan's Cardio part counts rowing, running and rucking days too, so Change can turn them off."],
+  },
+  {
     version: "0.910.0",
     summary: [
       "The week starts on Sunday everywhere in Workouts: program setup, the week review, Build my plan, shared plans, and weekly charts and counts.",
@@ -437,12 +441,6 @@ export const CHANGES: Change[] = [
     version: "0.892.0",
     summary: [
       "Location sharing, SOS and the Family map alarm now work from any version of the app. An out-of-date app is still asked to update for everything else, but it keeps reporting where the phone is and can always send an SOS.",
-    ],
-  },
-  {
-    version: "0.891.0",
-    summary: [
-      "\"Arm lift-off hold\" is now the Gerber lift-off hold, with a clearer how-to (back of the hand on the lower back, push it an inch or two off and hold; works the front of the rotator cuff). It's the same movement, history and all. A timed hold done a side at a time ends with one Done button on the last side, in place of Done and Finish.",
     ],
   },
 ];
