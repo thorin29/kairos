@@ -1670,6 +1670,8 @@ v0.905: an `other` value may hold several adds joined by `;`
 `GET /workouts/programs` returns them the same way. `mobility@id,id,...` with
 more than one routine rotates them a week at a time.
 
+v0.909: `warmupMatchDays` (weekdays, 0 = Sunday) puts those days' warm-up on `"match"` while the rest take `warmupRoutine`; the programs read's current extras return `warmupMatchDays`, and each program choice `liftGroups`.
+
 v0.908: `warmupRoutine` may be `"match"` (each day's warm-up follows its muscle group). `GET /workouts/builder` movements carry `muscleGroup` (their own, else the library's).
 
 v0.747: `GET /api/v1/workouts/programs` adds `plan`: `strip` (Monday first:

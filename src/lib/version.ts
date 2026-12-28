@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.908.0";
+export const APP_VERSION = "0.909.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -243,6 +243,14 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.909.0",
+    summary: [
+      "Program setup: keep your regular warm-up and pick the days that match their workout instead.",
+      "Program setup has a Lift more step: the extra lifts for each muscle group the program trains.",
+      "Editing a group's extra lifts opens its own page.",
+    ],
+  },
+  {
     version: "0.908.0",
     summary: [
       "Starting a new program keeps the lifts you already use for its main lifts, so your shoulder press and its training max carry into BBB.",
@@ -436,12 +444,6 @@ export const CHANGES: Change[] = [
     version: "0.889.0",
     summary: [
       "Workout days shows only the lift groups again: Arms, Back, Chest, Core, Deadlift, Full body, Legs, Shoulders. Lower back counts as Back. Weighted holds, slams and club swings no longer get a color each; on the progress page they're together under Other training, after the lift groups. A Russian twist saved without a group charts under Core, as the library files it.",
-    ],
-  },
-  {
-    version: "0.888.0",
-    summary: [
-      "McGill Big 3, done McGill's way: every rep is a 10-second hold, in a 6-4-2 pyramid done round by round (all three movements at 6, then at 4, then at 2). The side plank and bird dog are each side, and the curl-up switches the bent leg halfway. Start runs it for you: each hold counted down, a short reset between holds, a rest between rounds, and the holds done fill the sets. After an Easy day with every rung done, it adds a rep to each rung (7-5-3, then 8-6-4, up to 10-8-6); the holds stay at 10 seconds.",
     ],
   },
 ];

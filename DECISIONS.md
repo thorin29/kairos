@@ -1,5 +1,9 @@
 # Decisions
 
+## More of the plan in program setup (0.909.0)
+
+The warm-up step keeps one routine for the program's days and lets chosen days match their workout instead; before, that took Edit plan after Start, one day at a time, and setup again put every day back on one routine. A Lift more step shows the extra-lift lists for the muscle groups the program's slots train. The lists are the person's, kept across programs, so a change saves as it's made rather than waiting for Start. Order of the day and Starts on stay in Edit plan: one is rarely changed, the other is the whole plan's. The extra-lifts editor moved to its own page on web and app, per the pages rule.
+
 ## A new program keeps your main lifts (0.908.0)
 
 Training maxes carry by exercise, and a program's main slot used to default to the first name in its match list. Someone on 5/3/1 with "Shoulder press" switching to BBB got "Overhead press" (first in the list, never logged), so no training max carried. Main slots now default to the movement the person's running program (else their latest) uses for a main slot, when it fits; otherwise the list order as before. The two are the same barbell press: "Shoulder press" is from the starting catalog, "Overhead press" from the library. Migration 219 merges them into the one with more logged sets (here Shoulder press), moving every reference, including ids stored inside JSON, and carrying the library key across so the library treats it as present. Tested against a scratch Postgres: rerunning does nothing.

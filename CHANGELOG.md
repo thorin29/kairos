@@ -2,6 +2,12 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.909.0
+
+- Start input `warmupMatchDays` (weekdays): those days' warm-up is `"match"`, the rest the chosen routine. `currentExtras` returns them for setup to start from.
+- Program choices carry `liftGroups` (the extra-lift groups any of its slots trains); setup shows a Lift more step with those groups' lists, saved as each is edited.
+- Extra lifts: a group's list is edited on its own page (`Modal` with a pinned Save), not inside the card.
+
 ## 0.908.0
 
 - A program's main slots default to the movement the person's running (else latest) program uses for a main slot, when it fits the slot (`myMains` in `loadProgramChoices`), so a training max carries by exercise.

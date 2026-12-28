@@ -76,6 +76,7 @@ export async function POST(req: NextRequest) {
     added,
     warmup: b?.warmup === true,
     warmupRoutine: typeof b?.warmupRoutine === "string" ? b.warmupRoutine : undefined,
+    warmupMatchDays: weekdays(b?.warmupMatchDays),
     cardioDays: weekdays(b?.cardioDays),
     conditioningDays: weekdays(b?.conditioningDays),
     next: b?.next === true,

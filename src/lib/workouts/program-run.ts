@@ -1,4 +1,5 @@
 import "server-only";
+import { EXTRA_GROUPS, liftMoreGroup } from "@/lib/workouts/extra-lifts";
 import { alternateDay, parityWhere, weekParity } from "@/lib/workouts/week-parity";
 import { HITT_WEEK, hittGearNeeded } from "@/lib/workouts/hitt";
 import { planDow } from "@/lib/workouts/day-swap-run";
@@ -569,6 +570,8 @@ export type ProgramChoice = {
   conditioningDays?: number[];
   /** Easy-cardio weekdays it suggests (v0.900). */
   cardioDays?: number[];
+  /** The muscle groups it trains (0.909.0), for setup's Lift more step. */
+  liftGroups?: string[];
   /** USMC HITT (v0.902): the gear its cards call for, and what the
    *  household has; the missing ones get stand-ins. */
   gear?: { key: string; label: string; have: boolean }[];
@@ -699,6 +702,9 @@ export async function loadProgramChoices(userId?: string | null, opts: { fresh?:
     ...(p.conditioningDays ? { conditioningDays: p.conditioningDays } : {}),
     ...(p.cardioDays ? { cardioDays: p.cardioDays } : {}),
     ...(p.hitt ? { gear: hittGearNeeded(have), hitt: true } : {}),
+    // The muscle groups its lifting days train (0.909.0), for setup's Lift
+    // more step: each has an extra-lifts list.
+    liftGroups: EXTRA_GROUPS.filter((g) => p.days.some((d) => d.roles.some((r) => liftMoreGroup(r.muscleGroup) === g))),
     days: p.days.map((d, di) => ({
       name: d.name,
       row: !!d.row,
@@ -844,6 +850,9 @@ export type CurrentExtras = {
   warmup: boolean;
   /** The plan's warm-up routine, if it has one (v0.622). */
   warmupRoutine: string | null;
+  /** Weekdays whose warm-up matches the day while the rest keep the
+   *  routine (0.909.0). */
+  warmupMatchDays?: number[];
   cardioDays: number[];
   conditioningDays: number[];
   /** The Core day's weekday (v0.732), for the builder; null with none. */
@@ -871,7 +880,14 @@ export async function currentExtras(userId: string): Promise<CurrentExtras> {
   const days = (f: (w: (typeof rows)[number]) => boolean) => [...new Set(rows.filter(f).map((w) => w.dayOfWeek))].sort();
   return {
     warmup: rows.some((w) => w.category === "WARMUP"),
-    warmupRoutine: rows.find((w) => w.category === "WARMUP" && w.warmup)?.warmup ?? null,
+    // The routine most days use; the days on "match" beside it (0.909.0).
+    warmupRoutine:
+      rows.find((w) => w.category === "WARMUP" && w.warmup && w.warmup !== "match")?.warmup ??
+      rows.find((w) => w.category === "WARMUP" && w.warmup)?.warmup ??
+      null,
+    warmupMatchDays: rows.some((w) => w.category === "WARMUP" && w.warmup && w.warmup !== "match")
+      ? days((w) => w.category === "WARMUP" && w.warmup === "match")
+      : [],
     cardioDays: days((w) => !!w.category && CARDIO_CATS.has(w.category)),
     conditioningDays: days(isConditioning),
     coreDay: rows.find((w) => w.core != null && w.muscleGroup === "CORE")?.dayOfWeek ?? null,
@@ -1142,6 +1158,8 @@ export type StartProgramInput = {
   /** The warm-up's routine (v0.622): "lib:<key>", a routine id, or "" for a
    *  plain check. Unset keeps the old plan's warm-up as it was. */
   warmupRoutine?: string | null;
+  /** Weekdays (0 = Sunday) whose warm-up is "match" instead (0.909.0). */
+  warmupMatchDays?: number[];
   cardioDays?: number[];
   conditioningDays?: number[];
   /** The builder's Core day (v0.732): the Core day moves to this weekday,
@@ -1402,14 +1420,17 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
         : input.warmupRoutine === "match" || (input.warmupRoutine && (await routineFor(userId, input.warmupRoutine)))
           ? input.warmupRoutine
           : null;
+    // Days picked to match their workout instead (0.909.0).
+    const matchDays = new Set(input.warmupMatchDays ?? []);
     for (const dow of programDays) {
+      const r = matchDays.has(dow) ? "match" : routine;
       if (own) {
         await writePlan(userId, [
-          { ...own, dayOfWeek: dow, sortOrder: nextOrder(dow), ...(routine !== undefined ? { warmup: routine } : {}) },
+          { ...own, dayOfWeek: dow, sortOrder: nextOrder(dow), ...(r !== undefined ? { warmup: r } : {}) },
         ]);
       } else {
         await prisma.plannedWorkout.create({
-          data: { userId, dayOfWeek: dow, name: "Warm-up", category: "WARMUP", sortOrder: nextOrder(dow), warmup: routine ?? null },
+          data: { userId, dayOfWeek: dow, name: "Warm-up", category: "WARMUP", sortOrder: nextOrder(dow), warmup: r ?? null },
         });
       }
     }

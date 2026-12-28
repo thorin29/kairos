@@ -7,6 +7,7 @@
  */
 import { useEffect, useState, useTransition } from "react";
 import { CheckIcon, PlusIcon, XIcon } from "@/components/icons";
+import { Modal } from "@/components/modal";
 import { addLiftMoreAction, dismissLiftMoreAction, loadExtraLists, saveExtraListAction } from "@/lib/actions/workouts";
 import type { ExtraList, LiftMore } from "@/lib/workouts/extra-lifts-run";
 import { MAX_EXTRA_LIFTS } from "@/lib/workouts/extra-lifts";
@@ -123,11 +124,12 @@ export function LiftMoreCard({
   );
 }
 
-/** Your plan's Extra lifts: each group's list, edited in place. */
-export function ExtraLiftsCard({ userId }: { userId: string }) {
+/** Your plan's Extra lifts: each group's list; Edit opens its page (0.909.0).
+ *  [groups] keeps to those muscle groups (program setup's Lift more step),
+ *  [titled] false drops the heading there. */
+export function ExtraLiftsCard({ userId, groups, titled = true }: { userId: string; groups?: readonly string[]; titled?: boolean }) {
   const [data, setData] = useState<{ lists: ExtraList[]; choices: Record<string, { id: string; name: string }[]> } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState<{ id: string; name: string }[]>([]);
   const [tick, setTick] = useState(0);
   const [pending, start] = useTransition();
 
@@ -148,87 +150,108 @@ export function ExtraLiftsCard({ userId }: { userId: string }) {
       setEditing(null);
       setTick((n) => n + 1);
     });
+  const lists = groups ? data.lists.filter((l) => groups.includes(l.group)) : data.lists;
+  const open = lists.find((l) => l.group === editing);
 
   return (
     <section className={SECTION_CARD}>
-      <div>
-        <p className={SECTION_LABEL}>Extra lifts</p>
-        <p className="mt-1 text-xs text-muted">Offered after your last lift. Kept when you change programs.</p>
-      </div>
+      {titled && (
+        <div>
+          <p className={SECTION_LABEL}>Extra lifts</p>
+          <p className="mt-1 text-xs text-muted">Offered after your last lift. Kept when you change programs.</p>
+        </div>
+      )}
       <ul className="divide-y divide-hairline">
-        {data.lists.map((l) => {
-          const open = editing === l.group;
-          const choices = (data.choices[l.group] ?? []).filter((c) => !draft.some((d) => d.id === c.id));
-          return (
-            <li key={l.group} className="py-2.5">
-              <div className="flex items-start gap-3">
-                <span className="w-24 shrink-0 pt-0.5 text-sm text-muted">{l.label}</span>
-                <span className="min-w-0 flex-1 text-sm">{l.lifts.length ? l.lifts.map((x) => x.name).join(" · ") : "None"}</span>
-                {!open && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditing(l.group);
-                      setDraft(l.lifts.map((x) => ({ id: x.id, name: x.name })));
-                    }}
-                    className="text-xs font-semibold text-accent"
-                  >
-                    Edit
-                  </button>
-                )}
-              </div>
-              {open && (
-                <div className="mt-2 space-y-2 pl-0 sm:pl-[6.75rem]">
-                  <div className="flex flex-wrap gap-2">
-                    {draft.map((d) => (
-                      <span key={d.id} className={`${CHIP(true)} gap-1.5 pr-2`}>
-                        {d.name}
-                        <button type="button" aria-label={`Remove ${d.name}`} onClick={() => setDraft((x) => x.filter((y) => y.id !== d.id))}>
-                          <XIcon className="h-4 w-4" />
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                  {draft.length < MAX_EXTRA_LIFTS && choices.length > 0 && (
-                    <label className="flex items-center gap-2 text-sm">
-                      <PlusIcon className="h-4 w-4 text-accent" />
-                      <span className="sr-only">Add a lift</span>
-                      <select
-                        value=""
-                        onChange={(e) => {
-                          const c = choices.find((x) => x.id === e.target.value);
-                          if (c) setDraft((x) => [...x, c]);
-                        }}
-                        className="h-10 min-w-0 flex-1 rounded-lg border border-hairline bg-surface px-2"
-                      >
-                        <option value="">Add a lift…</option>
-                        {choices.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <button type="button" disabled={pending} onClick={() => save(l.group, draft.map((d) => d.id))} className={PRIMARY_BTN}>
-                      Save
-                    </button>
-                    <button type="button" onClick={() => setEditing(null)} className={SECONDARY_SM}>
-                      Cancel
-                    </button>
-                    {l.saved && (
-                      <button type="button" disabled={pending} onClick={() => save(l.group, null)} className="ml-auto text-xs font-semibold text-muted hover:text-ink">
-                        Back to defaults
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-            </li>
-          );
-        })}
+        {lists.map((l) => (
+          <li key={l.group} className="flex items-start gap-3 py-2.5">
+            <span className="w-24 shrink-0 pt-0.5 text-sm text-muted">{l.label}</span>
+            <span className="min-w-0 flex-1 text-sm">{l.lifts.length ? l.lifts.map((x) => x.name).join(" · ") : "None"}</span>
+            <button type="button" onClick={() => setEditing(l.group)} className="text-xs font-semibold text-accent">
+              Edit
+            </button>
+          </li>
+        ))}
       </ul>
+      {open && (
+        <ExtraListPage
+          key={open.group}
+          list={open}
+          choices={data.choices[open.group] ?? []}
+          pending={pending}
+          onSave={(ids) => save(open.group, ids)}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </section>
+  );
+}
+
+/** One group's extra lifts on its own page (0.909.0), like the app's. */
+function ExtraListPage({
+  list,
+  choices,
+  pending,
+  onSave,
+  onClose,
+}: {
+  list: ExtraList;
+  choices: { id: string; name: string }[];
+  pending: boolean;
+  onSave: (ids: string[] | null) => void;
+  onClose: () => void;
+}) {
+  const [draft, setDraft] = useState(() => list.lifts.map((x) => ({ id: x.id, name: x.name })));
+  const left = choices.filter((c) => !draft.some((d) => d.id === c.id));
+  return (
+    <Modal
+      title={`Extra lifts · ${list.label}`}
+      onClose={onClose}
+      footer={
+        <button type="button" disabled={pending} onClick={() => onSave(draft.map((d) => d.id))} className={`${PRIMARY_BTN} w-full justify-center`}>
+          Save
+        </button>
+      }
+    >
+      <div className="rounded-2xl border border-hairline bg-surface p-4">
+        {draft.length === 0 && <p className="text-sm text-muted">None yet.</p>}
+        <ol className="divide-y divide-hairline">
+          {draft.map((d, i) => (
+            <li key={d.id} className="flex items-center gap-3 py-2.5">
+              <span className="w-5 text-sm text-muted">{i + 1}</span>
+              <span className="min-w-0 flex-1">{d.name}</span>
+              <button type="button" aria-label={`Remove ${d.name}`} onClick={() => setDraft((x) => x.filter((y) => y.id !== d.id))} className="text-muted hover:text-ink">
+                <XIcon className="h-4 w-4" />
+              </button>
+            </li>
+          ))}
+        </ol>
+        {draft.length < MAX_EXTRA_LIFTS && left.length > 0 && (
+          <label className="mt-2 flex items-center gap-2 text-sm">
+            <PlusIcon className="h-4 w-4 text-accent" />
+            <span className="sr-only">Add a lift</span>
+            <select
+              value=""
+              onChange={(e) => {
+                const c = left.find((x) => x.id === e.target.value);
+                if (c) setDraft((x) => [...x, c]);
+              }}
+              className="h-10 min-w-0 flex-1 rounded-lg border border-hairline bg-surface px-2"
+            >
+              <option value="">Add a lift…</option>
+              {left.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {list.saved && (
+          <button type="button" disabled={pending} onClick={() => onSave(null)} className="mt-3 text-xs font-semibold text-muted hover:text-ink">
+            Back to defaults
+          </button>
+        )}
+      </div>
+    </Modal>
   );
 }

@@ -38,6 +38,7 @@ import type { WarmupRoutine } from "@/lib/workouts/warmup-library";
 import { PlanLibrary } from "./my-plans";
 import type { PlanSummary, StripDay } from "@/lib/workouts/plan-summary";
 import { BlockBuilder } from "./block-builder";
+import { ExtraLiftsCard } from "./lift-more";
 import {
   CardioStep,
   DayChips,
@@ -1527,7 +1528,7 @@ function PlanOption({ busy, on, title, sub, onClick }: { busy: boolean; on: bool
 type Added = { n: number; day: number; poolExerciseId: string; scheme: string };
 type SetupInput = Omit<StartProgramInput, "key">;
 
-const STEPS = ["Days", "Other days", "Lifts", "Warm-up", "Cardio", "Finishers", "Maxes", "Review"] as const;
+const STEPS = ["Days", "Other days", "Lifts", "Warm-up", "Cardio", "Finishers", "Lift more", "Maxes", "Review"] as const;
 // A new program (v0.866): "Weights" in place of "Maxes", every lift's week 1.
 /** The plan-wide steps, left to the first program when another runs beside it (v0.749). */
 const PLAN_WIDE: readonly string[] = ["Other days", "Warm-up", "Cardio", "Finishers"];
@@ -1612,6 +1613,8 @@ function ProgramSetupSteps({
   )
     // USMC HITT (v0.902): the cards are the lifts, warm-up and finishers.
     .filter((x) => !program.hitt || !["Lifts", "Warm-up", "Finishers", "Maxes"].includes(x))
+    // Lift more (0.909.0): the extra-lifts lists for the groups it trains.
+    .filter((x) => x !== "Lift more" || (!!userId && !!program.liftGroups?.length && !alongside))
     .map((x) => (x === "Maxes" && newStart ? "Weights" : x));
   const cur = steps[step];
   const [days, setDays] = useState<number[]>(presetDays ?? initial?.days ?? program.defaultDays);
@@ -1641,6 +1644,8 @@ function ProgramSetupSteps({
   );
   // "none", "" (just a check) or a routine; starts from the plan's own (v0.622).
   const [warmup, setWarmup] = useState<string>(current.warmup ? (current.warmupRoutine ?? "") : "");
+  // Days whose warm-up matches the day instead (0.909.0).
+  const [matchDays, setMatchDays] = useState<number[]>(current.warmupMatchDays ?? []);
   const [cardio, setCardio] = useState<number[] | null>(null);
   // A program that suggests conditioning days (Operator, v0.899) starts with them when the plan has none.
   const [conditioning, setConditioning] = useState<number[]>(
@@ -1737,6 +1742,7 @@ function ProgramSetupSteps({
         })),
       warmup: warmup !== "none",
       ...(warmup !== "none" ? { warmupRoutine: warmup } : {}),
+      ...(warmup !== "none" && warmup !== "match" ? { warmupMatchDays: matchDays.filter((d) => liveDays.includes(d)) } : {}),
       ...otherPayload(liveDays, other, cardioDays, conditioning),
       ...(alongside ? {} : { finishers: Object.fromEntries([...new Set(liveDays)].map((d) => [String(d), finishers[d] ?? "none"])) }),
     });
@@ -1922,7 +1928,20 @@ function ProgramSetupSteps({
           </div>
         )}
 
-        {cur === "Warm-up" && <WarmupStep warmups={warmups} warmup={warmup} onWarmup={setWarmup} />}
+        {cur === "Warm-up" && (
+          <WarmupStep
+            warmups={warmups}
+            warmup={warmup}
+            onWarmup={setWarmup}
+            days={[...days.entries()]
+              .filter(([i]) => !skip.has(i))
+              .map(([i, d]) => ({ day: d, label: `${WEEKDAYS[d]} · ${program.days[i]?.name ?? ""}` }))
+              .sort((a, b) => ((a.day + 6) % 7) - ((b.day + 6) % 7))}
+            matchDays={matchDays}
+            onMatchDays={setMatchDays}
+          />
+        )}
+        {cur === "Lift more" && userId && <ExtraLiftsCard userId={userId} groups={program.liftGroups} titled={false} />}
         {cur === "Cardio" && <CardioStep days={cardioDays} onDays={setCardio} />}
         {cur === "Finishers" && (
           <FinishersStep

@@ -481,9 +481,26 @@ function OtherDayWindow({
   );
 }
 
-/** Warm-up: None, a plain check, or a routine, on every workout day. */
-export function WarmupStep({ warmups, warmup, onWarmup }: { warmups: WarmupRoutine[]; warmup: string; onWarmup: (v: string) => void }) {
+/** Warm-up: None, a plain check, or a routine, on every workout day; with a
+ *  routine, the days picked below match their workout instead (0.909.0). */
+export function WarmupStep({
+  warmups,
+  warmup,
+  onWarmup,
+  days,
+  matchDays,
+  onMatchDays,
+}: {
+  warmups: WarmupRoutine[];
+  warmup: string;
+  onWarmup: (v: string) => void;
+  days?: { day: number; label: string }[];
+  matchDays?: number[];
+  onMatchDays?: (d: number[]) => void;
+}) {
+  const perDay = !!days?.length && !!onMatchDays && warmup !== "none" && warmup !== "match";
   return (
+    <div className="space-y-4">
     <label className="flex items-center justify-between gap-3">
       <span className="text-sm font-semibold">Warm-up</span>
       <select aria-label="Warm-up" value={warmup} onChange={(e) => onWarmup(e.target.value)} className={`${SELECT} max-w-[60%]`}>
@@ -497,6 +514,30 @@ export function WarmupStep({ warmups, warmup, onWarmup }: { warmups: WarmupRouti
         ))}
       </select>
     </label>
+      {perDay && (
+        <div className="space-y-1.5">
+          <p className="text-sm font-semibold">Match the day instead</p>
+          <div role="group" aria-label="Match the day instead" className="flex flex-wrap gap-1.5">
+            {days!.map(({ day, label }) => {
+              const on = (matchDays ?? []).includes(day);
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => onMatchDays!(on ? (matchDays ?? []).filter((x) => x !== day) : [...(matchDays ?? []), day].sort())}
+                  className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${
+                    on ? "border-accent bg-accent text-on-accent" : "border-hairline bg-surface hover:border-accent"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
