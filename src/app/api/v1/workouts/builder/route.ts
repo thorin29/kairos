@@ -4,6 +4,7 @@ import { requireDevice } from "@/lib/api/device-auth";
 import { loadWorkoutPool } from "@/lib/queries/workout-log";
 import { WORKOUT_TYPE_LABEL } from "@/lib/workouts/catalog";
 import { prisma } from "@/lib/prisma";
+import { groupOfMove } from "@/lib/workouts/group-moves";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,7 +56,7 @@ export async function GET(req: NextRequest) {
 
   return apiOk({
     types,
-    movements: hiitMovements.map((e) => ({ id: e.id, name: e.name })),
+    movements: hiitMovements.map((e) => ({ id: e.id, name: e.name, muscleGroup: groupOfMove(e) })),
     myExercises: (myExercises as { id: string; name: string }[]).map((e) => ({ id: e.id, name: e.name })),
     people: people.map((p) => ({ id: p.id, name: p.displayName?.trim() || p.name })),
     myWorkouts: mine.map((w) => ({

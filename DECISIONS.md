@@ -1,5 +1,11 @@
 # Decisions
 
+## A new program keeps your main lifts (0.908.0)
+
+Training maxes carry by exercise, and a program's main slot used to default to the first name in its match list. Someone on 5/3/1 with "Shoulder press" switching to BBB got "Overhead press" (first in the list, never logged), so no training max carried. Main slots now default to the movement the person's running program (else their latest) uses for a main slot, when it fits; otherwise the list order as before. The two are the same barbell press: "Shoulder press" is from the starting catalog, "Overhead press" from the library. Migration 219 merges them into the one with more logged sets (here Shoulder press), moving every reference, including ids stored inside JSON, and carrying the library key across so the library treats it as present. Tested against a scratch Postgres: rerunning does nothing.
+
+Also: the starting weights read Monday first; setup's warm-up offers Match the day (it was only in the plan's warm-up editor); every list of all movements is grouped by muscle group A–Z, movements A–Z, Other last, the way the swap list already was.
+
 ## One overlay component on the web (0.907.0)
 
 `components/modal.tsx` is the web's only overlay: a full page by default, `small` for a centred pop-up, `footer` pinned under the content, `layer` when it must sit above another full-screen surface (Places map z-80/90, a timer z-90). Hand-built overlays were moved onto it; their own headers and ✕ buttons went, the title moved to the Modal's bar, and a page's content sits on one white card. Pull-up sheets on phones (grocery pickers, place type, filters, action items, Something hurt) became centred pop-ups or pages, matching the app. Kept on purpose, not overlays in this sense: the Workouts person view (zooms out of its card), the full-screen map, event search (its search box is the bar), the Family WOD page (its own Back), the calendar options side drawer, the event detail popover anchored to its event, context and roll-down menus, and the sidebar.

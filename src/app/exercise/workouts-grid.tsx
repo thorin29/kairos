@@ -1,5 +1,7 @@
 "use client";
 
+import { groupMoves } from "@/lib/workouts/group-moves";
+
 import { ExtraLiftsCard } from "./lift-more";
 import { ElevationPanel } from "./elevation-panel";
 import { RestSquare } from "./rest-square";
@@ -2230,21 +2232,29 @@ export function HiitBuilder({
                 admin.
               </p>
             ) : (
-              <div className="flex flex-wrap gap-2">
-                {movements.map((m) => {
-                  const on = picked.has(m.id);
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => toggle(m.id)}
-                      aria-pressed={on}
-                      className={CHIP(on)}
-                    >
-                      {m.name}
-                    </button>
-                  );
-                })}
+              // By muscle group A–Z, then A–Z (0.908.0).
+              <div className="space-y-3">
+                {groupMoves(movements).map((g) => (
+                  <div key={g.key}>
+                    <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-muted">{g.label}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {g.items.map((m) => {
+                        const on = picked.has(m.id);
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => toggle(m.id)}
+                            aria-pressed={on}
+                            className={CHIP(on)}
+                          >
+                            {m.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>

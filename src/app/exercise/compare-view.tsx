@@ -1,5 +1,7 @@
 "use client";
 
+import { groupMoves } from "@/lib/workouts/group-moves";
+
 import { useState } from "react";
 import { weightGrid } from "@/components/line-chart";
 import { ChartTip, useChartTip } from "@/components/chart-tip";
@@ -259,10 +261,14 @@ function Shell({
           onChange={(e) => onPick(e.target.value)}
           className="h-9 rounded-full border border-hairline bg-surface px-3 text-sm outline-none focus:border-accent"
         >
-          {movements.map((m) => (
+          {groupMoves(movements).map((g) => (
+            <optgroup key={g.key} label={g.label}>
+              {g.items.map((m) => (
             <option key={m.poolExerciseId} value={m.poolExerciseId}>
               {m.name}
             </option>
+          ))}
+            </optgroup>
           ))}
         </select>
       </div>

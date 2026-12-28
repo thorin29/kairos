@@ -662,6 +662,30 @@ export async function loadProgramChoices(userId?: string | null, opts: { fresh?:
       for (const d of done) if (d.poolExerciseId) recent.add(d.poolExerciseId);
     }
   }
+  // The person's own main lifts (0.908.0): the movement a running program
+  // (else the latest ended one) uses for each main slot. A new program's
+  // main slot starts on it when it fits, so switching from 5/3/1 to BBB keeps
+  // "Shoulder press" rather than picking "Overhead press", and its training
+  // max carries.
+  const myMains: string[] = [];
+  if (userId) {
+    const runs = (await prisma.personProgram.findMany({
+      where: { userId },
+      orderBy: [{ status: "asc" }, { startedOn: "desc" }],
+      select: { programKey: true, picks: true, status: true },
+    })) as { programKey: string; picks: unknown; status: string }[];
+    const ordered = [...runs.filter((x) => x.status === "ACTIVE"), ...runs.filter((x) => x.status !== "ACTIVE")];
+    for (const run of ordered) {
+      const prog = PROGRAMS.find((x) => x.key === run.programKey);
+      if (!prog || !run.picks || typeof run.picks !== "object") continue;
+      for (const [k, id] of Object.entries(run.picks as Record<string, string | null>)) {
+        const [di, rk] = k.split(":");
+        const role = prog.days[Number(di)]?.roles.find((x) => x.key === rk);
+        if (role?.main && typeof id === "string" && !myMains.includes(id)) myMains.push(id);
+      }
+    }
+  }
+  const mineFor = (fits: readonly { id: string }[]) => myMains.map((id) => fits.find((m) => m.id === id)).find(Boolean) ?? null;
   const owned = (name: string) => libByName.get(nameKey(name))?.equipment.every((k) => have.has(k)) ?? true;
   const norm = (s: string) => s.trim().toLowerCase().replace(/s$/, "");
   return PROGRAMS.map((p) => ({
@@ -753,7 +777,8 @@ export async function loadProgramChoices(userId?: string | null, opts: { fresh?:
               }));
           }
         }
-        const def0 = defaultFor(r, fits) ?? (r.patterns && !r.main ? (fits[0] ?? null) : null);
+        const mine = r.main && !r.offer ? mineFor(fits.filter((m) => names.has(norm(m.name)))) : null;
+        const def0 = mine ?? defaultFor(r, fits) ?? (r.patterns && !r.main ? (fits[0] ?? null) : null);
         // Back to a program run before: a different companion than last time.
         const before = lastPicks.get(p.key)?.[`${di}:${r.key}`];
         const fresh =
@@ -1374,7 +1399,7 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
     const routine =
       input.warmupRoutine === undefined
         ? undefined
-        : input.warmupRoutine && (await routineFor(userId, input.warmupRoutine))
+        : input.warmupRoutine === "match" || (input.warmupRoutine && (await routineFor(userId, input.warmupRoutine)))
           ? input.warmupRoutine
           : null;
     for (const dow of programDays) {

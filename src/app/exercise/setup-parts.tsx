@@ -489,6 +489,7 @@ export function WarmupStep({ warmups, warmup, onWarmup }: { warmups: WarmupRouti
       <select aria-label="Warm-up" value={warmup} onChange={(e) => onWarmup(e.target.value)} className={`${SELECT} max-w-[60%]`}>
         <option value="none">None</option>
         <option value="">Just a check</option>
+        <option value="match">Match the day</option>
         {warmups.map((r) => (
           <option key={r.id} value={r.id}>
             {r.name}

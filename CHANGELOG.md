@@ -2,6 +2,14 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.908.0
+
+- A program's main slots default to the movement the person's running (else latest) program uses for a main slot, when it fits the slot (`myMains` in `loadProgramChoices`), so a training max carries by exercise.
+- `previewProgramStart` returns days Monday first.
+- Migration 219 merges the shared "Overhead press" and "Shoulder press" into the one with more logged sets: sets, plan entries, HIIT movements and every stored id in JSON (program picks, training maxes, start weights, raises, next/previous plans, program versions, lift lists, core rotations, warm-up steps, shared plans, HITT logs) and day extras; library tags move across so the library doesn't add it back; the other is switched off.
+- Setup warm-up accepts `warmupRoutine: "match"`.
+- `groupMoves` / `groupOfMove` (`lib/workouts/group-moves.ts`): new-workout movements and Compare's list are grouped by muscle group; `GET /workouts/builder` movements carry `muscleGroup`.
+
 ## 0.907.0
 
 - `Modal` moved to `components/modal.tsx` (re-exported from `plan-file-panel.tsx`) and gained `footer` (pinned) and `layer` (z-index). About 30 hand-built overlays now use it: full pages (game card, Add transaction in Money and admin Money, admin addresses, Bible chapters, Move chore, Pick workouts, Add/Edit event and the class form, Add to day, Weight calculator, Places fix and place detail, Filter, Place type, Tasks, Add assignment) and small pop-ups (shared chores, Plan it, grocery store and shopper, Remove stop, admin toggle, family colour, action item, admin PIN, photo position, Start over, Something hurt, Catch up, Sign out). Pull-up sheets on phones are gone.

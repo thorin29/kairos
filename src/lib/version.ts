@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.907.0";
+export const APP_VERSION = "0.908.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -231,6 +231,7 @@ export const MIGRATIONS = [
   "216_game_spans",
   "217_game_span_open_end",
   "218_routine_rotation",
+  "219_merge_press",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -241,6 +242,16 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.908.0",
+    summary: [
+      "Starting a new program keeps the lifts you already use for its main lifts, so your shoulder press and its training max carry into BBB.",
+      "The starting weights list the days in week order, Monday first.",
+      "Program setup's warm-up can match the day: each day's warm-up follows its muscle group.",
+      "Lists of every exercise are grouped by muscle group, A to Z inside each.",
+      "Overhead press and Shoulder press are one exercise now, with all their history together.",
+    ],
+  },
   {
     version: "0.907.0",
     summary: [
@@ -431,12 +442,6 @@ export const CHANGES: Change[] = [
     version: "0.888.0",
     summary: [
       "McGill Big 3, done McGill's way: every rep is a 10-second hold, in a 6-4-2 pyramid done round by round (all three movements at 6, then at 4, then at 2). The side plank and bird dog are each side, and the curl-up switches the bent leg halfway. Start runs it for you: each hold counted down, a short reset between holds, a rest between rounds, and the holds done fill the sets. After an Easy day with every rung done, it adds a rep to each rung (7-5-3, then 8-6-4, up to 10-8-6); the holds stay at 10 seconds.",
-    ],
-  },
-  {
-    version: "0.887.0",
-    summary: [
-      "Choose a plan: a library of 7 ready-made Bible reading plans (Chronological, Order of Writing, Straight Through, Daily Genre, Four Tracks, Whole Bible in 5½ Months, Monthly New Testament). Pick one for yourself or the family, a start date and reading days; dropping a day asks whether to extend the schedule or stay within it. It starts as a normal plan (a family one as a draft to publish). On your Bible page, and Admin → Bible → New plan.",
     ],
   },
 ];
