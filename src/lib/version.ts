@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.909.0";
+export const APP_VERSION = "0.909.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -243,6 +243,10 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.909.1",
+    summary: ["Program setup's warm-up lists your other days with work too (core, arms, holds), so they can match the day."],
+  },
+  {
     version: "0.909.0",
     summary: [
       "Program setup: keep your regular warm-up and pick the days that match their workout instead.",
@@ -438,12 +442,6 @@ export const CHANGES: Change[] = [
     version: "0.890.0",
     summary: [
       "McGill Big 3 runs one exercise at a time: curl-up 6, 4, 2, then side plank, then bird dog. Curl-ups switch the bent knee every hold, side planks do the whole set on one side then the other, and bird dogs switch sides every hold. Start begins at your first open set (a ticked set is skipped and kept), the timer face says less (Hold, Reset, Switch sides, Rest; \"Right knee bent · 2 of 4\"), and McGill sets have no remove or Add set.",
-    ],
-  },
-  {
-    version: "0.889.0",
-    summary: [
-      "Workout days shows only the lift groups again: Arms, Back, Chest, Core, Deadlift, Full body, Legs, Shoulders. Lower back counts as Back. Weighted holds, slams and club swings no longer get a color each; on the progress page they're together under Other training, after the lift groups. A Russian twist saved without a group charts under Core, as the library files it.",
     ],
   },
 ];

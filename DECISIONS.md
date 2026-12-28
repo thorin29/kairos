@@ -1,5 +1,9 @@
 # Decisions
 
+## Match the day covers other days with work (0.909.1)
+
+The server puts a warm-up on other days with core, arms, holds, strength or as it is (v0.748), but setup's day chips only listed the program's lifting days, so those days couldn't be set to match. Both clients now build the chip list with the server's rule, labelled with what the day holds ("Wed · Core + Isometric").
+
 ## More of the plan in program setup (0.909.0)
 
 The warm-up step keeps one routine for the program's days and lets chosen days match their workout instead; before, that took Edit plan after Start, one day at a time, and setup again put every day back on one routine. A Lift more step shows the extra-lift lists for the muscle groups the program's slots train. The lists are the person's, kept across programs, so a change saves as it's made rather than waiting for Start. Order of the day and Starts on stay in Edit plan: one is rarely changed, the other is the whole plan's. The extra-lifts editor moved to its own page on web and app, per the pages rule.

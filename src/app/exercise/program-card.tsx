@@ -1654,6 +1654,18 @@ function ProgramSetupSteps({
   const [other, setOther] = useState<Record<number, string>>(() =>
     presetDays ? {} : editMode ? startOther(otherDays, true) : partDays ? startOther(partDays, true) : startOther(otherDays, false),
   );
+  // The days that get a warm-up (0.909.1), as the server does: the
+  // program's days, and other days with work (core, arms, holds, strength,
+  // as it is). The warm-up step's "Match the day instead" lists them all.
+  const warmDays = [
+    ...[...days.entries()].filter(([i]) => !skip.has(i)).map(([i, d]) => ({ day: d, label: `${WEEKDAYS[d]} · ${program.days[i]?.name ?? ""}` })),
+    ...Object.entries(other)
+      .map(([k, v]) => [Number(k), v] as const)
+      .filter(([d, v]) => !days.includes(d) && otherItems(v).some((x) => /^(core|arms|iso|custom|strength:)/.test(splitOther(x).kind)))
+      .map(([d, v]) => ({ day: d, label: `${WEEKDAYS[d]} · ${otherWords(v)}` })),
+  ]
+    .filter((w, i, a) => a.findIndex((x) => x.day === w.day) === i)
+    .sort((a, b) => ((a.day + 6) % 7) - ((b.day + 6) % 7));
   // Finishers after the lifts (v0.754), by weekday; the running program's own when changing it.
   // A new program starts from the plan's finishers (v0.866), moved to its days.
   const [finishers, setFinishers] = useState<Record<number, string>>(() =>
@@ -1742,7 +1754,7 @@ function ProgramSetupSteps({
         })),
       warmup: warmup !== "none",
       ...(warmup !== "none" ? { warmupRoutine: warmup } : {}),
-      ...(warmup !== "none" && warmup !== "match" ? { warmupMatchDays: matchDays.filter((d) => liveDays.includes(d)) } : {}),
+      ...(warmup !== "none" && warmup !== "match" ? { warmupMatchDays: matchDays.filter((d) => warmDays.some((w) => w.day === d)) } : {}),
       ...otherPayload(liveDays, other, cardioDays, conditioning),
       ...(alongside ? {} : { finishers: Object.fromEntries([...new Set(liveDays)].map((d) => [String(d), finishers[d] ?? "none"])) }),
     });
@@ -1933,10 +1945,7 @@ function ProgramSetupSteps({
             warmups={warmups}
             warmup={warmup}
             onWarmup={setWarmup}
-            days={[...days.entries()]
-              .filter(([i]) => !skip.has(i))
-              .map(([i, d]) => ({ day: d, label: `${WEEKDAYS[d]} · ${program.days[i]?.name ?? ""}` }))
-              .sort((a, b) => ((a.day + 6) % 7) - ((b.day + 6) % 7))}
+            days={warmDays}
             matchDays={matchDays}
             onMatchDays={setMatchDays}
           />

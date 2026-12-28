@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.909.1
+
+- Setup's "Match the day instead" lists every day that gets a warm-up: the program's days and other days holding core, arms, holds, strength or as it is (the same rule as the server's `warmOther`).
+
 ## 0.909.0
 
 - Start input `warmupMatchDays` (weekdays): those days' warm-up is `"match"`, the rest the chosen routine. `currentExtras` returns them for setup to start from.
