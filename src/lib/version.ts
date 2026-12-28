@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.906.0";
+export const APP_VERSION = "0.907.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -242,6 +242,13 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.907.0",
+    summary: [
+      "Pages and pop-ups across the site now share one look: the same top bar with Back on pages, the same title bar and close on pop-ups.",
+      "Pop-ups that slid up from the bottom on phones (grocery store and shopper, place type, filters, action items, something hurt) open in the middle or as pages.",
+    ],
+  },
+  {
     version: "0.906.0",
     summary: [
       "Build my plan, Goalie splits, a part's setup, Add reminder, Timer settings, Not done lately, Done once and the day log open as full pages, the way the app shows them.",
@@ -430,12 +437,6 @@ export const CHANGES: Change[] = [
     version: "0.887.0",
     summary: [
       "Choose a plan: a library of 7 ready-made Bible reading plans (Chronological, Order of Writing, Straight Through, Daily Genre, Four Tracks, Whole Bible in 5½ Months, Monthly New Testament). Pick one for yourself or the family, a start date and reading days; dropping a day asks whether to extend the schedule or stay within it. It starts as a normal plan (a family one as a draft to publish). On your Bible page, and Admin → Bible → New plan.",
-    ],
-  },
-  {
-    version: "0.886.2",
-    summary: [
-      "Import history: each import has \"Counts toward current progress\" (on by default for the family). With it on, the history leads into the progress bars, so clearing the old checkmarks and importing the dated history keeps the family where it was. With it off, it counts toward times read and milestones only.",
     ],
   },
 ];

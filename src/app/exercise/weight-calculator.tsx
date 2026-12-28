@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useEffect, useMemo, useState } from "react";
 import { loadCalculatorStock } from "@/lib/actions/workouts";
 import {
@@ -269,25 +271,8 @@ export function WeightCalculator({
   }, [loaded]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-ground"
-      onClick={onClose}
-    >
-      <div
-        className="mx-auto min-h-full w-full max-w-3xl bg-surface p-5"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold">Weight calculator</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-black/5 hover:text-ink"
-          >
-            ✕
-          </button>
-        </div>
+    <Modal title="Weight calculator" onClose={onClose}><div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+        
 
         {/* Barbell */}
         <div className="rounded-2xl border border-hairline bg-ground/30 px-2 py-3">
@@ -389,8 +374,7 @@ export function WeightCalculator({
             {useLabel ?? "Use this weight"} · {fmtWeight(total)}
           </button>
         )}
-      </div>
-    </div>
+      </div></Modal>
   );
 }
 

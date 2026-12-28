@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui";
 import { PersonAvatar } from "@/components/person-filter";
@@ -94,30 +96,10 @@ function TasksModal({
   }, [onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-ground"
-      onClick={onClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="relative mx-auto flex min-h-full w-full max-w-3xl flex-col bg-surface sm:my-6 sm:min-h-0 sm:rounded-2xl sm:border sm:border-hairline"
-        role="dialog"
-        aria-modal="true"
-      >
-        {/* Pinned to the modal's top-right corner, above the scrolling content. */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute right-3 top-3 z-10 rounded-full p-1.5 text-muted hover:bg-hairline/50 hover:text-fg"
-        >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </button>
+    <Modal title={`${person.name}\u2019s tasks`} onClose={onClose}><div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
 
-        <div className="overflow-y-auto p-6">
-          <div className="mb-4 flex items-center gap-3 pr-8">
+        <div>
+          <div className="mb-4 flex items-center gap-3">
             <PersonAvatar
               name={person.name}
               color={person.color ?? "#64748b"}
@@ -184,7 +166,6 @@ function TasksModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </div></Modal>
   );
 }

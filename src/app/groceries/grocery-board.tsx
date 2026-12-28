@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -643,9 +645,7 @@ function StorePicker({
   }, [stores, usualStoreId]);
 
   return (
-    <Overlay onClose={onClose}>
-      <p className="text-sm text-muted">Which store for</p>
-      <p className="mb-4 truncate font-display text-xl font-semibold">{label}?</p>
+    <Overlay title={`Which store for ${label}?`} onClose={onClose}>
       <div className="space-y-2">
         {ordered.map((s) => (
           <button
@@ -664,7 +664,6 @@ function StorePicker({
           </button>
         ))}
       </div>
-      <CancelRow onClose={onClose} />
     </Overlay>
   );
 }
@@ -690,9 +689,7 @@ function WhoPicker({
   }, [roster, meId]);
 
   return (
-    <Overlay onClose={onClose}>
-      <p className="text-sm text-muted">Who’s shopping</p>
-      <p className="mb-4 truncate font-display text-xl font-semibold">{storeName}?</p>
+    <Overlay title={`Who\u2019s shopping ${storeName}?`} onClose={onClose}>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {ordered.map((p) => (
           <button
@@ -714,35 +711,15 @@ function WhoPicker({
           </button>
         ))}
       </div>
-      <CancelRow onClose={onClose} />
     </Overlay>
   );
 }
 
-function Overlay({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+// The shared small pop-up (0.907.0); it was a pull-up sheet on phones.
+function Overlay({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 sm:items-center"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-sm rounded-3xl border border-hairline bg-surface p-5 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function CancelRow({ onClose }: { onClose: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClose}
-      className="mt-4 h-10 w-full rounded-full text-sm font-medium text-muted hover:bg-ink/5"
-    >
-      Cancel
-    </button>
+    <Modal small title={title} onClose={onClose}>
+      {children}
+    </Modal>
   );
 }

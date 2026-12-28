@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import {
   createContext,
   useActionState,
@@ -650,25 +652,8 @@ function EventModal({
           ? "Convert to a class event"
           : "Add class";
     return (
-      <div
-        className="fixed inset-0 z-50 overflow-y-auto bg-ground"
-        onClick={onClose}
-      >
-        <div
-          className="mx-auto min-h-full w-full max-w-4xl bg-surface p-5 sm:my-6 sm:min-h-0 sm:rounded-2xl sm:border sm:border-hairline sm:p-6"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold">{heading}</h2>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ground"
-            >
-              ✕
-            </button>
-          </div>
+      <Modal title={heading} onClose={onClose}><div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+          
 
           {classLocked ? (
             <div>
@@ -711,36 +696,17 @@ function EventModal({
               />
             </>
           )}
-        </div>
-      </div>
+        </div></Modal>
     );
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-ground"
-      onClick={onClose}
-    >
-      <div
-        className="mx-auto min-h-full w-full max-w-4xl bg-surface p-5 sm:my-6 sm:min-h-0 sm:rounded-2xl sm:border sm:border-hairline sm:p-6"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold">
-            {editing ? "Edit event" : "Add event"}
-          </h2>
-          <div className="flex items-center gap-2">
-            {!editing && <IcsImportButton onMessage={setImportMsg} />}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ground"
-            >
-              ✕
-            </button>
+    <Modal title={editing ? "Edit event" : "Add event"} onClose={onClose}><div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+        {!editing && (
+          <div className="flex justify-end">
+            <IcsImportButton onMessage={setImportMsg} />
           </div>
-        </div>
+        )}
 
         {importMsg && (
           <p className="mb-3 rounded-lg border border-hairline bg-ground px-3 py-2 text-sm">
@@ -1250,7 +1216,6 @@ function EventModal({
             </div>
           </div>
         </form>
-      </div>
-    </div>
+      </div></Modal>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
@@ -612,17 +614,10 @@ function PlaceSheet({
   const secondaryBtn = "flex h-11 w-full items-center justify-center rounded-[10px] border border-hairline text-sm font-semibold hover:border-accent";
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 sm:items-center sm:p-3" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={row.name || "Place"}
-        className="max-h-[94dvh] w-full max-w-md space-y-3 overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-4 shadow-xl sm:max-w-3xl sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal title={row.name || "Unnamed spot"} onClose={onClose} layer="z-[80]"><div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-base font-semibold">{row.name || "Unnamed spot"}</h2>
+            
             {address && <p className="truncate text-sm text-muted">{row.name ? address : `Near ${address}`}</p>}
             <p className="text-xs text-muted">
               {row.visits} visit{row.visits === 1 ? "" : "s"}
@@ -630,9 +625,7 @@ function PlaceSheet({
             </p>
             {row.who && row.who.length > 0 && <p className="text-xs text-muted">Stopped here: {row.who.join(", ")}</p>}
           </div>
-          <button type="button" aria-label="Close" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ground">
-            ✕
-          </button>
+          
         </div>
 
         {row.lat != null && row.lng != null && (
@@ -707,7 +700,6 @@ function PlaceSheet({
           </button>
         )}
         {error && <p className="text-sm text-red-700">{error}</p>}
-      </div>
-    </div>
+      </div></Modal>
   );
 }

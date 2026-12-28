@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.907.0
+
+- `Modal` moved to `components/modal.tsx` (re-exported from `plan-file-panel.tsx`) and gained `footer` (pinned) and `layer` (z-index). About 30 hand-built overlays now use it: full pages (game card, Add transaction in Money and admin Money, admin addresses, Bible chapters, Move chore, Pick workouts, Add/Edit event and the class form, Add to day, Weight calculator, Places fix and place detail, Filter, Place type, Tasks, Add assignment) and small pop-ups (shared chores, Plan it, grocery store and shopper, Remove stop, admin toggle, family colour, action item, admin PIN, photo position, Start over, Something hurt, Catch up, Sign out). Pull-up sheets on phones are gone.
+
 ## 0.906.0
 
 - Style audit against "Full page vs small pop-up". `Popup` gained `page` (a full page: top bar with Back, the content on one white card, the footer pinned on the page background); Build my plan, Goalie splits and its Where it fits, a plan part's setup and Where it fits, and the task form (both steps) use it. Timer settings, a pull-up sheet on phones, is a full page above the timer. Not done lately, Done once and the day log (Characters, Summary) are full pages; Swap today with is `Modal small`.

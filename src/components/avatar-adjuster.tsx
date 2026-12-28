@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useRef, useState } from "react";
 import { parseAvatarTransform, avatarTransformCss } from "@/lib/avatars";
 
@@ -52,15 +54,8 @@ export function AvatarAdjuster({
   const value = `${Math.round(tx)} ${Math.round(ty)} ${scale}`;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-sm rounded-2xl bg-surface p-5 text-ink shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <p className="text-sm font-medium">Position the photo</p>
+    <Modal small title="Position the photo" onClose={onClose}>
+        
         <p className="mt-1 text-xs text-muted">
           Drag to move it, and use the slider to zoom.
         </p>
@@ -135,7 +130,6 @@ export function AvatarAdjuster({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </Modal>
   );
 }

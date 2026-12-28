@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { addDays, todayISO, formatLong } from "@/lib/dates";
@@ -72,22 +74,7 @@ export function DayLogDialog({ userId, name, day, onClose }: { userId: string; n
 
   return createPortal(
           // A full page (0.906.0), like the app's day log.
-          <div role="dialog" aria-modal="true" aria-label={name} className="fixed inset-0 z-50 flex flex-col bg-ground">
-            <div className="shrink-0 border-b border-hairline bg-surface">
-              <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-2 py-2 sm:px-4">
-                <button
-                  type="button"
-                  aria-label="Back"
-                  onClick={onClose}
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-ink hover:bg-ground"
-                >
-                  &lsaquo;
-                </button>
-                <h3 className="min-w-0 flex-1 truncate font-display text-lg font-semibold">{name}</h3>
-              </div>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-            <div className="mx-auto w-full max-w-3xl px-4 py-4 pb-10">
+          <Modal title={name} onClose={onClose}>
             <div className="rounded-2xl border border-hairline bg-surface p-4">
 
               <div className="mb-3 flex items-center justify-between">
@@ -159,9 +146,7 @@ export function DayLogDialog({ userId, name, day, onClose }: { userId: string; n
                 </>
               )}
             </div>
-            </div>
-            </div>
-          </div>,
+          </Modal>,
           document.body,
   );
 }

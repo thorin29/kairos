@@ -120,7 +120,7 @@ Kept here so they don't come back as open items.
 
 ## Versions
 
-- Web 0.906.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
+- Web 0.907.0 on Next.js 16.4.6 and Prisma 7.10.1. Migrations through
   218_routine_rotation, all registered in `MIGRATIONS`.
 - App 0.665.0 (versionCode 796, CLIENT_BUILD 796).
 - ice-time 0.1.3.

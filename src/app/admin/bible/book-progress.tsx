@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useMemo, useState, useTransition } from "react";
 import { BOOKS, type Group } from "@/lib/bible/books";
 import { setBookChapters, setBooksRead } from "@/lib/actions/reading";
@@ -249,40 +251,14 @@ export function BookProgress({
 
       {/* Editor — a pop-up over the grid, staged until Save. */}
       {openBook && (
-        <div
-          className="fixed inset-0 z-50 overflow-y-auto bg-ground"
-          onClick={close}
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${openBook.name} chapters`}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="mx-auto flex min-h-full w-full max-w-3xl flex-col bg-surface sm:my-6 sm:min-h-0 sm:rounded-2xl sm:border sm:border-hairline"
-          >
-            <div
-              className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-4"
-              style={{ color: openColor }}
-            >
-              <div>
-                <p className="font-display text-lg font-semibold">{openBook.name}</p>
-                <p className="tabular text-xs text-muted">
+        <Modal title={openBook.name} onClose={close}><div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+            <p className="tabular text-xs text-muted">
                   {[...draft].length +
                     Array.from({ length: openBook.chapters }, (_, i) => i + 1).filter(
                       (c) => plan.has(key(openBook.name, c)) && !draft.has(c),
                     ).length}{" "}
                   of {openBook.chapters} chapters
                 </p>
-              </div>
-              <button
-                type="button"
-                onClick={close}
-                aria-label="Close"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-surface text-muted hover:border-accent hover:text-accent"
-              >
-                ✕
-              </button>
-            </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
               {openBook.chapters === 1 ? (
@@ -390,8 +366,7 @@ export function BookProgress({
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+          </div></Modal>
       )}
     </Card>
   );

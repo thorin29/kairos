@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useMemo, useRef, useState, useTransition } from "react";
 import { DAY_SHORT } from "@/lib/days";
 import { reassignChore } from "@/lib/actions/chores";
@@ -192,31 +194,8 @@ export function ChoreCards({
       </div>
 
       {editing && (
-        <div
-          className="fixed inset-0 z-50 overflow-y-auto bg-ground"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Move chore"
-          onClick={() => setEditing(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="mx-auto min-h-full w-full max-w-3xl bg-surface p-5 sm:my-6 sm:min-h-0 sm:rounded-2xl sm:border sm:border-hairline sm:p-6"
-          >
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <p className="font-display text-lg font-semibold">Move chore</p>
-                <p className="text-sm text-muted">{editing.chore}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                aria-label="Close"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-surface text-muted hover:border-accent hover:text-accent"
-              >
-                ✕
-              </button>
-            </div>
+        <Modal title="Move chore" onClose={() => setEditing(null)}><div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+            <p className="text-sm text-muted">{editing.chore}</p>
 
             <label className="mb-1.5 block text-sm font-medium">Who does it</label>
             <select
@@ -269,8 +248,7 @@ export function ChoreCards({
                 Move
               </button>
             </div>
-          </div>
-        </div>
+          </div></Modal>
       )}
     </>
   );

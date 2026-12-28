@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useState } from "react";
 import { formatDueShort } from "@/lib/dates";
 import { CATEGORY_COLORS } from "@/lib/colors";
@@ -105,24 +107,8 @@ export function SchoolProgressList({ progress, targetISO }: { progress: SchoolPr
           if (!p || !p.catchUp) return null;
           const { rate, days } = p.catchUp;
           return (
-            <div
-              className="animate-backdrop-fade fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
-              onClick={() => setCatchUpFor(null)}
-            >
-              <div
-                className="w-full max-w-sm rounded-2xl border border-hairline bg-surface p-5 shadow-xl"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="font-display text-base font-semibold">Catch up in {p.className}</h3>
-                  <button
-                    onClick={() => setCatchUpFor(null)}
-                    aria-label="Close"
-                    className="rounded-full p-1 text-muted transition-colors hover:bg-ground hover:text-ink"
-                  >
-                    <XIcon className="h-5 w-5" />
-                  </button>
-                </div>
+            <Modal small title={`Catch up in ${p.className}`} onClose={() => setCatchUpFor(null)} layer="z-[60]">
+                
                 <p className="text-sm text-muted">
                   At the current pace it finishes{" "}
                   <span className="font-medium text-amber-600">
@@ -145,8 +131,7 @@ export function SchoolProgressList({ progress, targetISO }: { progress: SchoolPr
                     </>
                   )}
                 </p>
-              </div>
-            </div>
+              </Modal>
           );
         })()}
     </>

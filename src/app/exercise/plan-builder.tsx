@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { rotationKindOf, rotationLabel } from "@/lib/workouts/core-library";
 import { WarmupChooser, WarmupPlanLine } from "./warmup-window";
 import { CorePlanLine, CoreRotationPicker } from "./core-days";
@@ -652,27 +654,8 @@ function AddWorkoutModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-ground"
-      onClick={onClose}
-    >
-      <div
-        className="mx-auto flex min-h-full w-full max-w-3xl flex-col bg-surface"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
-          <h3 className="text-base font-semibold">
-            Add to {DAY_NAMES[day]}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ground"
-          >
-            ✕
-          </button>
-        </div>
+    <Modal title={`Add to ${DAY_NAMES[day]}`} onClose={onClose}><div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+        
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
           <div>
@@ -938,7 +921,6 @@ function AddWorkoutModal({
             {saving ? "Adding…" : coreRot ? `Add ${rotKind} day` : "Add workout"}
           </button>
         </div>
-      </div>
-    </div>
+      </div></Modal>
   );
 }

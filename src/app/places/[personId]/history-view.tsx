@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { namesPhrase } from "@/lib/places/together";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -710,15 +712,8 @@ export function HistoryView({
       {removing && (
         // Removing asks first (v0.794). The trip in and out stays — it's joined
         // into one route through where the stop was; only the stop goes.
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4" onClick={() => setRemoving(null)}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Remove stop"
-            className="w-full max-w-sm rounded-2xl bg-surface p-5 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-base font-semibold">Remove {stopName(removing)}?</h2>
+        <Modal small title={`Remove ${stopName(removing)}?`} onClose={() => setRemoving(null)} layer="z-[80]">
+            
             <p className="mt-2 text-sm text-muted">
               This deletes the stop but keeps the route. You can put it back from Removed at the bottom of the day for a week.
             </p>
@@ -739,8 +734,7 @@ export function HistoryView({
                 Remove stop
               </button>
             </div>
-          </div>
-        </div>
+          </Modal>
       )}
       {fixing && (
         <PlaceFix

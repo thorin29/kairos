@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useState, useTransition } from "react";
 import { fmtGrowth } from "@/lib/companions-growth";
 import { Avatar } from "@/components/avatar";
@@ -291,19 +293,8 @@ export function PlanDialog({ goal, onClose }: { goal: CoopProposalView; onClose:
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-label="Plan it"
-        className="w-full max-w-sm rounded-2xl bg-surface p-5 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <p className="font-display text-lg font-semibold">Plan it</p>
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded-full p-1 text-muted hover:bg-ink/5">
-            <XIcon className="h-5 w-5" />
-          </button>
-        </div>
+    <Modal small title="Plan it" onClose={onClose}>
+        
         <p className="mt-0.5 truncate text-sm text-muted">{goal.title}</p>
         <label className="mt-4 block text-sm font-medium">
           Day
@@ -347,8 +338,7 @@ export function PlanDialog({ goal, onClose }: { goal: CoopProposalView; onClose:
             {pending ? "Saving\u2026" : "Save"}
           </button>
         </div>
-      </div>
-    </div>
+      </Modal>
   );
 }
 

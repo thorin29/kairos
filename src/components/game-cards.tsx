@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useEffect, useRef, useState, useTransition, type ReactElement } from "react";
 import { loadGameWeekAction } from "@/lib/actions/games";
 import type { GameWeek, GameWeekDay, GameWeekSession } from "@/lib/queries/game-week";
@@ -157,16 +159,7 @@ function Overlay({ row, onClose }: { row: GameMonitorRow; onClose: () => void })
   }, [onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-ground"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-    >
-      <div
-        className="mx-auto min-h-full w-full max-w-3xl bg-surface p-5 sm:my-6 sm:min-h-0 sm:rounded-2xl sm:border sm:border-hairline sm:p-6"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal title={row.name} onClose={onClose}><div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <Avatar
             name={row.name}
@@ -182,15 +175,6 @@ function Overlay({ row, onClose }: { row: GameMonitorRow; onClose: () => void })
             </div>
             <StatusChips r={row} />
           </div>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="shrink-0 rounded-full p-1 text-muted hover:bg-hairline/60"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
         </div>
 
         <div className="mt-5 grid grid-cols-3 gap-2 text-center">
@@ -200,8 +184,7 @@ function Overlay({ row, onClose }: { row: GameMonitorRow; onClose: () => void })
         </div>
 
         <WeekBrowser row={row} />
-      </div>
-    </div>
+      </div></Modal>
   );
 }
 

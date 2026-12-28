@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useState, useTransition } from "react";
 import { setUserAdmin } from "@/lib/actions/people";
 import { PinEntry } from "@/components/pin-entry";
@@ -60,17 +62,8 @@ export function AdminToggle({
       />
 
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
-          onClick={() => setOpen(false)}
-        >
-          <div
-            className="w-full max-w-sm rounded-3xl border border-hairline bg-ground p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="font-display text-xl font-semibold">
-              {on ? `Remove admin from ${name}?` : `Make ${name} an admin?`}
-            </h2>
+        <Modal small title={on ? `Remove admin from ${name}?` : `Make ${name} an admin?`} onClose={() => setOpen(false)}>
+            
             <p className="mt-2 text-sm text-muted">
               {on
                 ? `${name} will no longer be able to open the admin area.`
@@ -109,8 +102,7 @@ export function AdminToggle({
                 {pending ? "Saving\u2026" : "Confirm"}
               </button>
             </div>
-          </div>
-        </div>
+          </Modal>
       )}
     </>
   );

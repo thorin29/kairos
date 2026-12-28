@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useState, useTransition } from "react";
 import { Card, SectionHeading } from "@/components/ui";
 import { PlusIcon, TrashIcon } from "@/components/icons";
@@ -167,27 +169,8 @@ export function WorkoutsLibrary({ status }: { status: WodLibraryStatus }) {
         )}
       </Card>
       {picking && (
-        <div
-          className="fixed inset-0 z-50 overflow-y-auto bg-ground"
-          onClick={() => setPicking(false)}
-        >
-          <div
-            role="dialog"
-            aria-label="Pick workouts"
-            className="mx-auto flex min-h-full w-full max-w-3xl flex-col bg-surface sm:my-6 sm:min-h-0 sm:rounded-2xl sm:border sm:border-hairline"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
-              <h3 className="text-base font-semibold">Pick workouts</h3>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setPicking(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ground hover:text-ink"
-              >
-                ✕
-              </button>
-            </div>
+        <Modal title="Pick workouts" onClose={() => setPicking(false)}><div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+            
             <div className="space-y-4 overflow-y-auto px-4 py-4">
               {groups.map((g) => (
                 <div key={g.k}>
@@ -225,8 +208,7 @@ export function WorkoutsLibrary({ status }: { status: WodLibraryStatus }) {
                 Add {picked.size}
               </button>
             </div>
-          </div>
-        </div>
+          </div></Modal>
       )}
     </section>
   );

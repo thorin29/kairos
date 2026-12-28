@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { LEADS } from "@/lib/workouts/timer";
@@ -440,19 +442,9 @@ export function TimerSettingsSheet({ settings, set, onClose }: { settings: Timer
   );
   return (
     // A full page (0.906.0), like the app's: it was a pull-up sheet on phones.
-    // Above the timer (z-80), so not the shared Modal (z-50).
-    <div role="dialog" aria-modal="true" aria-label="Timer settings" className="fixed inset-0 z-[90] flex flex-col bg-ground text-ink">
-      <div className="border-b border-hairline bg-surface">
-        <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-2 py-2 sm:px-4">
-          <button type="button" aria-label="Back" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-ink hover:bg-ground">
-            &lsaquo;
-          </button>
-          <h3 className="min-w-0 flex-1 truncate font-display text-lg font-semibold">Timer settings</h3>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-3xl px-4 py-4 pb-10">
-        <div className="space-y-3 rounded-2xl border border-hairline bg-surface p-4">
+    // Lifted above the timer (z-80).
+    <Modal title="Timer settings" onClose={onClose} layer="z-[90]">
+        <div className="space-y-3 rounded-2xl border border-hairline bg-surface p-4 text-ink">
           {label("Look for my workouts")}
           <Seg options={[["ring", "Ring"], ["color", "Full color"]] as const} value={settings.look} onPick={(v) => set({ look: v })} />
           {label("Look for Family WOD")}
@@ -502,9 +494,7 @@ export function TimerSettingsSheet({ settings, set, onClose }: { settings: Timer
             )}
           </div>
         </div>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 

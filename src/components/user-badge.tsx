@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -128,17 +130,8 @@ export function UserBadge({
       </div>
 
       {confirm && createPortal(
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => setConfirm(false)}
-        >
-          <div
-            className="w-full max-w-xs rounded-2xl bg-surface p-5 text-ink shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p className="text-sm font-medium">
-              {family ? "Sign out of this shared device?" : `Sign out of ${name}?`}
-            </p>
+        <Modal small title={family ? "Sign out of this shared device?" : `Sign out of ${name}?`} onClose={() => setConfirm(false)}>
+            
             {family && pinSet && (
               <>
                 <p className="mt-1 text-xs text-muted">
@@ -183,8 +176,7 @@ export function UserBadge({
                 {pending ? "\u2026" : "Sign out"}
               </button>
             </div>
-          </div>
-        </div>,
+          </Modal>,
         document.body,
       )}
     </>

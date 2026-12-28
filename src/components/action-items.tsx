@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useState, useTransition } from "react";
 import { HomeTile } from "@/components/home-tile";
 import { AlertIcon, CheckIcon, XIcon } from "@/components/icons";
@@ -132,21 +134,10 @@ export function AskDialog({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-label="Action item"
-        className="w-full max-w-md rounded-t-2xl bg-surface p-5 shadow-xl sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <span className="text-xs text-muted">
-            {n} of {of}
-          </span>
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded-full p-1 text-muted hover:bg-ink/5">
-            <XIcon className="h-5 w-5" />
-          </button>
-        </div>
+    <Modal small title="Action item" onClose={onClose}>
+        <span className="text-xs text-muted">
+          {n} of {of}
+        </span>
         {ask.kind === "class" ? (
           <PromptCard key={askKey(ask)} prompt={ask.c} today={today} onDone={() => onAnswered(ask)} />
         ) : (
@@ -157,8 +148,7 @@ export function AskDialog({
             Skip for now
           </button>
         )}
-      </div>
-    </div>
+      </Modal>
   );
 }
 

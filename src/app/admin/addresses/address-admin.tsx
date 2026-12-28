@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useState, useTransition } from "react";
 import { Card, SectionHeading } from "@/components/ui";
 import { PlusIcon, PencilIcon, TrashIcon, XIcon } from "@/components/icons";
@@ -218,30 +220,8 @@ export function AddressAdmin({ addresses }: { addresses: AdminAddress[] }) {
       )}
 
       {open && (
-        <div
-          className="fixed inset-0 z-[60] overflow-y-auto bg-ground"
-          onClick={close}
-        >
-          <div className="fixed inset-0 bg-ground" />
-          <div
-            role="dialog"
-            aria-modal="true"
-            onClick={(e) => e.stopPropagation()}
-            className="relative mx-auto min-h-full w-full max-w-3xl bg-surface p-5 sm:my-6 sm:min-h-0 sm:rounded-2xl sm:border sm:border-hairline sm:p-6"
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-display text-xl font-semibold">
-                {editingId ? "Edit address" : "Add address"}
-              </h2>
-              <button
-                type="button"
-                onClick={close}
-                aria-label="Close"
-                className="rounded-lg p-1.5 text-muted hover:bg-ink/5"
-              >
-                <XIcon className="h-5 w-5" />
-              </button>
-            </div>
+        <Modal title={editingId ? "Edit address" : "Add address"} onClose={close} layer="z-[60]"><div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+            
 
             <div className="space-y-4">
               <div>
@@ -331,8 +311,7 @@ export function AddressAdmin({ addresses }: { addresses: AdminAddress[] }) {
                 {editingId ? "Save changes" : "Save"}
               </button>
             </div>
-          </div>
-        </div>
+          </div></Modal>
       )}
     </div>
   );

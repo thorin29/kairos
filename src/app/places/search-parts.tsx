@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useEffect, useRef, useState } from "react";
 import { PLACE_TYPES, placeType, typeRadiusM } from "@/lib/places/visits-types";
 import { importLibrary } from "@googlemaps/js-api-loader";
@@ -223,25 +225,8 @@ function TypeList({ value, onPick, onBack }: { value: string | null; onPick: (k:
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onBack]);
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/40 sm:items-center sm:p-3" onClick={onBack}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Place type"
-        className="flex h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-surface shadow-xl sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex shrink-0 items-center gap-2 border-b border-hairline px-2 py-2.5">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-xl hover:bg-ground"
-          >
-            &lsaquo;
-          </button>
-          <h2 className="text-base font-semibold">Place type</h2>
-        </div>
+    <Modal title="Place type" onClose={onBack} layer="z-[90]"><div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+        
         <ul role="listbox" aria-label="Place type" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {PLACE_TYPES.map((t) => {
             const on = t.key === value;
@@ -267,8 +252,7 @@ function TypeList({ value, onPick, onBack }: { value: string | null; onPick: (k:
           })}
         </ul>
         <p className="shrink-0 px-4 py-3 text-xs text-muted">Feet from the pin to the edge of the circle.</p>
-      </div>
-    </div>
+      </div></Modal>
   );
 }
 
@@ -347,16 +331,8 @@ export function FilterSheet({
   const toggle = (id: string) => setF((c) => ({ ...c, who: c.who.includes(id) ? c.who.filter((x) => x !== id) : [...c.who, id] }));
   const ready = f.when !== "dates" || f.from != null;
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 sm:items-center sm:p-3" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Filter"
-        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-surface shadow-xl sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex shrink-0 items-center gap-2 px-4 pb-2 pt-4">
-          <h2 className="flex-1 text-base font-semibold">Filter</h2>
+    <Modal title="Filter" onClose={onClose} layer="z-[80]"><div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+        <div className="flex justify-end">
           <button type="button" onClick={() => setF(NO_FILTERS)} className="text-sm text-muted hover:text-ink">
             Clear all
           </button>
@@ -404,8 +380,7 @@ export function FilterSheet({
             {!ready ? "Pick a first day" : count == null ? "Show visits" : `Show ${count.toLocaleString()} visit${count === 1 ? "" : "s"}`}
           </button>
         </div>
-      </div>
-    </div>
+      </div></Modal>
   );
 }
 

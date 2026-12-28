@@ -1,5 +1,9 @@
 # Decisions
 
+## One overlay component on the web (0.907.0)
+
+`components/modal.tsx` is the web's only overlay: a full page by default, `small` for a centred pop-up, `footer` pinned under the content, `layer` when it must sit above another full-screen surface (Places map z-80/90, a timer z-90). Hand-built overlays were moved onto it; their own headers and ✕ buttons went, the title moved to the Modal's bar, and a page's content sits on one white card. Pull-up sheets on phones (grocery pickers, place type, filters, action items, Something hurt) became centred pop-ups or pages, matching the app. Kept on purpose, not overlays in this sense: the Workouts person view (zooms out of its card), the full-screen map, event search (its search box is the bar), the Family WOD page (its own Back), the calendar options side drawer, the event detail popover anchored to its event, context and roll-down menus, and the sidebar.
+
 ## Web pop-ups match the app (0.906.0)
 
 Audited every web overlay against "Full page vs small pop-up", with the app as the reference. Flows in the fixed-size `Popup` (Build my plan, Goalie splits, plan parts' setup, Add reminder) now pass `page`, which draws them as a full page; `Popup` without it stays for short lists (Add a part, Get ahead). Timer settings was a pull-up sheet on phones, which neither app nor web allows; it's a full page at z-90 so it sits above the timer. Not done lately, Done once and the day log moved to full pages, matching app 0.664; Swap today with moved to `Modal small`, matching the app's pop-up. Still open: about 40 overlays are hand-built rather than `Modal`/`Popup`; they mostly behave right but differ in header and spacing, and will move over area by area.

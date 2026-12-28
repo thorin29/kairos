@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -83,36 +85,19 @@ export function AdminLock({
       )}
 
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
-          onClick={() => setOpen(false)}
-        >
-          <div
-            className="w-full max-w-xs rounded-3xl border border-hairline bg-ground p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <Modal small title="Admin PIN" onClose={() => setOpen(false)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo.png"
               alt="Kairos"
               className="mx-auto mb-3 h-14 w-14 rounded-xl"
             />
-            <h2 className="mb-1 text-center font-display text-xl font-semibold">
-              Admin PIN
-            </h2>
+            
             <p className="mb-5 text-center text-sm text-muted">
               Unlocks the admin area for a few hours.
             </p>
             <PinPad next={href} />
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="mt-3 h-10 w-full rounded-full text-sm font-medium text-muted transition-colors hover:text-ink"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
+          </Modal>
       )}
     </>
   );

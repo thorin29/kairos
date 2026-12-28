@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useState } from "react";
 import { BandageIcon, CheckIcon } from "@/components/icons";
 import { EFFORTS, EFFORT_LABEL, HURT_AREAS, HURT_LABEL, type Effort, type HurtArea } from "@/lib/workouts/catalog";
@@ -97,17 +99,8 @@ export function EffortPicker({
       </div>
 
       {hurtOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
-          onClick={() => setHurtOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-label="Something hurt?"
-            className="w-full max-w-sm rounded-t-2xl bg-surface p-4 shadow-xl sm:rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p className="mb-3 text-base font-semibold">Something hurt?</p>
+        <Modal small title="Something hurt?" onClose={() => setHurtOpen(false)}>
+            
             <div className="flex flex-wrap gap-2">
               {HURT_AREAS.map((a) => (
                 <button
@@ -143,8 +136,7 @@ export function EffortPicker({
                 Close
               </button>
             </div>
-          </div>
-        </div>
+          </Modal>
       )}
     </div>
   );

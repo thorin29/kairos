@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useState, useTransition } from "react";
 import type { LevelView, TrackerPayload } from "@/lib/bible/tracker-core";
 import { formatSpan } from "@/lib/bible/tracker";
@@ -196,9 +198,8 @@ export function StartOverDialog({
       : []),
   ] as const;
   return (
-    <div role="dialog" aria-modal="true" aria-label="Start over" onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg space-y-4 rounded-2xl bg-surface p-6 shadow-xl">
-        <p className="font-display text-xl font-semibold">Start over</p>
+    <Modal small title="Start over" onClose={onClose}>
+        
         <p className="text-sm">How do you want to start over?</p>
         {options.map(([k, title, lines]) => (
           <button
@@ -245,8 +246,7 @@ export function StartOverDialog({
             Start over
           </button>
         </div>
-      </div>
-    </div>
+      </Modal>
   );
 }
 

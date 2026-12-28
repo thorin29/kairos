@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal as SharedModal } from "@/components/modal";
+
 import { useEffect, useState, useTransition } from "react";
 import type { PlaceChoice } from "@/lib/places/naming-types";
 import { choicesNow, saveNameNow, searchNow, useEmbed } from "./embed-context";
@@ -33,58 +35,11 @@ export function Shell({
   full?: boolean;
   children: React.ReactNode;
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") (onBack ?? onClose)();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onBack, onClose]);
-
-  if (!full) {
-    return (
-      <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-        <div
-          role="dialog"
-          aria-label={title}
-          className="flex max-h-[85vh] w-full max-w-md flex-col rounded-2xl bg-surface shadow-xl"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex items-center gap-2 border-b border-hairline px-4 py-3">
-            <h3 className="min-w-0 flex-1 truncate text-base font-semibold">{title}</h3>
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ground hover:text-ink"
-            >
-              ✕
-            </button>
-          </div>
-          <div className="space-y-2 overflow-y-auto overscroll-contain px-4 py-4">{children}</div>
-        </div>
-      </div>
-    );
-  }
+  // The shared overlay (0.907.0), above the Places map.
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[80] flex flex-col bg-ground">
-      <div className="border-b border-hairline bg-surface">
-        <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-2 py-2 sm:px-4">
-          <button
-            type="button"
-            aria-label="Back"
-            onClick={onBack ?? onClose}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-ink hover:bg-ground"
-          >
-            ‹
-          </button>
-          <h3 className="min-w-0 flex-1 truncate font-display text-lg font-semibold">{title}</h3>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4 pb-10">{children}</div>
-      </div>
-    </div>
+    <SharedModal title={title} onClose={onClose} onBack={onBack} small={!full} layer="z-[80]">
+      {children}
+    </SharedModal>
   );
 }
 

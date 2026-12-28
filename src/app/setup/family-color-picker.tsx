@@ -1,5 +1,7 @@
 "use client";
 
+import { Modal } from "@/components/modal";
+
 import { useState, useTransition } from "react";
 import { setFamilyColor } from "@/lib/actions/people";
 import { FAMILY_PALETTE } from "@/lib/palette";
@@ -63,9 +65,8 @@ export function FamilyColorPicker({ current }: { current: string }) {
       </div>
 
       {pending && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-hairline bg-surface p-6 shadow-xl">
-            <h3 className="text-lg font-semibold">Change the family color?</h3>
+        <Modal small title="Change the family color?" onClose={cancel}>
+            
             <p className="mt-1 text-sm text-muted">
               This is the shared color for family events, birthdays, and
               holidays across everyone&rsquo;s calendar.
@@ -95,8 +96,7 @@ export function FamilyColorPicker({ current }: { current: string }) {
                 Save
               </button>
             </div>
-          </div>
-        </div>
+          </Modal>
       )}
     </div>
   );
