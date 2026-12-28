@@ -241,6 +241,6 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
       then: thenLine(scheme, it.main, step, unit, weighted),
     });
   }
-  // In week order, Monday first (0.908.0), not the program's day order.
-  return [...days].sort((a, b) => ((a.weekday + 6) % 7) - ((b.weekday + 6) % 7));
+  // In week order, Sunday first (0.910.0), not the program's day order.
+  return [...days].sort((a, b) => a.weekday - b.weekday);
 }

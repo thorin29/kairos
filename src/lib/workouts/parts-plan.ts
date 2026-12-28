@@ -151,9 +151,9 @@ export function cleanOnOff(raw: unknown): ("on" | "off")[] {
 /** "Mon, Wed, Fri" from weekdays. */
 export function dayList(days: readonly number[]): string {
   const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  // Monday first, Sunday last.
+  // Sunday first (0.910.0).
   return [...new Set(days)]
-    .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+    .sort((a, b) => a - b)
     .map((d) => names[d])
     .join(", ");
 }

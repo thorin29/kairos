@@ -8,7 +8,7 @@ import { planParts } from "@/lib/workouts/parts-run";
 import { buildSetup } from "@/lib/workouts/build-run";
 
 const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0];
+const WEEK_ORDER = [0, 1, 2, 3, 4, 5, 6];
 const LISTED: WorkoutCategory[] = ["WEIGHTS", "ISOMETRIC", "STRETCHING", "MOBILITY", "HIIT"];
 
 /** Export for AI (v0.848): the text to paste into an AI chat. */
@@ -30,7 +30,7 @@ export async function aiPackFor(userId: string, opts: { request?: string; lifts?
     }) as Promise<{ name: string; category: WorkoutCategory; muscleGroup: MuscleGroup | null }[]>,
   ]);
 
-  const week = MONDAY_FIRST.flatMap((d) => {
+  const week = WEEK_ORDER.flatMap((d) => {
     const own = rows.filter((r) => r.dayOfWeek === d && r.category !== "WARMUP");
     if (!own.length) return [];
     if (own.some((r) => r.isRest)) return [`${DAY[d]}: rest`];
@@ -40,7 +40,7 @@ export async function aiPackFor(userId: string, opts: { request?: string; lifts?
     });
     return [`${DAY[d]}: ${bits.join(" · ")}`];
   });
-  const restDays = MONDAY_FIRST.filter((d) => rows.some((r) => r.dayOfWeek === d && r.isRest)).map((d) => DAY[d]);
+  const restDays = WEEK_ORDER.filter((d) => rows.some((r) => r.dayOfWeek === d && r.isRest)).map((d) => DAY[d]);
 
   const groups = new Map<string, { category: string; group: string | null; names: string[] }>();
   for (const p of pool) {

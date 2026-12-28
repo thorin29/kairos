@@ -33,9 +33,9 @@ describe("lift stats", () => {
     ];
     expect(weekDots(pts, "2026-11-11", 4)).toEqual([-1, 2, 0, 1]);
   });
-  it("light weeks by their Monday", () => {
-    expect(mondayOf("2026-11-11")).toBe("2026-11-09");
-    expect(mondayOf("2026-11-15")).toBe("2026-11-09");
-    expect(lightWeeks([{ date: "2026-11-11", intent: "LIGHT" }, { date: "2026-11-12", intent: "LIGHT" }, { date: "2026-11-02" }])).toEqual(["2026-11-09"]);
+  it("light weeks by their Sunday (0.910.0)", () => {
+    expect(mondayOf("2026-11-11")).toBe("2026-11-08");
+    expect(mondayOf("2026-11-15")).toBe("2026-11-15");
+    expect(lightWeeks([{ date: "2026-11-11", intent: "LIGHT" }, { date: "2026-11-12", intent: "LIGHT" }, { date: "2026-11-02" }])).toEqual(["2026-11-08"]);
   });
 });

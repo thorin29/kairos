@@ -111,8 +111,8 @@ export function StepBar({
   );
 }
 
-/** Monday first, for the weekday lists. */
-export const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0];
+/** Sunday first, for the weekday lists (0.910.0: the week starts on Sunday everywhere). */
+export const WEEK_ORDER = [0, 1, 2, 3, 4, 5, 6];
 
 const CHIP_ON = "border-accent bg-accent text-on-accent";
 const CHIP_OFF = "border-hairline bg-surface hover:border-accent";
@@ -162,7 +162,7 @@ export function OtherDaysStep({
   const [win, setWin] = useState<{ day: number; at: number; raw: string } | null>(null);
   // Days showing the kinds to add another.
   const [adding, setAdding] = useState<Set<number>>(new Set());
-  const open = MONDAY_FIRST.filter((d) => !programDays.includes(d));
+  const open = WEEK_ORDER.filter((d) => !programDays.includes(d));
   if (open.length === 0) return <p className="text-sm text-muted">Every day has the program.</p>;
   const setAdd = (d: number, on: boolean) =>
     setAdding((s) => {
@@ -668,7 +668,7 @@ const REST_CHOICES = [10, 15, 20, 30, 45, 60, 90, 120, 180].map((x) => [String(x
 export function ReviewWeek({ days }: { days: { day: number; parts: string[] }[] }) {
   return (
     <div className="divide-y divide-hairline rounded-xl border border-hairline bg-surface px-3.5">
-      {MONDAY_FIRST.map((d) => {
+      {WEEK_ORDER.map((d) => {
         const parts = days.find((x) => x.day === d)?.parts ?? [];
         return (
           <div key={d} className="flex gap-3 py-2 text-sm">

@@ -39,6 +39,6 @@ describe("proposePart", () => {
 });
 
 describe("helpers", () => {
-  it("lists days Monday first", () => expect(dayList([0, 3, 1])).toBe("Mon, Wed, Sun"));
+  it("lists days Sunday first", () => expect(dayList([0, 3, 1])).toBe("Sun, Mon, Wed"));
   it("cleans roles", () => expect(cleanOnOff(["on", 1])).toEqual(["on", "off", "off", "off", "off", "off", "off"]));
 });

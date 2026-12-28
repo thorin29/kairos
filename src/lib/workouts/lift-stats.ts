@@ -104,9 +104,10 @@ function shift(iso: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+/** The Sunday a day's week starts on (0.910.0; it was Monday). */
 export function mondayOf(iso: string): string {
   const d = new Date(`${iso}T12:00:00Z`);
-  const back = (d.getUTCDay() + 6) % 7;
+  const back = d.getUTCDay();
   return shift(iso, -back);
 }
 export { shift as shiftISO };

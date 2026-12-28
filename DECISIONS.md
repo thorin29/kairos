@@ -1,5 +1,9 @@
 # Decisions
 
+## The week starts on Sunday (0.910.0)
+
+The household's week starts on Sunday, and the calendar, Home and the date pickers already did; Workouts had drifted to Monday-first (lists, week buckets, swap weeks). Everything shown as a week now runs Sunday to Saturday. Day swaps are keyed by the week's Sunday; a swap stored under its Monday before this release keeps its old Monday–Sunday span until it expires, so nothing set this week moves. Weekly charts and counts regroup Sunday–Saturday, which can shift a session at a week's edge into the neighbouring week. Not changed: goalie splits' internal planning week and school term compiles, which aren't lists of days. Don't add a Monday-first list again.
+
 ## Match the day covers other days with work (0.909.1)
 
 The server puts a warm-up on other days with core, arms, holds, strength or as it is (v0.748), but setup's day chips only listed the program's lifting days, so those days couldn't be set to match. Both clients now build the chip list with the server's rule, labelled with what the day holds ("Wed · Core + Isometric").

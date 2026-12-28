@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.909.1";
+export const APP_VERSION = "0.910.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -243,6 +243,13 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.910.0",
+    summary: [
+      "The week starts on Sunday everywhere in Workouts: program setup, the week review, Build my plan, shared plans, and weekly charts and counts.",
+      "A day swap is for the week from Sunday to Saturday.",
+    ],
+  },
+  {
     version: "0.909.1",
     summary: ["Program setup's warm-up lists your other days with work too (core, arms, holds), so they can match the day."],
   },
@@ -436,12 +443,6 @@ export const CHANGES: Change[] = [
     version: "0.891.0",
     summary: [
       "\"Arm lift-off hold\" is now the Gerber lift-off hold, with a clearer how-to (back of the hand on the lower back, push it an inch or two off and hold; works the front of the rotator cuff). It's the same movement, history and all. A timed hold done a side at a time ends with one Done button on the last side, in place of Done and Finish.",
-    ],
-  },
-  {
-    version: "0.890.0",
-    summary: [
-      "McGill Big 3 runs one exercise at a time: curl-up 6, 4, 2, then side plank, then bird dog. Curl-ups switch the bent knee every hold, side planks do the whole set on one side then the other, and bird dogs switch sides every hold. Start begins at your first open set (a ticked set is skipped and kept), the timer face says less (Hold, Reset, Switch sides, Rest; \"Right knee bent · 2 of 4\"), and McGill sets have no remove or Add set.",
     ],
   },
 ];

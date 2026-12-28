@@ -232,7 +232,7 @@ export function buildPlan(input: BuildInput, programs: readonly BuildProgram[]):
     .filter((k) => k === "mobility" || !inParts.has(k))
     .map((k) => ({ kind: k, label: k === "mobility" ? "Mobility" : PART_LABEL[k], why: leftOutWhy(k, input) }));
 
-  const week: BuildDay[] = [1, 2, 3, 4, 5, 6, 0].map((dow) => {
+  const week: BuildDay[] = [0, 1, 2, 3, 4, 5, 6].map((dow) => { // Sunday first (0.910.0)
     const list = items.get(dow) ?? [];
     const minutes = load.get(dow) ?? 0;
     const sport = sports[dow] > 0;

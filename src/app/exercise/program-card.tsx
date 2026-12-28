@@ -44,7 +44,7 @@ import {
   DayChips,
   FINISH_LABEL,
   FinishersStep,
-  MONDAY_FIRST,
+  WEEK_ORDER,
   OtherDaysStep,
   ReviewWeek,
   StepBar,
@@ -1665,7 +1665,7 @@ function ProgramSetupSteps({
       .map(([d, v]) => ({ day: d, label: `${WEEKDAYS[d]} · ${otherWords(v)}` })),
   ]
     .filter((w, i, a) => a.findIndex((x) => x.day === w.day) === i)
-    .sort((a, b) => ((a.day + 6) % 7) - ((b.day + 6) % 7));
+    .sort((a, b) => a.day - b.day);
   // Finishers after the lifts (v0.754), by weekday; the running program's own when changing it.
   // A new program starts from the plan's finishers (v0.866), moved to its days.
   const [finishers, setFinishers] = useState<Record<number, string>>(() =>
@@ -1761,7 +1761,7 @@ function ProgramSetupSteps({
   };
 
   // The week before Start (v0.748).
-  const review = MONDAY_FIRST.map((d) => {
+  const review = WEEK_ORDER.map((d) => {
     const parts: string[] = [];
     const prog = program.days.filter((_, i) => days[i] === d && !skip.has(i)).map((x) => x.name);
     // A day can hold several adds (0.905).
@@ -1957,7 +1957,7 @@ function ProgramSetupSteps({
             days={conditioning}
             onDays={setConditioning}
             userId={userId}
-            liftDays={MONDAY_FIRST.flatMap((d) => {
+            liftDays={WEEK_ORDER.flatMap((d) => {
               const names = program.days.filter((_, i) => days[i] === d && !skip.has(i)).map((x) => x.name);
               return names.length ? [{ day: d, name: names.join(" + ") }] : [];
             })}

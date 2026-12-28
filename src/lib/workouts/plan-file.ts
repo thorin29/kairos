@@ -367,7 +367,7 @@ export function planSummary(plan: readonly FilePlanEntry[]): string {
     byDay.set(e.day, [...(byDay.get(e.day) ?? []), e.name]);
   }
   return [...byDay.entries()]
-    .sort((a, b) => ((a[0] + 6) % 7) - ((b[0] + 6) % 7))
+    .sort((a, b) => a[0] - b[0])
     .map(([d, names]) => `${DAY[d]} ${[...new Set(names)].join(", ")}`)
     .join(" · ");
 }

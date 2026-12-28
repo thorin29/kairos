@@ -20,8 +20,8 @@ const STEPS = ["Days", "Other days", "Blocks", "Movements", "Warm-up", "Cardio",
 /** Left to the first program when another runs beside it (v0.749). */
 const PLAN_WIDE: readonly string[] = ["Other days", "Warm-up", "Cardio", "Finishers"];
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-/** Monday first. */
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
+/** Sunday first (0.910.0). */
+const WEEK = [0, 1, 2, 3, 4, 5, 6];
 const BLOCK_SUB: Record<string, string> = {
   A: "Ladders · weight up when every ladder is done",
   B: "15 min · beat your rep total",
@@ -133,7 +133,7 @@ export function BlockBuilder({
   const [other, setOther] = useState<Record<number, string>>(() => startOther(otherDays, editMode || !!initial));
   const [maxText, setMaxText] = useState<Record<string, string>>({});
 
-  // The program's days in weekday order (Monday first).
+  // The program's days in weekday order (Sunday first).
   const placed = WEEK.flatMap((dow) => (typeof week[dow] === "number" ? [{ dow, i: week[dow] as number }] : []));
   const allPlaced = program.days.every((_, i) => week.includes(i));
   const [dayTab, setDayTab] = useState(0);

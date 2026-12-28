@@ -57,9 +57,10 @@ const UP = 3;
 const DOWN = -5;
 
 const plus = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+// The Sunday a week starts on (0.910.0; it was Monday).
 const monday = (iso: string) => {
   const d = new Date(`${iso}T12:00:00Z`);
-  return plus(iso, -((d.getUTCDay() + 6) % 7));
+  return plus(iso, -d.getUTCDay());
 };
 
 export const GROUP_LABEL: Record<CoreGroupKey, string> = {

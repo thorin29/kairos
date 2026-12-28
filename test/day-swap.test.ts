@@ -66,3 +66,18 @@ describe("swapped days (v0.677)", () => {
     expect(card("LIGHT", { dow: 3, day: "Wednesday" })).toBeNull();
   });
 });
+
+describe("swap weeks start on Sunday (0.910.0)", () => {
+  it("a new swap is keyed by its Sunday; one from before (Monday-keyed) still holds", async () => {
+    const { planWeekday, weekOf } = await import("@/lib/workouts/day-swap");
+    expect(weekOf("2026-11-11")).toBe("2026-11-08");
+    // Sunday-keyed: Sun–Sat.
+    const s = [{ week: "2026-11-08", a: 3, b: 5 }];
+    expect(planWeekday(s, "2026-11-11")).toBe(5);
+    expect(planWeekday(s, "2026-11-15")).toBe(0);
+    // Monday-keyed (stored before): Mon–Sun as it was.
+    const m = [{ week: "2026-11-09", a: 0, b: 5 }];
+    expect(planWeekday(m, "2026-11-15")).toBe(5);
+    expect(planWeekday(m, "2026-11-08")).toBe(0);
+  });
+});

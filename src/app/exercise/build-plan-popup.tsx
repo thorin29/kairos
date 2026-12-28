@@ -11,7 +11,7 @@ import { PART_COLOR } from "./part-colors";
 const ACCENT = "#7c3aed";
 const DAY_LETTER = ["S", "M", "T", "W", "T", "F", "S"];
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0];
+const WEEK_ORDER = [0, 1, 2, 3, 4, 5, 6];
 const ITEM_COLOR: Record<string, string> = { ...PART_COLOR, sport: "#16a34a" };
 
 /**
@@ -248,7 +248,7 @@ export function BuildPlanPopup({
         {step === 3 && plan && (
           <>
             <div className="divide-y divide-hairline rounded-xl border border-hairline">
-              {MONDAY_FIRST.map((dow) => {
+              {WEEK_ORDER.map((dow) => {
                 const d = plan.week.find((x) => x.dow === dow);
                 if (!d) return null;
                 return (

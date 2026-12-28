@@ -12,7 +12,7 @@ import { CARDIO_CATEGORIES } from "@/lib/workouts/blocks";
 export type StripKind = "lift" | "core" | "iso" | "conditioning" | "cardio" | "other" | "rest" | "none";
 export type StripDay = { day: number; label: string; kind: StripKind; program: boolean };
 export type PlanSummary = {
-  /** Monday first. */
+  /** Sunday first. */
   strip: StripDay[];
   /** The plan's last day, or null for no end. */
   ends: string | null;

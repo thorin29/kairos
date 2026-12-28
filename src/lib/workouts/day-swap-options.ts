@@ -5,7 +5,7 @@ import { loadTodayPlannedWorkouts, planHasLog, programDayTitle, type TodayPlanne
 import { dayProgramInfo } from "@/lib/workouts/program-run";
 import { daySections, dayHeadline, dayTitle } from "@/lib/workouts/blocks";
 import { asDayWorkout } from "@/lib/workouts/as-day-workout";
-import { mondayOfWeek, swappedWith } from "@/lib/workouts/day-swap";
+import { swappedWith, weekOf } from "@/lib/workouts/day-swap";
 import { swapDays, swapsFor } from "@/lib/workouts/day-swap-run";
 import { sportDaysBetween } from "@/lib/sport/day";
 
@@ -42,7 +42,7 @@ export async function swapOptions(userId: string, todayISO: string): Promise<{ c
   if (swappedWith(swaps, todayISO) != null) return { canSwap: false, options: [] };
   const today = await loadTodayPlannedWorkouts(userId, todayISO);
   if ((await loggedOn(userId, todayISO)) || today.some((w) => planHasLog(w))) return { canSwap: false, options: [] };
-  const sunday = addDays(mondayOfWeek(todayISO), 6);
+  const sunday = addDays(weekOf(todayISO), 6); // the week's last day (Saturday, 0.910.0)
   const games = new Set(
     (await sportDaysBetween(userId, todayISO, sunday, { playingOnly: true })).filter((s) => s.kind === "GAME").map((s) => s.date),
   );

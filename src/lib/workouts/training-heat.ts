@@ -95,10 +95,10 @@ const UP_EVERY = 2;
 const EASE_EVERY = 3;
 const DECLINE = 0.95;
 
-/** The Monday on or before a day. */
+/** The Sunday on or before a day (0.910.0; it was Monday). */
 export function weekStart(iso: string): string {
   const d = new Date(`${iso}T12:00:00Z`);
-  const dow = (d.getUTCDay() + 6) % 7;
+  const dow = d.getUTCDay();
   return new Date(d.getTime() - dow * DAY).toISOString().slice(0, 10);
 }
 

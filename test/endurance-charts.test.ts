@@ -33,7 +33,7 @@ describe("cardio charts (v0.674)", () => {
     )!;
     const r = c.activities[0];
     expect(r.measure).toBe("m");
-    expect(r.weeks.at(-1)).toEqual({ start: "2026-11-09", value: 2500 });
+    expect(r.weeks.at(-1)).toEqual({ start: "2026-11-08", value: 2500 });
     expect(r.thisWeek.count).toBe(2);
     expect(r.pace?.best).toEqual({ date: "2026-11-09", sec: 118 });
     expect(r.pace?.change).toBe(-6); // middle of 120, 118, 100 (118) against 124.5
@@ -103,7 +103,7 @@ describe("conditioning charts (v0.674)", () => {
     expect(c.once).toEqual([{ name: "AMRAP 20", date: "2026-11-05", text: "13 rounds" }]);
     expect(c.newBests30).toBe(1);
     expect(c.month).toEqual({ count: 3, minutes: 45 });
-    expect(c.weeks.at(-2)).toEqual({ start: "2026-11-02", count: 3 });
+    expect(c.weeks.at(-2)).toEqual({ start: "2026-11-01", count: 3 });
     expect(c.recent[0]).toEqual({ date: "2026-11-05", name: "AMRAP 20", text: "13 rounds" });
     expect(c.recent).toHaveLength(5);
   });

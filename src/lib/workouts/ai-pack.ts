@@ -9,7 +9,7 @@ import { FILE_FORMAT, FILE_KIND } from "@/lib/workouts/plan-file";
 export type AiPackFacts = {
   /** What the person typed: goals, days, anything. */
   request: string;
-  /** "Mon: 5/3/1 Press day (Press, Chin-up) · Core", Monday first. */
+  /** "Mon: 5/3/1 Press day (Press, Chin-up) · Core", Sunday first. */
   week: string[];
   /** "Core: Tue, Fri", "Cardio: Mon, Wed (Couch to 5K, week 3 of 9)". */
   parts: string[];

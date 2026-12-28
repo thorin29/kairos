@@ -255,7 +255,7 @@ const PART_NAME: Record<string, string> = {
   stretch: "General stretching",
   splits: "Goalie splits",
 };
-const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const DAY_ORDER = [0, 1, 2, 3, 4, 5, 6]; // Sunday first (0.910.0)
 const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const daysText = (days: number[]) =>
   [...days].sort((a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b)).map((d) => DAY[d]).join(", ");

@@ -9,7 +9,7 @@ import { programIntentFor } from "@/lib/workouts/program-run";
 import { soreSpotsFor } from "@/lib/workouts/sore-run";
 import { pauseOn } from "@/lib/workouts/pause-run";
 import { planDow, swapDays, swapsFor, unswapDay } from "@/lib/workouts/day-swap-run";
-import { mondayOfWeek, swappedWith } from "@/lib/workouts/day-swap";
+import { swappedWith, weekOf } from "@/lib/workouts/day-swap";
 import { SORE_LABEL } from "@/lib/workouts/sore";
 import { loadsArea } from "@/lib/workouts/adjust";
 import { sportDaysBetween } from "@/lib/sport/day";
@@ -167,7 +167,7 @@ async function swapTarget(userId: string, dateISO: string, gameDays: Set<string>
     where: { userId, isRest: false, category: "WEIGHTS" as never, createdAt: { lt: toDateColumn(addDays(dateISO, 1)) } },
     select: { dayOfWeek: true, muscleGroup: true, core: true, exercises: { select: { poolExercise: { select: { name: true } } } } },
   })) as { dayOfWeek: number; muscleGroup: string | null; core: unknown; exercises: { poolExercise: { name: string } }[] }[];
-  const sunday = addDays(mondayOfWeek(dateISO), 6);
+  const sunday = addDays(weekOf(dateISO), 6); // the week's last day (Saturday, 0.910.0)
   for (let d = addDays(dateISO, 1); d <= sunday; d = addDays(d, 1)) {
     if (swappedWith(swaps, d) != null) continue;
     if (gameDays.has(d) || gameDays.has(addDays(d, 1))) continue;

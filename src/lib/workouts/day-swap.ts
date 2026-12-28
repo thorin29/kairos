@@ -8,19 +8,22 @@
 import { addDays, dayOfWeek } from "@/lib/dates";
 
 export type DaySwap = {
-  /** The Monday of the week it applies to. */
+  /** The Sunday of the week it applies to (0.910.0; the Monday before). */
   week: string;
   a: number;
   b: number;
 };
 
 export const mondayOfWeek = (iso: string) => addDays(iso, -((dayOfWeek(iso) + 6) % 7));
+/** The Sunday a day's week starts on (0.910.0): a swap's week. */
+export const weekOf = (iso: string) => addDays(iso, -dayOfWeek(iso));
+/** A swap kept for a day's week: Sunday-keyed, or Monday-keyed from before 0.910.0. */
+const inWeek = (x: DaySwap, iso: string) => x.week === weekOf(iso) || x.week === mondayOfWeek(iso);
 
 /** The weekday whose plan this day follows. */
 export function planWeekday(swaps: readonly DaySwap[] | null | undefined, iso: string): number {
   const dow = dayOfWeek(iso);
-  const week = mondayOfWeek(iso);
-  const s = (swaps ?? []).find((x) => x.week === week && (x.a === dow || x.b === dow));
+  const s = (swaps ?? []).find((x) => inWeek(x, iso) && (x.a === dow || x.b === dow));
   return s ? (s.a === dow ? s.b : s.a) : dow;
 }
 
@@ -61,9 +64,8 @@ export function withSwap(list: readonly DaySwap[], swap: DaySwap): DaySwap[] {
 
 /** Undo: the day's swap that week is gone (both days go back). */
 export function withoutSwap(list: readonly DaySwap[], iso: string): DaySwap[] {
-  const week = mondayOfWeek(iso);
   const dow = dayOfWeek(iso);
-  return list.filter((x) => !(x.week === week && (x.a === dow || x.b === dow)));
+  return list.filter((x) => !(inWeek(x, iso) && (x.a === dow || x.b === dow)));
 }
 
 const WEEKDAY_NAME = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

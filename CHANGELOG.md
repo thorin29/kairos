@@ -2,6 +2,12 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.910.0
+
+- Sunday-first weeks across Workouts. Lists: setup (`WEEK_ORDER`, was `MONDAY_FIRST`), the review week, the block builder, Build my plan (`buildPlan` week, popup), start weights (`previewProgramStart`), `dayList`, plan files, shared-plan text, the AI pack. Week starts: `training-heat` `weekStart`, `lift-stats` `mondayOf` (now the Sunday), core progress and endurance charts' weekly buckets.
+- Day swaps key on the Sunday (`weekOf`); swaps stored Monday-keyed before still apply to their Monday–Sunday week. Suggestions and swap options run to Saturday.
+- Left Monday-based: goalie splits' internal week (`splitsWithHockey`) and school term compiles (Mon–Fri school weeks), neither a list of days.
+
 ## 0.909.1
 
 - Setup's "Match the day instead" lists every day that gets a warm-up: the program's days and other days holding core, arms, holds, strength or as it is (the same rule as the server's `warmOther`).

@@ -46,7 +46,7 @@ describe("core progress (v0.673)", () => {
     expect(s.recent).toBe(3);
     expect(s.improving).toBe(2);
     expect(s.groups.map((g) => g.key)).toEqual(["FRONT", "SIDES", "FLEXION"]);
-    expect(s.series[0]).toEqual({ date: "2026-08-03", value: 0 });
+    expect(s.series[0]).toEqual({ date: "2026-08-02", value: 0 });
     expect(s.series.at(-1)?.value).toBe(15);
     expect(s.tests.at(-1)?.value).toBe(20);
     expect(s.plankBest).toEqual({ seconds: 120, pft: 75 });

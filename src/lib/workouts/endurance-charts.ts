@@ -25,9 +25,10 @@ import { clockText } from "@/lib/workouts/timer";
 const DAY = 86_400_000;
 const WEEKS = 12;
 const plus = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+// The Sunday a week starts on (0.910.0; it was Monday).
 const monday = (iso: string) => {
   const d = new Date(`${iso}T12:00:00Z`);
-  return plus(iso, -((d.getUTCDay() + 6) % 7));
+  return plus(iso, -d.getUTCDay());
 };
 const median = (xs: number[]): number | null => {
   if (xs.length === 0) return null;
