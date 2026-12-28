@@ -1,5 +1,9 @@
 # Decisions
 
+## Web pop-ups match the app (0.906.0)
+
+Audited every web overlay against "Full page vs small pop-up", with the app as the reference. Flows in the fixed-size `Popup` (Build my plan, Goalie splits, plan parts' setup, Add reminder) now pass `page`, which draws them as a full page; `Popup` without it stays for short lists (Add a part, Get ahead). Timer settings was a pull-up sheet on phones, which neither app nor web allows; it's a full page at z-90 so it sits above the timer. Not done lately, Done once and the day log moved to full pages, matching app 0.664; Swap today with moved to `Modal small`, matching the app's pop-up. Still open: about 40 overlays are hand-built rather than `Modal`/`Popup`; they mostly behave right but differ in header and spacing, and will move over area by area.
+
 ## Switching carries the end-of-cycle raise (0.905.1)
 
 A finished cycle earns its raise whatever comes next: Wendler raises the training max at the end of each cycle and runs the next template, BBB included, off the new number. The raise used to live only in Continue, so switching dropped it. The carry now uses the same check the What's next window shows, so the two can't disagree. A planned switch saved its maxes before the cycle ended; at start, a max still equal to the old program's is raised, and one the person changed is left alone.

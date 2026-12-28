@@ -439,21 +439,20 @@ export function TimerSettingsSheet({ settings, set, onClose }: { settings: Timer
     </button>
   );
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/40 sm:items-center sm:p-3" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Timer settings"
-        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-surface text-ink shadow-xl sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center px-4 pb-2 pt-4">
-          <h2 className="flex-1 text-base font-semibold">Timer settings</h2>
-          <button type="button" onClick={onClose} className="text-sm font-semibold text-accent">
-            Done
+    // A full page (0.906.0), like the app's: it was a pull-up sheet on phones.
+    // Above the timer (z-80), so not the shared Modal (z-50).
+    <div role="dialog" aria-modal="true" aria-label="Timer settings" className="fixed inset-0 z-[90] flex flex-col bg-ground text-ink">
+      <div className="border-b border-hairline bg-surface">
+        <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-2 py-2 sm:px-4">
+          <button type="button" aria-label="Back" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-ink hover:bg-ground">
+            &lsaquo;
           </button>
+          <h3 className="min-w-0 flex-1 truncate font-display text-lg font-semibold">Timer settings</h3>
         </div>
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-5">
+      </div>
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-3xl px-4 py-4 pb-10">
+        <div className="space-y-3 rounded-2xl border border-hairline bg-surface p-4">
           {label("Look for my workouts")}
           <Seg options={[["ring", "Ring"], ["color", "Full color"]] as const} value={settings.look} onPick={(v) => set({ look: v })} />
           {label("Look for Family WOD")}
@@ -502,6 +501,7 @@ export function TimerSettingsSheet({ settings, set, onClose }: { settings: Timer
               }),
             )}
           </div>
+        </div>
         </div>
       </div>
     </div>

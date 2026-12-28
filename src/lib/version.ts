@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.905.1";
+export const APP_VERSION = "0.906.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -242,6 +242,13 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.906.0",
+    summary: [
+      "Build my plan, Goalie splits, a part's setup, Add reminder, Timer settings, Not done lately, Done once and the day log open as full pages, the way the app shows them.",
+      "Swap today with is a small pop-up again.",
+    ],
+  },
+  {
     version: "0.905.1",
     summary: [
       "Switching program after a 5/3/1 cycle ends now starts from the raised training maxes, the same ones Continue suggests. Before, the raise was lost unless you typed it in. A switch planned in the last week gets the raise too.",
@@ -429,12 +436,6 @@ export const CHANGES: Change[] = [
     version: "0.886.2",
     summary: [
       "Import history: each import has \"Counts toward current progress\" (on by default for the family). With it on, the history leads into the progress bars, so clearing the old checkmarks and importing the dated history keeps the family where it was. With it off, it counts toward times read and milestones only.",
-    ],
-  },
-  {
-    version: "0.886.1",
-    summary: [
-      "Import history: the file picker is a proper Choose file button, with the file's name beside it.",
     ],
   },
 ];

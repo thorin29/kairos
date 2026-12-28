@@ -102,7 +102,7 @@ export function BuildPlanPopup({
   );
 
   return (
-    <Popup title={title} onClose={onClose} onBack={step > 0 ? () => setStep(step - 1) : undefined} footer={next}>
+    <Popup page title={title} onClose={onClose} onBack={step > 0 ? () => setStep(step - 1) : undefined} footer={next}>
       <div className="space-y-3">
         <p className="text-sm font-semibold text-muted">
           Step {step + 1} of 4 · {stepLine}

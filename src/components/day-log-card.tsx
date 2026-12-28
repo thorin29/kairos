@@ -71,25 +71,24 @@ export function DayLogDialog({ userId, name, day, onClose }: { userId: string; n
   }, [dayISO, userId]);
 
   return createPortal(
-          <div
-            className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-            onClick={onClose}
-          >
-            <div
-              className="w-full max-w-sm rounded-2xl border border-hairline bg-surface p-5 shadow-xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="font-display text-lg font-semibold">{name}</h3>
+          // A full page (0.906.0), like the app's day log.
+          <div role="dialog" aria-modal="true" aria-label={name} className="fixed inset-0 z-50 flex flex-col bg-ground">
+            <div className="shrink-0 border-b border-hairline bg-surface">
+              <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-2 py-2 sm:px-4">
                 <button
                   type="button"
+                  aria-label="Back"
                   onClick={onClose}
-                  className="text-muted hover:text-ink"
-                  aria-label="Close"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-ink hover:bg-ground"
                 >
-                  &times;
+                  &lsaquo;
                 </button>
+                <h3 className="min-w-0 flex-1 truncate font-display text-lg font-semibold">{name}</h3>
               </div>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="mx-auto w-full max-w-3xl px-4 py-4 pb-10">
+            <div className="rounded-2xl border border-hairline bg-surface p-4">
 
               <div className="mb-3 flex items-center justify-between">
                 <button
@@ -125,7 +124,7 @@ export function DayLogDialog({ userId, name, day, onClose }: { userId: string; n
                   <p className="mb-2 text-xs text-muted">
                     {data.doneCount} of {data.assigned} done
                   </p>
-                  <ul className="max-h-72 space-y-1.5 overflow-y-auto">
+                  <ul className="space-y-1.5">
                     {data.items.map((it, i) => (
                       <li key={i} className="flex items-center gap-2 text-sm">
                         {it.skipped ? (
@@ -159,6 +158,8 @@ export function DayLogDialog({ userId, name, day, onClose }: { userId: string; n
                   </ul>
                 </>
               )}
+            </div>
+            </div>
             </div>
           </div>,
           document.body,

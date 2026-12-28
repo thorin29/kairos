@@ -174,6 +174,7 @@ function OnOffPopup({
   if (step === "about") {
     return (
       <Popup
+        page
         title={PART_LABEL[kind]}
         onClose={onClose}
         footer={
@@ -221,6 +222,7 @@ function OnOffPopup({
 
   return (
     <Popup
+      page
       title="Where it fits"
       onClose={onClose}
       onBack={setup.active && kind !== "cardio" ? undefined : () => setStep("about")}

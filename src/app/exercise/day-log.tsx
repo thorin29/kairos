@@ -944,7 +944,7 @@ export function DayLog({
         </p>
       )}
       {swapping && (
-        <Modal title="Swap today with" onClose={() => setSwapping(false)}>
+        <Modal small title="Swap today with" onClose={() => setSwapping(false)}>
           <div className="space-y-3">
             <p className="text-sm text-muted">This week only. Next week goes back to your plan.</p>
             <div className="overflow-hidden rounded-2xl border border-hairline bg-surface">

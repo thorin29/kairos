@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.906.0
+
+- Style audit against "Full page vs small pop-up". `Popup` gained `page` (a full page: top bar with Back, the content on one white card, the footer pinned on the page background); Build my plan, Goalie splits and its Where it fits, a plan part's setup and Where it fits, and the task form (both steps) use it. Timer settings, a pull-up sheet on phones, is a full page above the timer. Not done lately, Done once and the day log (Characters, Summary) are full pages; Swap today with is `Modal small`.
+
 ## 0.905.1
 
 - A new program's training maxes carried from a running program whose cycle ended (What's next not chosen) get that cycle's suggested raise, hold or drop (`endOfCycleRaises`); the start preview says so ("Carried from 5/3/1: 170 +5 for the next cycle"). A planned switch applies it at start to maxes still equal to the old program's.

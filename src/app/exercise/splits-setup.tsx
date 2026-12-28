@@ -39,7 +39,7 @@ export function SplitsSetupPopup({ userId, setup, onClose, onSaved }: { userId: 
 
   if (step === "about") {
     return (
-      <Popup
+      <Popup page
         title="Goalie splits"
         onClose={onClose}
         footer={
@@ -69,7 +69,7 @@ export function SplitsSetupPopup({ userId, setup, onClose, onSaved }: { userId: 
   }
 
   return (
-    <Popup
+    <Popup page
       title="Where it fits"
       onClose={onClose}
       onBack={setup.active ? undefined : () => setStep("about")}

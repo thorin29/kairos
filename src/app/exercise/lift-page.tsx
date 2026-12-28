@@ -669,7 +669,7 @@ export function CoreOverview({
         )}
       </div>
       {idleOpen && (
-        <Modal small title="Not done lately" onClose={() => setIdleOpen(false)}>
+        <Modal title="Not done lately" onClose={() => setIdleOpen(false)}>
           <div className="overflow-hidden rounded-xl border border-hairline bg-surface">
             {summary.idle.map((id, i) => {
               const m = byId.get(id);

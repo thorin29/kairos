@@ -571,8 +571,8 @@ export function ConditioningPage({ data, onClose }: { data: ConditioningCharts; 
         </Modal>
       )}
       {onceOpen && (
-        <Modal small title="Done once" onClose={() => setOnceOpen(false)}>
-          <ul className="divide-y divide-hairline text-sm">
+        <Modal title="Done once" onClose={() => setOnceOpen(false)}>
+          <ul className="divide-y divide-hairline rounded-xl border border-hairline bg-surface px-3 text-sm">
             {data.once.map((x, i) => (
               <li key={`${x.name}-${i}`} className="flex justify-between gap-3 py-2">
                 <span className="min-w-0">

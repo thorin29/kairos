@@ -152,7 +152,7 @@ export function TaskFormPopup({
   if (step === "pick") {
     const customMin = Math.min(40320, Math.max(1, Math.round(custom.amount)) * custom.unit);
     return (
-      <Popup title="Add reminder" onClose={onClose} onBack={() => { setStep("form"); setDayPick(null); }}>
+      <Popup page title="Add reminder" onClose={onClose} onBack={() => { setStep("form"); setDayPick(null); }}>
         {dueMinute != null ? (
           <div className="space-y-1">
             {TIMED_CHOICES.filter((r) => !reminders.includes(r) && fits(r)).map((r) => (
@@ -236,7 +236,7 @@ export function TaskFormPopup({
   }
 
   return (
-    <Popup
+    <Popup page
       title={heading}
       onClose={onClose}
       footer={
