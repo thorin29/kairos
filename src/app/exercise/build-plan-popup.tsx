@@ -1,5 +1,7 @@
 "use client";
 
+import { OptionPicker } from "@/components/option-picker";
+
 import { useEffect, useState, useTransition } from "react";
 import { Popup } from "@/components/popup";
 import { loadBuildSetup, proposeBuildPlan } from "@/lib/actions/workouts";
@@ -203,19 +205,12 @@ export function BuildPlanPopup({
             <Section label="Kairos suggests">
               {plan.programChoices.length > 0 && (
                 <Row color={PART_COLOR.program} name={plan.program?.name ?? "No lifting program"} sub={plan.program?.why ?? "Strength work twice a week is the minimum for everyone"}>
-                  <select
-                    aria-label="Program"
+                  <OptionPicker
+                    title="Program"
                     value={plan.program?.key ?? "none"}
-                    onChange={(e) => setProgram(e.target.value)}
-                    className="h-8 rounded-full border border-hairline bg-surface px-2 text-xs"
-                  >
-                    {plan.programChoices.map((c) => (
-                      <option key={c.key} value={c.key}>
-                        {c.name} · {c.days} days
-                      </option>
-                    ))}
-                    <option value="none">No program</option>
-                  </select>
+                    onChange={setProgram}
+                    options={[...plan.programChoices.map((c) => ({ key: c.key, label: `${c.name} · ${c.days} days` })), { key: "none", label: "No program" }]}
+                  />
                 </Row>
               )}
               {plan.parts.map((p) => (

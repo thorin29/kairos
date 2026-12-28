@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.910.1";
+export const APP_VERSION = "0.911.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -243,6 +243,15 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.911.0",
+    summary: [
+      "Setting up a new program starts its cardio and conditioning days from the program, not your old plan, and puts in fresh days: nothing comes along that setup didn't show.",
+      "Your plan's program card says when the cycle ends.",
+      "Build my plan picks the program from a list like the app's, not the browser's drop-down.",
+      "Pages and pop-ups no longer pick up centred text from the page they open over.",
+    ],
+  },
+  {
     version: "0.910.1",
     summary: ["Your plan's Cardio part counts rowing, running and rucking days too, so Change can turn them off."],
   },
@@ -435,12 +444,6 @@ export const CHANGES: Change[] = [
     version: "0.892.1",
     summary: [
       "Swap day lists each day by what's in it (\"Arms\", \"Chest & legs\") instead of \"Strength\". The Log workout card and a late day's card name a day the same way.",
-    ],
-  },
-  {
-    version: "0.892.0",
-    summary: [
-      "Location sharing, SOS and the Family map alarm now work from any version of the app. An out-of-date app is still asked to update for everything else, but it keeps reporting where the phone is and can always send an SOS.",
     ],
   },
 ];

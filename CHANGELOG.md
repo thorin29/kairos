@@ -2,6 +2,13 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.911.0
+
+- `startProgram`: a new program (not the running one's next cycle) creates fresh Cardio and Conditioning rows on the days picked instead of reusing the old plan's rows on those days. Setup (web and app) starts a new program's cardio and conditioning days from the program's suggestion, not `currentExtras`.
+- `components/option-picker.tsx`: `OptionPicker`, a button plus a `Modal small` radio list, the web's version of the app's option picker; Build my plan's program choice uses it.
+- `Modal` and `Popup` set `text-left`, so an overlay opened inside centred content doesn't inherit it.
+- Your plan's program card: "Week 1 of 3 · cycle ends Jan 17" from `endsOn`.
+
 ## 0.910.1
 
 - Plan parts: the Cardio part takes ROWING, RUNNING and RUCKING rows (not a program's), not only CARDIO; they used to fall into "Your own workouts", where they couldn't be changed as cardio.

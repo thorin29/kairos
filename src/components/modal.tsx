@@ -38,7 +38,7 @@ export function Modal({
 
   if (small) {
     return (
-      <div className={`animate-backdrop-fade fixed inset-0 ${layer} flex items-center justify-center bg-black/40 p-4`} onClick={onClose}>
+      <div className={`animate-backdrop-fade fixed inset-0 ${layer} flex items-center justify-center bg-black/40 p-4 text-left`} onClick={onClose}>
         <div
           role="dialog"
           aria-modal="true"
@@ -70,7 +70,7 @@ export function Modal({
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className={`fixed inset-0 ${layer} flex flex-col bg-ground`}>
+    <div role="dialog" aria-modal="true" aria-label={title} className={`fixed inset-0 ${layer} flex flex-col bg-ground text-left`}>
       <div className="shrink-0 border-b border-hairline bg-surface">
         <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-2 py-2 sm:px-4">
           <button

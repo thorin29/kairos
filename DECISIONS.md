@@ -1,5 +1,9 @@
 # Decisions
 
+## A new program brings nothing from the old plan it didn't show (0.911.0)
+
+Switching from 5/3/1 to BBB carried the old plan's rowing on Tuesday and Friday: setup's Cardio step started from every day that had cardio before, and the server kept those days' old rows (named "Rowing"). Setting up a program is building a new schedule, so a new program's cardio and conditioning days now start from the program's own suggestion, and the days ticked get fresh rows. The running program's next cycle still keeps its days as they were. Also: Build my plan's program choice is `OptionPicker` (the app's picker, not the browser's list, and the same "· 4 days" labels as the app); `Modal`/`Popup` reset text alignment; the plan card shows the cycle's end date, since a program runs cycle after cycle and has no end of its own.
+
 ## Rowing is cardio in Your plan's parts (0.910.1)
 
 A Cardio day set to Row becomes a ROWING row named "Rowing". Program setup's Cardio step starts from the days that had any cardio, rowing included, and keeps those rows, but the parts list only counted CARDIO rows as the Cardio part, so rowing days showed as "Your own workouts" with no way to drop them as cardio. The Cardio part now takes every cardio category (not a program's own rowing), and its Change can turn those days off.

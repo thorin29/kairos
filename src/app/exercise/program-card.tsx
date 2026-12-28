@@ -1,5 +1,7 @@
 "use client";
 
+import { formatDueShort } from "@/lib/dates";
+
 import { StartWeightsStep } from "./start-weights";
 import { startNumbers, type StartDay } from "@/lib/workouts/start-text";
 import { carryFinishers, otherItems, splitOther } from "@/lib/workouts/other-days";
@@ -1649,7 +1651,8 @@ function ProgramSetupSteps({
   const [cardio, setCardio] = useState<number[] | null>(null);
   // A program that suggests conditioning days (Operator, v0.899) starts with them when the plan has none.
   const [conditioning, setConditioning] = useState<number[]>(
-    current.conditioningDays.length ? current.conditioningDays : (program.conditioningDays ?? []),
+    // A new program starts from its own suggestion (0.911.0), not the old plan's.
+    !newStart && current.conditioningDays.length ? current.conditioningDays : (program.conditioningDays ?? []),
   );
   const [other, setOther] = useState<Record<number, string>>(() =>
     presetDays ? {} : editMode ? startOther(otherDays, true) : partDays ? startOther(partDays, true) : startOther(otherDays, false),
@@ -1691,7 +1694,8 @@ function ProgramSetupSteps({
 
   const rowDays = [...new Set(program.days.flatMap((d, i) => (d.row ? [days[i]] : [])))];
   // A program that suggests easy-cardio days (Operator, v0.900) starts with them when the plan has none.
-  const startCardio = current.cardioDays.length ? current.cardioDays : (program.cardioDays ?? []);
+  // A new program starts from its own suggestion (0.911.0), not the old plan's.
+  const startCardio = !newStart && current.cardioDays.length ? current.cardioDays : (program.cardioDays ?? []);
   const cardioDays = cardio ?? [...new Set([...startCardio, ...rowDays])].sort();
 
   const mains = useMemo(() => {
@@ -2204,7 +2208,8 @@ export function ProgramSection({ userId, onChanged }: { userId: string; onChange
           <p className="text-xs font-semibold uppercase tracking-widest text-muted">Program</p>
           <div className="flex items-baseline justify-between gap-3">
             <span className="font-semibold">{a.name}</span>
-            <span className="text-sm text-muted">{a.label}</span>
+            {/* When this cycle ends (0.911.0); the program carries on after it. */}
+            <span className="text-sm text-muted">{a.endsOn ? `${a.label} · cycle ends ${formatDueShort(a.endsOn)}` : a.label}</span>
           </div>
           {a.maxes.length > 0 && (
             <div className="divide-y divide-hairline">

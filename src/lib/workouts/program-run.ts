@@ -1448,7 +1448,10 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
       });
       continue;
     }
-    const had = prev.workouts.filter((w) => w.dayOfWeek === dow && !w.isRest && w.category && CARDIO_CATS.has(w.category));
+    // The same program's next cycle keeps a day's cardio as it was; a new
+    // program puts in plain Cardio (0.911.0): nothing from the old plan comes
+    // along that the setup didn't show.
+    const had = next ? prev.workouts.filter((w) => w.dayOfWeek === dow && !w.isRest && w.category && CARDIO_CATS.has(w.category)) : [];
     if (had.length) await writePlan(userId, had.map((w) => ({ ...w, sortOrder: nextOrder(dow) })));
     else await prisma.plannedWorkout.create({ data: { userId, dayOfWeek: dow, name: "Cardio", category: "CARDIO", sortOrder: nextOrder(dow) } });
   }
@@ -1567,7 +1570,7 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
 
   // Conditioning last: a day that had some keeps it; a new day picks on the day.
   for (const dow of [...new Set([...(input.conditioningDays ?? []).filter(okDay), ...otherOf("conditioning")])].sort()) {
-    const had = prev.workouts.filter((w) => w.dayOfWeek === dow && !w.isRest && isConditioning(w));
+    const had = next ? prev.workouts.filter((w) => w.dayOfWeek === dow && !w.isRest && isConditioning(w)) : [];
     if (had.length) await writePlan(userId, had.map((w) => ({ ...w, sortOrder: nextOrder(dow) })));
     else await prisma.plannedWorkout.create({ data: { userId, dayOfWeek: dow, name: "Conditioning", category: "HIIT", sortOrder: nextOrder(dow) } });
   }
