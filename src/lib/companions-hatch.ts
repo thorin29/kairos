@@ -39,7 +39,9 @@ export async function hatchEggCore(
       error:
         phase === "deepening"
           ? "Still deepening — the glow will show when it's done."
-          : "Keep going — the egg comes when your companion is fully grown.",
+          : me.companion.stage >= 2
+            ? "Grown! The egg comes after a few days as an adult."
+            : "Keep going — the egg comes a few days after your companion is fully grown.",
     };
   }
   if (mode === "deepen" && phase !== "adult") {

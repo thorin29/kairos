@@ -1,5 +1,13 @@
 # Decisions
 
+## An adult for a few days before the egg (0.913.0)
+
+From the 28 Dec snapshot: a parent finishing a short list every day grows about 8–9 a week, so the hatchling and juvenile were each about five days, and the egg landed the same moment the adult did. The kids' pace (about 4–5 a week) was fine. Now the egg comes 3 growth after adult (15): about three days at a full list, four or five for the kids, who get an egg about every three weeks instead of two and a half.
+
+- The adult days are part of `growing`, not a new phase, so the card, the app and the bar need no new state: the sprite is an adult, the row has a short third span, the label reads "x / 15".
+- Hatched before 2026-12-28: egg stays at 12. Taking back eggs already showing would be worse than a few companions on the old rule.
+- The snapshot rounded growth to the nearest tenth while the card rounds down, so a juvenile at 11.96 read "12 / 12" with no egg. It rounds down now.
+
 ## One picker for every choice list (0.912.0)
 
 The browser's own drop-down matched nothing else on the site, and the app uses one full list everywhere. `Select` takes the place of `<select>` without changing callers: same props and children, and onChange still reads `e.target.value`. Its list is `PickerList`, shared with `OptionPicker` and `SelectField`, so a choice looks the same wherever it is.

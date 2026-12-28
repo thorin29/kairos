@@ -12,8 +12,8 @@ import {
   STAT_META,
   STAT_ORDER,
 } from "@/lib/scoring/progression";
-import { CLEAN_DAY_STAGES, DEEPEN_GROWTH, STAGE_NAMES } from "@/lib/companions";
-import { WEEK_GROWTH } from "@/lib/companions-growth";
+import { CLEAN_DAY_STAGES, DEEPEN_GROWTH, EGG_GROWTH, STAGE_NAMES } from "@/lib/companions";
+import { WEEK_GROWTH, fmtGrowth } from "@/lib/companions-growth";
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const pct = (done: number, due: number) => (due > 0 ? Math.round((done / due) * 100) : null);
@@ -55,8 +55,9 @@ export async function exportScoringSnapshot(): Promise<string> {
         perfectWeekBonus: WEEK_GROWTH,
         stages: STAGE_NAMES,
         stageThresholds: CLEAN_DAY_STAGES,
+        eggGrowth: EGG_GROWTH,
         deepenGrowth: DEEPEN_GROWTH,
-        eggs: "egg only when adult (or shiny); hatch or deepen; never while growing",
+        eggs: "egg at eggGrowth: adult plus a few days as one (companions hatched before 2026-12-28: at adult); hatch or deepen; never while growing",
         luck: "(average day credit over the last 14 settled days - 0.5) / 0.5, clamped 0..1",
       },
       familyGoal: {
@@ -112,11 +113,11 @@ export async function exportScoringSnapshot(): Promise<string> {
           species: p.companion.species,
           stage: p.companion.active ? (STAGE_NAMES[p.companion.stage] ?? null) : null,
           phase: p.companion.active ? p.companion.phase : "egg",
-          growth: r1(p.companion.growth),
+          growth: Number(fmtGrowth(p.companion.growth)),
           growthToday: r1(p.companion.pendingGrowth),
           phaseProgress:
             p.companion.phaseGoal != null
-              ? `${r1(p.companion.phaseProgress)} / ${p.companion.phaseGoal}`
+              ? `${fmtGrowth(p.companion.phaseProgress)} / ${p.companion.phaseGoal}`
               : null,
           eggReady: p.companion.eggReady,
           luck: r1(p.companion.luck),

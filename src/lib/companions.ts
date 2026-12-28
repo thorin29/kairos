@@ -252,6 +252,16 @@ export function stageForTenure(tenureXp: number): number {
 // pauses it, never turns an adult back into a baby.
 export const CLEAN_DAY_STAGES = [0, 6, 12];
 
+/** Growth it spends as an adult before the egg comes (0.913.0): a few days
+ *  to be grown before anything replaces it. About three days at a full list,
+ *  four or five at the kids' usual pace. */
+export const ADULT_GROWTH = 3;
+/** Growth at which the egg comes: adult, plus its days as an adult. */
+export const EGG_GROWTH = CLEAN_DAY_STAGES[2] + ADULT_GROWTH;
+/** Companions hatched before this household day keep the egg at adult, so an
+ *  egg already showing (or nearly there) when 0.913.0 went in isn't taken back. */
+export const ADULT_HOLD_FROM = "2026-12-28";
+
 /** Growth needed to finish deepening, once a companion is adult. Half an
  *  adulthood: enough to be a real choice against hatching something new,
  *  short enough that a child can see the glow coming. */
@@ -281,8 +291,12 @@ export function companionPhase(input: {
   deepenGrowth: number;
   deepening: boolean;
   shiny: boolean;
+  /** Growth at which the egg comes: EGG_GROWTH, or the adult threshold for a
+   *  companion hatched before ADULT_HOLD_FROM. */
+  eggAt?: number;
 }): { phase: CompanionPhase; stage: number; pct: number; eggReady: boolean } {
   const stage = stageFromGrowth(input.growth, 0);
+  const eggAt = input.eggAt ?? EGG_GROWTH;
 
   // `stage` is ALWAYS what growth says, never implied by a phase. Forcing it to
   // adult for anything shiny redrew a companion that had been deepened as a
@@ -310,11 +324,12 @@ export function companionPhase(input: {
       eggReady: done,
     };
   }
-  if (stage >= 2) {
+  // Grown, with its few days as an adult still to go (0.913.0): drawn as an
+  // adult, still "growing" toward the egg, so the bar keeps filling.
+  if (stage >= 2 && input.growth >= eggAt) {
     return { phase: "adult", stage, pct: 100, eggReady: true };
   }
-  const target = CLEAN_DAY_STAGES[2];
-  const raw = Math.floor((input.growth / target) * 100);
+  const raw = Math.floor((input.growth / eggAt) * 100);
   return {
     phase: "growing",
     stage,

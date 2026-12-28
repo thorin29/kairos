@@ -12,7 +12,7 @@ import {
   type WeekBucket,
   type StatKey,
 } from "@/lib/companions-growth";
-import { companionPhase, CLEAN_DAY_STAGES } from "@/lib/companions";
+import { companionPhase, CLEAN_DAY_STAGES, EGG_GROWTH } from "@/lib/companions";
 import { growthRow } from "@/lib/scoring/growth-cells";
 
 // Made-up histories only; no household data. The rules: docs/SCORING.md.
@@ -146,8 +146,16 @@ describe("eggs come after growing, never during", () => {
       expect(ph.phase).toBe("growing");
       expect(ph.eggReady).toBe(false);
     }
-    const adult = companionPhase({ growth: CLEAN_DAY_STAGES[2], deepenGrowth: 0, deepening: false, shiny: false });
+    const adult = companionPhase({ growth: EGG_GROWTH, deepenGrowth: 0, deepening: false, shiny: false });
     expect(adult.eggReady).toBe(true);
+  });
+  it("an adult has a few days as one before the egg (0.913.0)", () => {
+    const grown = companionPhase({ growth: CLEAN_DAY_STAGES[2] + 1, deepenGrowth: 0, deepening: false, shiny: false });
+    expect([grown.stage, grown.phase, grown.eggReady]).toEqual([2, "growing", false]);
+    expect(grown.pct).toBe(Math.floor((13 / EGG_GROWTH) * 100));
+    // Hatched before then: the egg stays at adult.
+    const old = companionPhase({ growth: CLEAN_DAY_STAGES[2], deepenGrowth: 0, deepening: false, shiny: false, eggAt: CLEAN_DAY_STAGES[2] });
+    expect([old.phase, old.eggReady]).toEqual(["adult", true]);
   });
   it("no egg while deepening until the glow", () => {
     const mid = companionPhase({ growth: 20, deepenGrowth: 3, deepening: true, shiny: false });
@@ -167,6 +175,12 @@ describe("the row of squares", () => {
     expect(row.pendingFrom).toBe(9);
     expect(row.label).toBe("6 / 12");
     expect(row.gaps).toEqual([10]);
+  });
+  it("runs on through the adult days to the egg (0.913.0)", () => {
+    const row = growthRow({ active: true, phase: "growing", growth: 13, pendingGrowth: 0, phaseGoal: EGG_GROWTH, phaseProgress: 13, growthMix: mix });
+    expect(row.cells.filter(Boolean)).toHaveLength(17);
+    expect(row.gaps).toEqual([8, 16]);
+    expect(row.label).toBe(`13 / ${EGG_GROWTH}`);
   });
   it("is full and unlabelled once adult", () => {
     const row = growthRow({ active: true, phase: "adult", growth: 15, pendingGrowth: 1, phaseGoal: null, phaseProgress: 0, growthMix: mix });

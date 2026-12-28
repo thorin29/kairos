@@ -2,6 +2,11 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.913.0
+
+- Adult days before the egg: `ADULT_GROWTH` (3) and `EGG_GROWTH` (15) in companions.ts. `companionPhase` takes `eggAt`; past adult and short of it, the phase stays `growing` (adult sprite, bar still filling) with no egg. progression passes `eggAt`, and `phaseGoal` is it. Companions acquired before `ADULT_HOLD_FROM` (2026-12-28) keep the egg at 12. `growthRow` sizes the row and its gaps to the goal (gaps at 8 and 16 of 20). Hatch message, scoring guide, SCORING.md updated. No app change needed: the app draws the server's cells and label.
+- Scoring snapshot: growth and `phaseProgress` round down (`fmtGrowth`), as the card does; adds `eggGrowth`.
+
 ## 0.912.0
 
 - Drop-downs: one picker everywhere. `components/select.tsx` is a drop-in for `<select>` (same props, `<option>`/`<optgroup>` children, `e.target.value`, a hidden input with `name`) that opens `PickerList` (`components/picker-list.tsx`), a small Modal of radio rows. `OptionPicker` and `SelectField` use the same list. All 92 `<select>`s switched.

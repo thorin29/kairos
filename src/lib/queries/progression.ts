@@ -22,7 +22,7 @@ import {
   luckFromCompletion,
   type DayBucket,
 } from "@/lib/companions-growth";
-import { CLEAN_DAY_STAGES, DEEPEN_GROWTH } from "@/lib/companions";
+import { ADULT_HOLD_FROM, CLEAN_DAY_STAGES, DEEPEN_GROWTH, EGG_GROWTH } from "@/lib/companions";
 import { readingXpForBook, bibleXpForChapters } from "@/lib/scoring/reading";
 import { loadBonusWindows } from "@/lib/queries/bonus";
 import { isStale, loadStaleContext, type StaleInput } from "@/lib/chores/stale";
@@ -570,19 +570,23 @@ async function computeProgression(): Promise<PersonProgress[]> {
         const deepenGrowth = deepFromISO
           ? (active.deepenBanked ?? 0) + growthSince(deepFromISO) - (deepFromISO === tenureISO ? offset : 0)
           : 0;
+        // A few days as an adult before the egg (0.913.0); ones hatched
+        // before then keep the egg at adult.
+        const eggAt = todayISO(active.acquiredAt) < ADULT_HOLD_FROM ? CLEAN_DAY_STAGES[2] : EGG_GROWTH;
         const ph = companionPhase({
           growth: totalGrowth,
           deepenGrowth,
           deepening: deepFromISO !== null,
           shiny: active.shiny,
+          eggAt,
         });
         // Only one thing grows at a time: toward adult, then (if chosen)
         // toward the glow. Adult and shiny wait on a choice, so nothing fills.
         const phaseGoal =
-          ph.phase === "growing" ? CLEAN_DAY_STAGES[2] : ph.phase === "deepening" ? DEEPEN_GROWTH : null;
+          ph.phase === "growing" ? eggAt : ph.phase === "deepening" ? DEEPEN_GROWTH : null;
         const phaseProgress =
           ph.phase === "growing"
-            ? Math.min(totalGrowth, CLEAN_DAY_STAGES[2])
+            ? Math.min(totalGrowth, eggAt)
             : ph.phase === "deepening"
               ? Math.min(deepenGrowth, DEEPEN_GROWTH)
               : 0;
