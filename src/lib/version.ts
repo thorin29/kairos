@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.913.0";
+export const APP_VERSION = "0.914.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -243,6 +243,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.914.0",
+    summary: [
+      "Your plan's Ends date, when none is set, shows when the program's cycle ends (for 5/3/1, its 7th week). The plan itself carries on after it.",
+    ],
+  },
+  {
     version: "0.913.0",
     summary: [
       "A character is an adult for a few days before the next egg: it becomes an adult at 12 and the egg comes at 15. The row of squares has a short last part for its days as an adult. Characters hatched before today keep the egg at 12.",
@@ -440,12 +446,6 @@ export const CHANGES: Change[] = [
     version: "0.895.0",
     summary: [
       "Lifts done together get one card on the day's list, named for them (\"push-ups + pull-ups\"), with a line per lift for its sets and one Logged when both are done. A card of more than three uses the group's name. The density pair's screen is named for its two lifts too.",
-    ],
-  },
-  {
-    version: "0.894.0",
-    summary: [
-      "Program lifts that go together open together, in the order you do them. 5/3/1's two assistance lifts alternate a set of each (dips and chins, good mornings and leg raises, dumbbell bench and rows, leg press and leg curls), and 5/3/1 for Beginners' push, pull and single-leg or core work goes round by round. Odd squad's density pair alternates sets of 5, and its Start counts down the minutes: each Round done logs and ticks 5 of each. On the day's list, these lifts say what they go with.",
     ],
   },
 ];

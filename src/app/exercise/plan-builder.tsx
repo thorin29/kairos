@@ -11,6 +11,8 @@ import { PlanPartsCard } from "./plan-parts";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { DAY_NAMES } from "@/lib/days";
 import { DateField } from "@/components/date-field";
+import { loadProgramsFor } from "@/lib/actions/workouts";
+import { formatDueShort } from "@/lib/dates";
 import {
   addPlannedHiitWorkout,
   addPlannedRestDay,
@@ -172,6 +174,18 @@ export function PlanBuilder({
   // Every change saves as it's made (v0.645): "Saved" shows each time the
   // plan comes back changed, and Done at the bottom leaves.
   const [savedAt, setSavedAt] = useState(0);
+  // With no end date, Ends shows where the program's cycle ends (0.914.0):
+  // the plan carries on after it, so it's shown, not set.
+  const [cycleEnd, setCycleEnd] = useState<string | null>(null);
+  useEffect(() => {
+    loadProgramsFor(userId)
+      .then((d) => {
+        const a = d.active;
+        const on = a?.spanEndsOn ?? a?.endsOn;
+        setCycleEnd(a && on ? `${a.name} ${a.spanEndsOn ? "7th week" : "cycle"} ends ${formatDueShort(on)}` : null);
+      })
+      .catch(() => {});
+  }, [userId]);
   const sig = JSON.stringify([plan, weeklyStart, weeklyEnd, weeklyActive]);
   const firstSig = useRef(sig);
   useEffect(() => {
@@ -255,7 +269,7 @@ export function PlanBuilder({
             Clear
           </button>
         ) : (
-          <span className="text-xs text-muted">No end</span>
+          <span className="text-xs text-muted">{cycleEnd ? `No end set \u00b7 ${cycleEnd}` : "No end"}</span>
         )}
       </div>
       <div className="border-t border-hairline pt-3">

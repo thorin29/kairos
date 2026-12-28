@@ -1,5 +1,9 @@
 # Decisions
 
+## Ends shows the cycle end, doesn't set it (0.914.0)
+
+The plan's end date stops weekly prompts after it. A program carries on past its cycle (continue with raises, or the next program), so writing the cycle end in would stop the plan the day the next cycle should start. It's shown beside Ends when no date is set.
+
 ## An adult for a few days before the egg (0.913.0)
 
 From the 28 Dec snapshot: a parent finishing a short list every day grows about 8–9 a week, so the hatchling and juvenile were each about five days, and the egg landed the same moment the adult did. The kids' pace (about 4–5 a week) was fine. Now the egg comes 3 growth after adult (15): about three days at a full list, four or five for the kids, who get an egg about every three weeks instead of two and a half.
