@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { SECONDARY_SM } from "./buttons";
 import { useState, useTransition } from "react";
 import { DateField } from "@/components/date-field";
@@ -180,7 +182,7 @@ export function RotationBuilder({
                     className="h-9 min-w-0 flex-1 rounded-lg border border-hairline bg-surface px-3 text-sm outline-none focus:border-accent"
                     placeholder="Workout name"
                   />
-                  <select
+                  <Select
                     defaultValue={s.muscleGroup ?? ""}
                     disabled={pending}
                     onChange={(e) =>
@@ -200,7 +202,7 @@ export function RotationBuilder({
                         {MUSCLE_GROUP_LABEL[mg]}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </>
               )}
 
@@ -298,7 +300,7 @@ function AddSlot({
         placeholder="Add a workout (e.g. Chest)"
         className="h-9 min-w-0 flex-1 rounded-lg border border-hairline bg-surface px-3 text-sm outline-none focus:border-accent"
       />
-      <select
+      <Select
         value={muscle}
         disabled={disabled}
         onChange={(e) => setMuscle(e.target.value)}
@@ -310,7 +312,7 @@ function AddSlot({
             {MUSCLE_GROUP_LABEL[mg]}
           </option>
         ))}
-      </select>
+      </Select>
       <button
         type="button"
         disabled={disabled}

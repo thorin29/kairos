@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { Modal } from "@/components/modal";
 
 import {
@@ -507,7 +509,7 @@ function StartingModal({
           <label htmlFor="sf-user" className={LABEL}>
             For
           </label>
-          <select
+          <Select
             id="sf-user"
             name="userId"
             defaultValue={people[0]?.id ?? ""}
@@ -518,7 +520,7 @@ function StartingModal({
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
@@ -598,7 +600,7 @@ function EditModal({
             <label htmlFor="e-dir" className={LABEL}>
               Type
             </label>
-            <select
+            <Select
               id="e-dir"
               name="direction"
               value={direction}
@@ -609,7 +611,7 @@ function EditModal({
             >
               <option value="DEPOSIT">Deposit</option>
               <option value="PAYMENT">Payment</option>
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -618,7 +620,7 @@ function EditModal({
             <label htmlFor="e-cat" className={LABEL}>
               Category
             </label>
-            <select
+            <Select
               id="e-cat"
               name="category"
               defaultValue={row.category ?? ""}
@@ -632,7 +634,7 @@ function EditModal({
                   {categoryLabel(c)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { Modal } from "@/components/modal";
 
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -93,7 +95,7 @@ export function AddSchoolWork({
             <label htmlFor="sw-user" className="block text-sm font-medium">
               For
             </label>
-            <select
+            <Select
               id="sw-user"
               name="userId"
               value={selectedUser}
@@ -105,7 +107,7 @@ export function AddSchoolWork({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
 
@@ -114,7 +116,7 @@ export function AddSchoolWork({
             <label htmlFor="sw-class" className="block text-sm font-medium">
               Class
             </label>
-            <select
+            <Select
               key={selectedUser}
               id="sw-class"
               name="classId"
@@ -127,7 +129,7 @@ export function AddSchoolWork({
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
 
@@ -138,7 +140,7 @@ export function AddSchoolWork({
           {/* The submitted value: whichever the pool select or the Other box holds. */}
           <input type="hidden" name="subject" value={subject} />
           {subjects.length > 0 && !subjectOther ? (
-            <select
+            <Select
               id="sw-subject"
               value={subject}
               onChange={(e) => {
@@ -158,7 +160,7 @@ export function AddSchoolWork({
                 </option>
               ))}
               <option value="__other__">Other…</option>
-            </select>
+            </Select>
           ) : (
             <input
               id="sw-subject"
@@ -175,7 +177,7 @@ export function AddSchoolWork({
           <label htmlFor="sw-type" className="block text-sm font-medium">
             Type
           </label>
-          <select
+          <Select
             id="sw-type"
             name="type"
             defaultValue="HOMEWORK"
@@ -186,7 +188,7 @@ export function AddSchoolWork({
                 {SCHOOL_TYPE_LABEL[t]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div>

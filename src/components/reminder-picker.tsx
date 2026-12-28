@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useState } from "react";
 
 const PRESETS = [10, 15, 30, 60];
@@ -95,7 +97,7 @@ export function ReminderPicker({
             }}
             className="h-9 w-16 rounded-full border border-accent px-3 text-sm outline-none"
           />
-          <select
+          <Select
             value={unit}
             onChange={(e) => setUnit(Number(e.target.value))}
             className="h-9 rounded-full border border-hairline bg-surface px-3 text-sm select-caret"
@@ -104,7 +106,7 @@ export function ReminderPicker({
             <option value={60}>hr</option>
             <option value={1440}>days</option>
             <option value={10080}>wks</option>
-          </select>
+          </Select>
           <button
             type="button"
             onClick={addCustom}

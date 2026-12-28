@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useMemo, useState, useTransition } from "react";
 import { DateField } from "@/components/date-field";
 import {
@@ -265,7 +267,7 @@ export function MoneyImport({
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="block text-sm font-medium">Import for</label>
-            <select
+            <Select
               value={userId}
               onChange={(e) => setUserId(e.target.value)}
               className="mt-1.5 rounded-md border border-hairline bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
@@ -275,7 +277,7 @@ export function MoneyImport({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="block text-sm font-medium">CSV file</label>
@@ -356,7 +358,7 @@ export function MoneyImport({
                         />
                       </td>
                       <td className="px-2 py-1.5">
-                        <select
+                        <Select
                           value={r.direction}
                           onChange={(e) =>
                             update(r.key, {
@@ -373,11 +375,11 @@ export function MoneyImport({
                         >
                           <option value="DEPOSIT">Deposit</option>
                           <option value="PAYMENT">Payment</option>
-                        </select>
+                        </Select>
                       </td>
                       <td className="px-2 py-1.5">
                         {r.direction === "DEPOSIT" ? (
-                          <select
+                          <Select
                             value={r.category}
                             onChange={(e) =>
                               update(r.key, { category: e.target.value })
@@ -389,7 +391,7 @@ export function MoneyImport({
                                 {categoryLabel(c)}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         ) : (
                           <span className="text-xs text-muted">—</span>
                         )}

@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useState, useTransition } from "react";
 import { DateField } from "@/components/date-field";
 import { deleteSchoolWork, editSchoolWork, setSchoolWorkComplete, setPlanUnitDone } from "@/lib/actions/school";
@@ -383,7 +385,7 @@ function EditForm({
         className={FIELD}
       />
       <div className="flex flex-wrap gap-2">
-        <select
+        <Select
           value={type}
           onChange={(e) => setType(e.target.value)}
           className={`${FIELD} flex-1`}
@@ -393,7 +395,7 @@ function EditForm({
               {SCHOOL_TYPE_LABEL[t]}
             </option>
           ))}
-        </select>
+        </Select>
         <DateField
           value={due}
           onChange={setDue}
@@ -403,7 +405,7 @@ function EditForm({
         />
       </div>
       {classes.length > 0 && (
-        <select
+        <Select
           value={classId}
           onChange={(e) => {
             setClassId(e.target.value);
@@ -417,7 +419,7 @@ function EditForm({
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       )}
       {!classId && (
         <input

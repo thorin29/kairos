@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { Modal as SharedModal } from "@/components/modal";
 
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
@@ -235,7 +237,7 @@ function AddOverlay({
           <label htmlFor="m-user" className={LABEL}>
             For
           </label>
-          <select
+          <Select
             id="m-user"
             name="userId"
             defaultValue={defaultUser}
@@ -246,7 +248,7 @@ function AddOverlay({
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -265,7 +267,7 @@ function AddOverlay({
             <label htmlFor="m-dir" className={LABEL}>
               Type
             </label>
-            <select
+            <Select
               id="m-dir"
               name="direction"
               value={direction}
@@ -276,7 +278,7 @@ function AddOverlay({
             >
               <option value="DEPOSIT">Deposit (money in)</option>
               <option value="PAYMENT">Payment (money out)</option>
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -285,7 +287,7 @@ function AddOverlay({
             <label htmlFor="m-cat" className={LABEL}>
               Category
             </label>
-            <select id="m-cat" name="category" defaultValue="" className={FIELD}>
+            <Select id="m-cat" name="category" defaultValue="" className={FIELD}>
               <option value="" disabled>
                 Choose a category
               </option>
@@ -294,7 +296,7 @@ function AddOverlay({
                   {categoryLabel(c)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
 
@@ -303,7 +305,7 @@ function AddOverlay({
             <label htmlFor="m-freq" className={LABEL}>
               Frequently used
             </label>
-            <select
+            <Select
               id="m-freq"
               value=""
               onChange={(e) => {
@@ -317,7 +319,7 @@ function AddOverlay({
                   {label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
 

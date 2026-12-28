@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { DateField } from "@/components/date-field";
 import {
@@ -454,7 +456,7 @@ function Classes({
           {!editing && (
             <div>
               <label className="block text-sm font-medium">Student</label>
-              <select
+              <Select
                 name="userId"
                 value={owner}
                 onChange={(e) => setOwner(e.target.value)}
@@ -465,12 +467,12 @@ function Classes({
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
           <div>
             <label className="block text-sm font-medium">Subject</label>
-            <select
+            <Select
               name="subjectId"
               value={subjectId}
               onChange={(e) => setSubjectId(e.target.value)}
@@ -482,7 +484,7 @@ function Classes({
                   {s.name}
                 </option>
               ))}
-            </select>
+            </Select>
             {subjectId === "" && (
               <input
                 name="newSubject"
@@ -496,7 +498,7 @@ function Classes({
           </div>
           <div>
             <label className="block text-sm font-medium">Type</label>
-            <select
+            <Select
               name="classTypeId"
               defaultValue={editing?.classTypeId ?? ""}
               className={FIELD}
@@ -507,7 +509,7 @@ function Classes({
                   {t.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className={days.length > 0 ? "sm:col-span-2" : ""}>
             <label className="block text-sm font-medium">Semester</label>
@@ -519,7 +521,7 @@ function Classes({
               </p>
             )}
             {terms.length > 0 ? (
-              <select
+              <Select
                 name="termId"
                 defaultValue={editing?.termId ?? ""}
                 className={FIELD}
@@ -534,7 +536,7 @@ function Classes({
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             ) : (
               <input type="hidden" name="termId" value="" />
             )}
@@ -542,7 +544,7 @@ function Classes({
           </div>
           <div>
             <label className="block text-sm font-medium">Color</label>
-            <select
+            <Select
               name="color"
               defaultValue={editing?.color ?? ""}
               className={FIELD}
@@ -552,7 +554,7 @@ function Classes({
                   {label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 

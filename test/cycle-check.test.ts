@@ -90,3 +90,16 @@ describe("5/3/1's 7th week (v0.783)", () => {
     expect(programByKey("wendler-beginners")?.weeks).toBe(3);
   });
 });
+
+describe("5/3/1 counts its 7 weeks (0.912.0)", () => {
+  it("labels both cycles and the 7th week across one span", async () => {
+    const { programByKey, withSeventh, weekLabel } = await import("@/lib/workouts/programs");
+    const base = programByKey("wendler-bbb")!;
+    expect(weekLabel(base, 1)).toBe("Week 1 of 7");
+    expect(weekLabel(base, 3)).toBe("Week 3 of 7");
+    const second = withSeventh(base, "ask");
+    expect(weekLabel(second, 1)).toBe("Week 4 of 7");
+    expect(weekLabel(second, 3)).toBe("Week 6 of 7");
+    expect(weekLabel(second, 4)).toBe("7th week");
+  });
+});

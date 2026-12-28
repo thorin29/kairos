@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useActionState, useState, useTransition } from "react";
 import { DateField } from "@/components/date-field";
 import { createPause, deletePause } from "@/lib/actions/pauses";
@@ -80,21 +82,21 @@ export function PauseForm({ pauses, people = [] }: { pauses: PauseRow[]; people?
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-medium">Who</label>
-          <select name="who" defaultValue="" className={field}>
+          <Select name="who" defaultValue="" className={field}>
             <option value="">Everyone</option>
             {people.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-medium">Type</label>
-          <select name="type" defaultValue="VACATION" className={field}>
+          <Select name="type" defaultValue="VACATION" className={field}>
             <option value="VACATION">Vacation</option>
             <option value="OTHER">Other</option>
-          </select>
+          </Select>
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-medium">From</label>

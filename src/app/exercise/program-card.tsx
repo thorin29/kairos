@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { formatDueShort } from "@/lib/dates";
 
 import { StartWeightsStep } from "./start-weights";
@@ -1868,7 +1870,7 @@ function ProgramSetupSteps({
                           <span className="w-14 shrink-0 rounded-full bg-accent/10 px-2 py-1 text-center text-xs font-semibold text-accent">
                             {mainTag(program.key)}
                           </span>
-                          <select
+                          <Select
                             aria-label={r.label}
                             value={picks[k] ?? ""}
                             onChange={(e) =>
@@ -1885,7 +1887,7 @@ function ProgramSetupSteps({
                                 {o.name}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                           <PickedInfo options={r.options} value={picks[k] ?? ""} />
                         </div>
                       );
@@ -2123,7 +2125,7 @@ function CompanionRow({
     <div className="space-y-1">
       <p className="text-xs font-semibold text-muted">{label}</p>
       <div className="flex items-center gap-2">
-        <select
+        <Select
           aria-label={label}
           value={value}
           onChange={(e) => onPick(e.target.value)}
@@ -2135,14 +2137,14 @@ function CompanionRow({
               {o.add ? `${o.name} · new` : o.name}
             </option>
           ))}
-        </select>
+        </Select>
         <PickedInfo options={options} value={value} />
         {timed ? (
           <span className="flex h-10 w-[7.5rem] shrink-0 items-center rounded-lg border border-hairline px-3 text-sm text-muted">
             Time
           </span>
         ) : (
-          <select
+          <Select
             aria-label={`${label} sets`}
             value={scheme}
             onChange={(e) => onScheme(e.target.value)}
@@ -2153,7 +2155,7 @@ function CompanionRow({
                 {c.label}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         {onRemove && (
           <button
@@ -2209,7 +2211,7 @@ export function ProgramSection({ userId, onChanged }: { userId: string; onChange
           <div className="flex items-baseline justify-between gap-3">
             <span className="font-semibold">{a.name}</span>
             {/* When this cycle ends (0.911.0); the program carries on after it. */}
-            <span className="text-sm text-muted">{a.endsOn ? `${a.label} · cycle ends ${formatDueShort(a.endsOn)}` : a.label}</span>
+            <span className="text-sm text-muted">{a.spanEndsOn ? `${a.label} · 7th week ends ${formatDueShort(a.spanEndsOn)}` : a.endsOn ? `${a.label} · cycle ends ${formatDueShort(a.endsOn)}` : a.label}</span>
           </div>
           {a.maxes.length > 0 && (
             <div className="divide-y divide-hairline">

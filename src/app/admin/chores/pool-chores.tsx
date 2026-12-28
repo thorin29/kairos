@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { DateField } from "@/components/date-field";
 import {
@@ -64,7 +66,7 @@ export function PoolChores({
               <label htmlFor="pool-chore" className="mb-1.5 block text-sm font-medium">
                 Up for grabs chore
               </label>
-              <select
+              <Select
                 id="pool-chore"
                 name="choreId"
                 required
@@ -76,7 +78,7 @@ export function PoolChores({
                     {c.title}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
@@ -327,7 +329,7 @@ function PoolRow({
       {!c.alwaysOpen && (
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-hairline pt-3 text-xs text-muted">
           <span>Mark done:</span>
-          <select
+          <Select
             value={who}
             onChange={(e) => setWho(e.target.value)}
             className="h-8 rounded-lg border border-hairline bg-surface px-2 text-xs"
@@ -337,7 +339,7 @@ function PoolRow({
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
           <DateField
             value={when}
             max={today}

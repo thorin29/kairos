@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useState, useTransition } from "react";
 import { Card, SectionHeading } from "@/components/ui";
 import { PlusIcon, TrashIcon, PencilIcon, InfoIcon } from "@/components/icons";
@@ -107,7 +109,7 @@ export function ExercisePool({
             <span className="text-xs font-semibold uppercase tracking-widest text-muted">
               Type
             </span>
-            <select
+            <Select
               value={category}
               onChange={(e) => setCategory(e.target.value as WorkoutCategory)}
               className={FIELD}
@@ -117,7 +119,7 @@ export function ExercisePool({
                   {CATEGORY_LABEL[c]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           {isWeights && (
@@ -125,7 +127,7 @@ export function ExercisePool({
               <span className="text-xs font-semibold uppercase tracking-widest text-muted">
                 Muscle group
               </span>
-              <select
+              <Select
                 value={muscleGroup ?? ""}
                 onChange={(e) =>
                   setMuscleGroup(e.target.value ? (e.target.value as MuscleGroup) : null)
@@ -141,7 +143,7 @@ export function ExercisePool({
                     deadlift \u2014 it gets its own progress block, named after
                     itself, instead of distorting Back or Legs. */}
                 <option value="">No group &mdash; its own chart</option>
-              </select>
+              </Select>
             </label>
           )}
 
@@ -418,7 +420,7 @@ function PoolRow({ entry }: { entry: PoolEntry }) {
         </span>
       )}
       {choices.length > 1 && (
-        <select
+        <Select
           aria-label={`How ${entry.name} is logged`}
           value={metric}
           disabled={pending}
@@ -430,7 +432,7 @@ function PoolRow({ entry }: { entry: PoolEntry }) {
               {METRIC_LABEL_SHORT[m]}
             </option>
           ))}
-        </select>
+        </Select>
       )}
       <button
         type="button"

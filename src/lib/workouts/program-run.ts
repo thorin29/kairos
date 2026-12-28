@@ -279,6 +279,9 @@ export type ProgramInfo = {
    *  the cycle's last day. */
   lastWeek?: boolean;
   endsOn?: string;
+  /** 5/3/1 (0.912.0): when its 7 weeks end, the 7th week's last day. On the
+   *  first of the two cycles it counts the next one and its 7th week. */
+  spanEndsOn?: string;
   /** v0.875: what's planned after this cycle: the same program again, or
    *  another (its name; it starts the day after `endsOn`). */
   next?: { kind: "continue" | "switch"; key: string; name: string; lifts?: NextLifts } | null;
@@ -344,6 +347,7 @@ async function infoOf(userId: string, p: ActiveProgram, dateISO: string): Promis
     seventh: p.program.seventhKind ?? null,
     lastWeek: week === p.program.weeks && !blockDone && !p.program.maxTest,
     endsOn: addDays(blockStartAfter(p.program, p.blockStartedOn, Math.max(1, blocksDone(p.program, p.blockStartedOn, dateISO, p.holds)), p.holds), -1),
+    ...spanOf(p, dateISO),
     next: nextOf(p),
     maxes: ids.map((id) => ({
       poolExerciseId: id,
@@ -2110,6 +2114,15 @@ export async function programPlanItem(userId: string, today: string): Promise<Pr
     if (last && !n) return { name: p.program.name, endsOn, state: "plan", continuing: false };
   }
   return null;
+}
+
+/** When a 5/3/1 program's 7 weeks end (0.912.0): this cycle's end if it has
+ *  the 7th week, else the next cycle's (3 weeks, then the 7th). */
+function spanOf(p: ActiveProgram, dateISO: string): { spanEndsOn?: string } {
+  const base = programByKey(p.program.key);
+  if (!base?.seventh) return {};
+  const ends = addDays(blockStartAfter(p.program, p.blockStartedOn, Math.max(1, blocksDone(p.program, p.blockStartedOn, dateISO, p.holds)), p.holds), -1);
+  return { spanEndsOn: p.program.seventhKind ? ends : addDays(ends, (base.weeks + 1) * 7) };
 }
 
 /** The next cycle's 7th week (v0.783): 5/3/1 has one every other cycle. */

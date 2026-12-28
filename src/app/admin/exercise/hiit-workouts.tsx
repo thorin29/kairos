@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useRef, useState, useTransition } from "react";
 import { Card, SectionHeading } from "@/components/ui";
 import { PlusIcon, TrashIcon, GripIcon } from "@/components/icons";
@@ -219,7 +221,7 @@ export function HiitWorkouts({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className={CAPTION}>Type</label>
-              <select
+              <Select
                 value={type}
                 onChange={(e) => setType(e.target.value as WorkoutType)}
                 className={`${FIELD} w-full`}
@@ -229,7 +231,7 @@ export function HiitWorkouts({
                     {WORKOUT_TYPE_LABEL[t]}
                   </option>
                 ))}
-              </select>
+              </Select>
               <p className="mt-1 text-xs text-muted">{WORKOUT_TYPE_HINT[type]}</p>
             </div>
             <div>
@@ -387,7 +389,7 @@ export function HiitWorkouts({
               </div>
             )}
             <div className="flex items-center gap-2">
-              <select
+              <Select
                 value={addSel}
                 onChange={(e) => setAddSel(e.target.value)}
                 className={`${FIELD} flex-1`}
@@ -398,7 +400,7 @@ export function HiitWorkouts({
                     {m.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               <button
                 type="button"
                 onClick={addMovement}

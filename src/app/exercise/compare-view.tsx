@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { groupMoves } from "@/lib/workouts/group-moves";
 
 import { useState } from "react";
@@ -256,7 +258,7 @@ function Shell({
     <div className="rounded-2xl border border-hairline bg-surface p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg font-semibold">Compare</h2>
-        <select
+        <Select
           value={current.poolExerciseId}
           onChange={(e) => onPick(e.target.value)}
           className="h-9 rounded-full border border-hairline bg-surface px-3 text-sm outline-none focus:border-accent"
@@ -270,7 +272,7 @@ function Shell({
           ))}
             </optgroup>
           ))}
-        </select>
+        </Select>
       </div>
       {children}
     </div>

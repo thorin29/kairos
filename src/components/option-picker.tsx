@@ -1,13 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Modal } from "@/components/modal";
+import { PickerChevron, PickerList } from "@/components/picker-list";
 
-/**
- * A choice from a list (0.911.0), the way the app's option picker works:
- * a button showing the pick, and a pop-up list to choose from, in place of
- * the browser's own drop-down, which draws a list that matches nothing else.
- */
+/** A choice from a list (0.911.0): a button showing the pick, and the site's picker. */
 export function OptionPicker({
   title,
   value,
@@ -32,36 +28,16 @@ export function OptionPicker({
         className={`inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-hairline bg-surface px-3 text-sm hover:border-accent ${className}`}
       >
         <span className="truncate">{current?.label ?? title}</span>
-        <span aria-hidden className="text-muted">
-          ›
-        </span>
+        <PickerChevron />
       </button>
       {open && (
-        <Modal small title={title} onClose={() => setOpen(false)}>
-          <div role="radiogroup" aria-label={title} className="-my-1 divide-y divide-hairline">
-            {options.map((o) => (
-              <button
-                key={o.key}
-                type="button"
-                role="radio"
-                aria-checked={o.key === value}
-                onClick={() => {
-                  onChange(o.key);
-                  setOpen(false);
-                }}
-                className="flex w-full items-center gap-3 py-2.5 text-left text-[15px]"
-              >
-                <span
-                  aria-hidden
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${o.key === value ? "border-accent" : "border-hairline"}`}
-                >
-                  {o.key === value && <span className="h-2.5 w-2.5 rounded-full bg-accent" />}
-                </span>
-                {o.label}
-              </button>
-            ))}
-          </div>
-        </Modal>
+        <PickerList
+          title={title}
+          value={value}
+          options={options.map((o) => ({ value: o.key, label: o.label }))}
+          onPick={onChange}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );

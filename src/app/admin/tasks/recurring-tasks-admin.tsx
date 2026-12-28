@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useActionState, useState } from "react";
 import { DateField } from "@/components/date-field";
 import { recurLabel } from "@/lib/tasks/recur-rule";
@@ -86,7 +88,7 @@ export function RecurringTasksAdmin({
           </label>
           <label className="block">
             <span className="mb-1 block text-sm font-medium">For</span>
-            <select
+            <Select
               name="userId"
               className="w-full rounded-lg border border-hairline bg-surface px-3 py-2 text-sm"
               defaultValue=""
@@ -99,7 +101,7 @@ export function RecurringTasksAdmin({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
 
@@ -121,7 +123,7 @@ export function RecurringTasksAdmin({
           </label>
           <label className="block">
             <span className="mb-1 block text-sm font-medium">Repeats</span>
-            <select
+            <Select
               value={repeat}
               onChange={(e) => setRepeat(e.target.value)}
               className="rounded-lg border border-hairline bg-surface px-3 py-2 text-sm"
@@ -132,7 +134,7 @@ export function RecurringTasksAdmin({
                 </option>
               ))}
               <option value="CUSTOM">Custom…</option>
-            </select>
+            </Select>
           </label>
           {custom && (
             <label className="block">
@@ -146,7 +148,7 @@ export function RecurringTasksAdmin({
                   onChange={(e) => setEvery(Number(e.target.value))}
                   className="w-20 rounded-lg border border-hairline bg-surface px-3 py-2 text-sm"
                 />
-                <select
+                <Select
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
                   className="rounded-lg border border-hairline bg-surface px-3 py-2 text-sm"
@@ -156,7 +158,7 @@ export function RecurringTasksAdmin({
                       {label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </span>
             </label>
           )}

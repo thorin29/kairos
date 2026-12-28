@@ -1,5 +1,13 @@
 # Decisions
 
+## One picker for every choice list (0.912.0)
+
+The browser's own drop-down matched nothing else on the site, and the app uses one full list everywhere. `Select` takes the place of `<select>` without changing callers: same props and children, and onChange still reads `e.target.value`. Its list is `PickerList`, shared with `OptionPicker` and `SelectField`, so a choice looks the same wherever it is.
+
+## 5/3/1 counts 7 weeks (0.912.0)
+
+5/3/1 Forever runs two 3-week cycles and then the 7th week (deload or training-max test). The data stays as it was, one row per 3-week cycle with the 7th week added to every other one, but the label counts across the span and the card shows when the 7th week ends. On the first cycle that's an estimate: this cycle's end plus the next cycle and the 7th week, without holds not yet taken.
+
 ## A new program brings nothing from the old plan it didn't show (0.911.0)
 
 Switching from 5/3/1 to BBB carried the old plan's rowing on Tuesday and Friday: setup's Cardio step started from every day that had cardio before, and the server kept those days' old rows (named "Rowing"). Setting up a program is building a new schedule, so a new program's cardio and conditioning days now start from the program's own suggestion, and the days ticked get fresh rows. The running program's next cycle still keeps its days as they were. Also: Build my plan's program choice is `OptionPicker` (the app's picker, not the browser's list, and the same "· 4 days" labels as the app); `Modal`/`Popup` reset text alignment; the plan card shows the cycle's end date, since a program runs cycle after cycle and has no end of its own.

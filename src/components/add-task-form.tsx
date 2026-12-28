@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useActionState, useEffect, useRef, useState } from "react";
 import { DateField } from "@/components/date-field";
 import { addTask, type TaskActionState } from "@/lib/actions/tasks";
@@ -63,7 +65,7 @@ export function AddTaskForm({
           <label htmlFor="userId" className="block text-sm font-medium">
             For
           </label>
-          <select
+          <Select
             id="userId"
             name="userId"
             defaultValue={defaultUserId ?? people[0]?.id}
@@ -74,7 +76,7 @@ export function AddTaskForm({
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div>

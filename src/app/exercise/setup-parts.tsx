@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { PRIMARY_BTN, SECONDARY_BTN } from "./buttons";
 import type { WarmupRoutine } from "@/lib/workouts/warmup-library";
 import { MUSCLE_GROUP_LABEL, type MuscleGroup } from "@/lib/workouts/catalog";
@@ -221,7 +223,7 @@ export function OtherDaysStep({
                       {userId && hasWindow(splitOther(item).kind) && <span className="text-muted"> · {pickedShort(item)}</span>}
                     </button>
                     {!userId && splitOther(item).kind.startsWith("strength:") && (
-                      <select
+                      <Select
                         aria-label={`${SETUP_WEEKDAYS[d]} muscle group`}
                         value={splitOther(item).kind.slice(9)}
                         onChange={(e) => onChange(d, joinItems(items.map((x, i) => (i === at ? `strength:${e.target.value}` : x))))}
@@ -232,7 +234,7 @@ export function OtherDaysStep({
                             {MUSCLE_GROUP_LABEL[g as MuscleGroup]}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     )}
                     <button
                       type="button"
@@ -411,13 +413,13 @@ function OtherDayWindow({
           )
         ) : kind.startsWith("strength:") ? (
           <>
-            <select aria-label="Muscle group" value={group} onChange={(e) => { setGroup(e.target.value); setIds([]); }} className={SELECT}>
+            <Select aria-label="Muscle group" value={group} onChange={(e) => { setGroup(e.target.value); setIds([]); }} className={SELECT}>
               {STRENGTH_GROUPS.map((g) => (
                 <option key={g} value={g}>
                   {MUSCLE_GROUP_LABEL[g as MuscleGroup]}
                 </option>
               ))}
-            </select>
+            </Select>
             {!pool ? (
               <p className="text-sm text-muted">Loading…</p>
             ) : (
@@ -503,7 +505,7 @@ export function WarmupStep({
     <div className="space-y-4">
     <label className="flex items-center justify-between gap-3">
       <span className="text-sm font-semibold">Warm-up</span>
-      <select aria-label="Warm-up" value={warmup} onChange={(e) => onWarmup(e.target.value)} className={`${SELECT} max-w-[60%]`}>
+      <Select aria-label="Warm-up" value={warmup} onChange={(e) => onWarmup(e.target.value)} className={`${SELECT} max-w-[60%]`}>
         <option value="none">None</option>
         <option value="">Just a check</option>
         <option value="match">Match the day</option>
@@ -512,7 +514,7 @@ export function WarmupStep({
             {r.name}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
       {perDay && (
         <div className="space-y-1.5">
@@ -648,13 +650,13 @@ function PickRow({
   return (
     <label className="flex items-center justify-between gap-3 py-2">
       <span className="text-sm">{label}</span>
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={SELECT}>
+      <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={SELECT}>
         {options.map(([v, t]) => (
           <option key={v} value={v}>
             {t}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

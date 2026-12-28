@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.911.0";
+export const APP_VERSION = "0.912.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -243,6 +243,13 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.912.0",
+    summary: [
+      "Every drop-down on the site opens the same list as the app: a small pop-up of choices with the current one marked, grouped where the list has groups.",
+      "5/3/1 programs count their 7 weeks: the second cycle runs weeks 4 to 6, then the 7th week, and the program card says when the 7th week ends.",
+    ],
+  },
+  {
     version: "0.911.0",
     summary: [
       "Setting up a new program starts its cardio and conditioning days from the program, not your old plan, and puts in fresh days: nothing comes along that setup didn't show.",
@@ -438,12 +445,6 @@ export const CHANGES: Change[] = [
     version: "0.893.0",
     summary: [
       "Arms pairs and circuits are laid out in the order you do them. Arms days (all but Heavy barbell) alternate a set of each pair: curl, skull crusher, curl, skull crusher. The High-rep dumbbell circuit, Bodyweight 100s, Carry and hold ladder, Sit-up and crunch circuit and Carry medley go round by round. The next set is highlighted. Timers now log and tick the sets they time (holds, McGill, the each-side timer) instead of only filling them in.",
-    ],
-  },
-  {
-    version: "0.892.1",
-    summary: [
-      "Swap day lists each day by what's in it (\"Arms\", \"Chest & legs\") instead of \"Strength\". The Log workout card and a late day's card name a day the same way.",
     ],
   },
 ];

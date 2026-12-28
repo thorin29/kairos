@@ -1429,7 +1429,7 @@ export function weekIntent(program: Program, week: number): Intent {
   return null;
 }
 
-/** "Week 2 of 4", "Week 4 of 4 · light", "Week 6 of 6 · test". */
+/** "Week 2 of 4", "Week 4 of 4 · light", "Week 6 of 6 · test"; 5/3/1 "Week 5 of 7". */
 export function weekLabel(program: Program, week: number): string {
   if (program.maxTest) return "Max test week";
   // The 7th week (v0.783): "7th week · deload", "7th week · test", or just
@@ -1438,6 +1438,13 @@ export function weekLabel(program: Program, week: number): string {
     return `7th week${program.seventhKind === "ask" ? "" : ` \u00b7 ${program.seventhKind}`}`;
   }
   const intent = weekIntent(program, week);
+  // 5/3/1 counts across its 7 weeks (0.912.0): two 3-week cycles, then the
+  // 7th week, so the second cycle runs weeks 4 to 6.
+  if (program.seventh) {
+    const base = program.seventhKind ? program.weeks - 1 : program.weeks;
+    const at = program.seventhKind ? week + base : week;
+    return `Week ${at} of ${base * 2 + 1}${intent === "LIGHT" ? " · light" : intent === "TEST" ? " · test" : ""}`;
+  }
   return `Week ${week} of ${program.weeks}${intent === "LIGHT" ? " · light" : intent === "TEST" ? " · test" : ""}`;
 }
 

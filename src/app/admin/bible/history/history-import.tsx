@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui";
@@ -77,14 +79,14 @@ export function HistoryImport({ people, imports }: { people: { id: string; name:
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">
             <span className="mb-1 block font-medium">Whose history</span>
-            <select value={who} onChange={(e) => changeWho(e.target.value)} className="h-10 w-full rounded-lg border border-hairline bg-surface px-3">
+            <Select value={who} onChange={(e) => changeWho(e.target.value)} className="h-10 w-full rounded-lg border border-hairline bg-surface px-3">
               <option value="family">Family (counts for everyone)</option>
               {people.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="block text-sm">
             <span className="mb-1 block font-medium">Name</span>

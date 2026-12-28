@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useState, useTransition } from "react";
 import { Card } from "@/components/ui";
 import { PlusIcon, TrashIcon, PencilIcon } from "@/components/icons";
@@ -188,7 +190,7 @@ function TypeRow({ type }: { type: EventTypeRow }) {
         {sport && (
           <label className="flex w-full items-center gap-2 text-sm">
             <span className="text-muted">Sport</span>
-            <select
+            <Select
               value={which}
               onChange={(e) => setWhich(e.target.value)}
               aria-label="Which sport"
@@ -200,7 +202,7 @@ function TypeRow({ type }: { type: EventTypeRow }) {
                   {x}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         {sport && (
@@ -217,7 +219,7 @@ function TypeRow({ type }: { type: EventTypeRow }) {
         {sport && (
           <label className="flex w-full items-center gap-2 text-sm">
             <span className="text-muted">Kind</span>
-            <select
+            <Select
               value={kind}
               onChange={(e) => setKind(e.target.value)}
               aria-label="Game, practice or other"
@@ -227,7 +229,7 @@ function TypeRow({ type }: { type: EventTypeRow }) {
               <option value="GAME">Game</option>
               <option value="PRACTICE">Practice</option>
               <option value="OTHER">Other</option>
-            </select>
+            </Select>
           </label>
         )}
         <label className="flex w-full items-center gap-2 text-sm">

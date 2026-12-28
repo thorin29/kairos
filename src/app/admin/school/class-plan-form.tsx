@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DateField } from "@/components/date-field";
@@ -110,14 +112,14 @@ export function ClassPlanForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm">
           <span className="mb-1 block text-muted">Student</span>
-          <select value={studentId} onChange={(e) => setStudentId(e.target.value)} className={`${field} w-full`}>
+          <Select value={studentId} onChange={(e) => setStudentId(e.target.value)} className={`${field} w-full`}>
             {students.length === 0 && <option value="">No students</option>}
             {students.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-muted">Class name</span>
@@ -140,12 +142,12 @@ export function ClassPlanForm({
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-muted">Term</span>
-          <select value={term} onChange={(e) => setTerm(e.target.value as ClassFormInput["term"])} className={`${field} w-full`}>
+          <Select value={term} onChange={(e) => setTerm(e.target.value as ClassFormInput["term"])} className={`${field} w-full`}>
             <option value="both">Both semesters</option>
             <option value="fall">Fall</option>
             <option value="spring">Spring</option>
             <option value="summer">Summer</option>
-          </select>
+          </Select>
         </label>
       </div>
 

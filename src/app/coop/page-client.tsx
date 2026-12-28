@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { Modal } from "@/components/modal";
 
 import { useState, useTransition } from "react";
@@ -506,7 +508,7 @@ function ProposeForm({ people }: { people: CoopData["people"] }) {
           className="h-10 w-full rounded-lg border border-hairline bg-surface px-3 text-sm"
         />
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <Select
             value={who}
             onChange={(e) => setWho(e.target.value)}
             className="h-10 rounded-lg border border-hairline bg-surface px-3 text-sm"
@@ -516,7 +518,7 @@ function ProposeForm({ people }: { people: CoopData["people"] }) {
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
           <button
             type="button"
             disabled={pending || !title.trim()}

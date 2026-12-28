@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useRef, useState, useTransition } from "react";
 import { Card, SectionHeading } from "@/components/ui";
 import { PlusIcon, TrashIcon, GroceryGlyph } from "@/components/icons";
@@ -127,7 +129,7 @@ export function GroceryAdmin({
               placeholder="New catalog item"
               className="h-10 min-w-[10rem] flex-1 rounded-full border border-hairline bg-ground/40 px-4 text-sm outline-none focus:border-accent"
             />
-            <select
+            <Select
               value={itemStore}
               onChange={(e) => setItemStore(e.target.value)}
               className="h-10 rounded-full border border-hairline bg-ground/40 px-3 text-sm outline-none focus:border-accent"
@@ -138,7 +140,7 @@ export function GroceryAdmin({
                   {s.icon.includes(":") ? s.name : `${s.icon} ${s.name}`}
                 </option>
               ))}
-            </select>
+            </Select>
             <button
               type="button"
               onClick={() => {
@@ -454,7 +456,7 @@ function CatalogRow({
           used {item.useCount}×{taken && " · name taken"}
         </p>
       </div>
-      <select
+      <Select
         value={item.defaultStoreId ?? ""}
         onChange={(e) => {
           startTransition(() => setCatalogStore(item.id, e.target.value || null));
@@ -469,7 +471,7 @@ function CatalogRow({
             {s.icon.includes(":") ? s.name : `${s.icon} ${s.name}`}
           </option>
         ))}
-      </select>
+      </Select>
       <button
         type="button"
         onClick={() => startTransition(() => setCatalogActive(item.id, !item.isActive))}

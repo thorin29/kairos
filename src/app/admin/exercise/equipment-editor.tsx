@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useMemo, useState, useTransition } from "react";
 import { Card, SectionHeading } from "@/components/ui";
 import { PlusIcon, TrashIcon } from "@/components/icons";
@@ -206,7 +208,7 @@ export function EquipmentEditor({ items, garageFeet }: { items: EquipmentItem[];
                     {note && <p className="text-xs text-muted">{note}</p>}
                   </div>
                   <div className="flex items-center gap-3">
-                    <select
+                    <Select
                       value={e.unit}
                       aria-label={`${label} unit`}
                       onChange={(ev) => put(key, { unit: ev.target.value as EquipmentItem["unit"] }, e as EquipmentItem)}
@@ -215,7 +217,7 @@ export function EquipmentEditor({ items, garageFeet }: { items: EquipmentItem[];
                       <option value="lb">lb</option>
                       <option value="kg">kg</option>
                       <option value="in">in</option>
-                    </select>
+                    </Select>
                     <Toggle on={e.have} label={`Have ${label}`} onChange={(v) => put(key, { have: v }, e as EquipmentItem)} />
                   </div>
                 </div>

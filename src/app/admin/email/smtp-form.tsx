@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useState, useTransition } from "react";
 import { saveSmtpAction, sendTestEmailAction } from "@/lib/actions/accounts";
 import type {
@@ -114,7 +116,7 @@ export function SmtpForm({ initial }: { initial: SmtpFormValues }) {
 
         <div>
           <label className={labelCls}>Security</label>
-          <select
+          <Select
             value={security}
             onChange={(e) => setSecurity(e.target.value as SmtpSecurity)}
             className={field}
@@ -122,7 +124,7 @@ export function SmtpForm({ initial }: { initial: SmtpFormValues }) {
             <option value="none">None (plaintext)</option>
             <option value="starttls">STARTTLS</option>
             <option value="tls">TLS (implicit)</option>
-          </select>
+          </Select>
         </div>
 
         <div>
@@ -176,7 +178,7 @@ export function SmtpForm({ initial }: { initial: SmtpFormValues }) {
 
         <div>
           <label className={labelCls}>Minimum TLS</label>
-          <select
+          <Select
             value={minTls}
             onChange={(e) => setMinTls(e.target.value as MinTls)}
             className={field}
@@ -185,7 +187,7 @@ export function SmtpForm({ initial }: { initial: SmtpFormValues }) {
             <option value="TLSv1.1">TLS 1.1</option>
             <option value="TLSv1.2">TLS 1.2</option>
             <option value="TLSv1.3">TLS 1.3</option>
-          </select>
+          </Select>
         </div>
 
         <div>

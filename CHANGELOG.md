@@ -2,6 +2,11 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.912.0
+
+- Drop-downs: one picker everywhere. `components/select.tsx` is a drop-in for `<select>` (same props, `<option>`/`<optgroup>` children, `e.target.value`, a hidden input with `name`) that opens `PickerList` (`components/picker-list.tsx`), a small Modal of radio rows. `OptionPicker` and `SelectField` use the same list. All 92 `<select>`s switched.
+- 5/3/1's 7 weeks: `weekLabel` counts across both cycles and the 7th week ("Week 5 of 7"); the program info has `spanEndsOn`, the 7th week's last day, shown on the program card as "7th week ends".
+
 ## 0.911.0
 
 - `startProgram`: a new program (not the running one's next cycle) creates fresh Cardio and Conditioning rows on the days picked instead of reusing the old plan's rows on those days. Setup (web and app) starts a new program's cardio and conditioning days from the program's suggestion, not `currentExtras`.

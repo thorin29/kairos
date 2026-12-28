@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { dayLabel, parsePlanText } from "@/lib/bible/plan-edit";
@@ -81,7 +83,7 @@ export function PlanImport({
           />
         </label>
         {target.scope === "family" && plans.length > 0 && (
-          <select
+          <Select
             aria-label="Import into"
             value={into}
             onChange={(e) => setInto(e.target.value)}
@@ -93,7 +95,7 @@ export function PlanImport({
                 Into {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </div>
 

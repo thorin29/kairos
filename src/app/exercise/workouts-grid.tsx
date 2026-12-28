@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { groupMoves } from "@/lib/workouts/group-moves";
 
 import { ExtraLiftsCard } from "./lift-more";
@@ -1806,7 +1808,7 @@ export function CustomWorkoutForm({
           }
         >
           <label className={CAPTION}>Type</label>
-          <select
+          <Select
             value={category}
             onChange={(e) => changeCategory(e.target.value as WorkoutCategory)}
             className={FIELD}
@@ -1816,12 +1818,12 @@ export function CustomWorkoutForm({
                 {CATEGORY_LABEL[c]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         {showRecordChoice && (
           <div className="col-span-2">
             <label className={CAPTION}>Record</label>
-            <select
+            <Select
               value={metric}
               onChange={(e) => setMetric(e.target.value as Metric)}
               className={FIELD}
@@ -1831,7 +1833,7 @@ export function CustomWorkoutForm({
                   {METRIC_LABEL[m]}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
         {!isHiit && isPoolCat && !showRecordChoice && (
@@ -1844,7 +1846,7 @@ export function CustomWorkoutForm({
               </p>
             ) : (
               <div className="flex items-center gap-1">
-              <select
+              <Select
                 value={poolId}
                 onChange={(e) => setPoolId(e.target.value)}
                 className={`${FIELD} min-w-0 flex-1`}
@@ -1871,7 +1873,7 @@ export function CustomWorkoutForm({
                         {o.name}
                       </option>
                     ))}
-              </select>
+              </Select>
               {(() => {
                 const o = options.find((x) => x.id === poolId);
                 return o ? <MovementInfo name={o.name} about={o.about} /> : null;
@@ -2123,7 +2125,7 @@ export function HiitBuilder({
     <div className="space-y-4">
       <div className={SECTION_CARD}>
         <p className={SECTION_LABEL}>Workout</p>
-        <select
+        <Select
           value={sel}
           onChange={(e) => setSel(e.target.value)}
           className={`${FIELD} w-full`}
@@ -2156,7 +2158,7 @@ export function HiitBuilder({
               ))}
             </optgroup>
           )}
-        </select>
+        </Select>
 
       {isNew ? (
           <div className="grid grid-cols-2 gap-3">
@@ -2171,7 +2173,7 @@ export function HiitBuilder({
             </div>
             <div>
               <label className={CAPTION}>Type</label>
-              <select
+              <Select
                 value={type}
                 onChange={(e) => setType(e.target.value as WorkoutType)}
                 className={`${FIELD} w-full`}
@@ -2181,7 +2183,7 @@ export function HiitBuilder({
                     {WORKOUT_TYPE_LABEL[t]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
       ) : (

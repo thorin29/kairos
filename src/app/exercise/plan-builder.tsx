@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { Modal } from "@/components/modal";
 
 import { rotationKindOf, rotationLabel } from "@/lib/workouts/core-library";
@@ -375,7 +377,7 @@ function DayRow({
           </button>
         )}
         {otherDaysWithWork.length > 0 && (
-          <select
+          <Select
             value=""
             onChange={(e) => {
               if (e.target.value !== "") copyFrom(Number(e.target.value));
@@ -388,7 +390,7 @@ function DayRow({
                 {DAY_NAMES[p.day]}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </div>
 
@@ -434,7 +436,7 @@ function DayRow({
                       <span className="min-w-0 flex-1 truncate">{e.tracked ? e.name : `${e.name} (no log)`}</span>
                       <MovementInfo name={e.name} about={pool.find((p) => p.id === e.poolExerciseId)?.about} />
                       {e.tracked && (
-                        <select
+                        <Select
                           aria-label={`Sets for ${e.name}`}
                           value={schemeChoiceKey(e.scheme)}
                           onChange={(ev) =>
@@ -453,7 +455,7 @@ function DayRow({
                               {c.label}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       )}
                     </li>
                   ))}
@@ -662,7 +664,7 @@ function AddWorkoutModal({
             <label className="mb-1 block text-xs font-semibold uppercase tracking-widest text-muted">
               Category
             </label>
-            <select
+            <Select
               value={rest ? "REST" : category}
               onChange={(e) => {
                 const v = e.target.value;
@@ -681,7 +683,7 @@ function AddWorkoutModal({
                   {CATEGORY_LABEL[c]}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {!rest && isWeights && (
@@ -689,7 +691,7 @@ function AddWorkoutModal({
               <label className="mb-1 block text-xs font-semibold uppercase tracking-widest text-muted">
                 Muscle group
               </label>
-              <select
+              <Select
                 value={muscle ?? ""}
                 onChange={(e) =>
                   changeMuscle(e.target.value ? (e.target.value as MuscleGroup) : null)
@@ -705,7 +707,7 @@ function AddWorkoutModal({
                     deadlift. Movements that refuse to sit in one group get
                     their own progress block, titled with their own name. */}
                 <option value="">No group — its own chart</option>
-              </select>
+              </Select>
             </div>
           )}
 
@@ -755,7 +757,7 @@ function AddWorkoutModal({
               <label className="mb-1 block text-xs font-semibold uppercase tracking-widest text-muted">
                 Workout
               </label>
-              <select
+              <Select
                 value={hiitId}
                 onChange={(e) => setHiitId(e.target.value)}
                 className="h-10 w-full rounded-xl border border-hairline bg-surface px-3 text-sm outline-none focus:border-accent"
@@ -780,7 +782,7 @@ function AddWorkoutModal({
                     ))}
                   </optgroup>
                 )}
-              </select>
+              </Select>
             </div>
           ) : category === "WARMUP" || category === "MOBILITY" || category === "STRETCHING" ? (
             <WarmupChooser
@@ -859,7 +861,7 @@ function AddWorkoutModal({
                             Log a metric
                           </label>
                           {p.tracked && choices.length > 1 && (
-                            <select
+                            <Select
                               value={p.metric}
                               onChange={(e) =>
                                 setMetric(o.id, e.target.value as Metric)
@@ -871,7 +873,7 @@ function AddWorkoutModal({
                                   {METRIC_LABEL_SHORT[m]}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           )}
                           {p.tracked && choices.length === 1 && (
                             <span className="text-xs text-muted">
@@ -879,7 +881,7 @@ function AddWorkoutModal({
                             </span>
                           )}
                           {isWeights && p.tracked && p.metric === "WEIGHT" && (
-                            <select
+                            <Select
                               aria-label={`Sets for ${o.name}`}
                               value={p.scheme}
                               onChange={(e) =>
@@ -892,7 +894,7 @@ function AddWorkoutModal({
                                   {c.label}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           )}
                         </div>
                       )}

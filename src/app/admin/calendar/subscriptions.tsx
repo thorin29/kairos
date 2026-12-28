@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useActionState, useState, useTransition } from "react";
 import {
   addCalendar,
@@ -118,7 +120,7 @@ export function Subscriptions({
             >
               Whose
             </label>
-            <select id="userId" name="userId" required className={`${field} w-full select-caret`}>
+            <Select id="userId" name="userId" required className={`${field} w-full select-caret`}>
               <option value="">Choose</option>
               <option value="family">Family (shared)</option>
               {people.map((p) => (
@@ -126,7 +128,7 @@ export function Subscriptions({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="w-full">
@@ -263,7 +265,7 @@ export function Subscriptions({
                 {s.sportWorkout && (
                   <label className="mt-1 flex items-center gap-2 pl-[1.375rem] text-xs text-muted">
                     Sport
-                    <select
+                    <Select
                       value={s.sport ?? ""}
                       disabled={busy}
                       onChange={(e) => startTransition(() => void setCalendarSportName(s.id, e.target.value || null))}
@@ -276,7 +278,7 @@ export function Subscriptions({
                           {x}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 )}
                 <label className="mt-1 flex items-center gap-2 text-xs text-muted">
@@ -341,7 +343,7 @@ export function Subscriptions({
                         <label className="block text-xs font-medium text-muted">
                           Belongs to
                         </label>
-                        <select
+                        <Select
                           value={draftOwner}
                           onChange={(e) => setDraftOwner(e.target.value)}
                           className="mt-1 h-9 w-full rounded-full border border-hairline bg-surface px-4 text-sm select-caret"
@@ -352,7 +354,7 @@ export function Subscriptions({
                               {p.name}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                         <p className="mt-2 text-xs font-medium text-muted">
                           Also shared with
                         </p>

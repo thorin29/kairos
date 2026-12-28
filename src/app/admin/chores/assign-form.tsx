@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useActionState, useEffect, useRef } from "react";
 import { assignChore, type ChoreActionState } from "@/lib/actions/chores";
 import { PlusIcon } from "@/components/icons";
@@ -31,28 +33,28 @@ export function AssignForm({
           <label htmlFor="choreId" className="mb-1.5 block text-sm font-medium">
             Chore
           </label>
-          <select id="choreId" name="choreId" required className={`${field} w-full`}>
+          <Select id="choreId" name="choreId" required className={`${field} w-full`}>
             <option value="">Choose a chore</option>
             {chores.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.title}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="min-w-[9rem]">
           <label htmlFor="userId" className="mb-1.5 block text-sm font-medium">
             Who
           </label>
-          <select id="userId" name="userId" required className={`${field} w-full`}>
+          <Select id="userId" name="userId" required className={`${field} w-full`}>
             <option value="">Choose</option>
             {people.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="min-w-[10rem]">
@@ -62,7 +64,7 @@ export function AssignForm({
           >
             Day due
           </label>
-          <select
+          <Select
             id="dayOfWeek"
             name="dayOfWeek"
             required
@@ -74,7 +76,7 @@ export function AssignForm({
                 {d}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <button

@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useState, useTransition } from "react";
 import { addTaskFull } from "@/lib/actions/tasks";
 import { DateField } from "@/components/date-field";
@@ -170,7 +172,7 @@ export function TaskFormPopup({
                   onChange={(e) => setCustom((c) => ({ ...c, amount: Number(e.target.value) || 1 }))}
                   className="tabular h-10 w-20 rounded-xl border border-hairline bg-surface px-2 text-center outline-none focus:border-accent"
                 />
-                <select
+                <Select
                   value={custom.unit}
                   onChange={(e) => setCustom((c) => ({ ...c, unit: Number(e.target.value) }))}
                   className="h-10 rounded-xl border border-hairline bg-surface px-2 outline-none focus:border-accent"
@@ -179,7 +181,7 @@ export function TaskFormPopup({
                   <option value={60}>hours</option>
                   <option value={1440}>days</option>
                   <option value={10080}>weeks</option>
-                </select>
+                </Select>
                 <span className="text-muted">before</span>
                 <button
                   type="button"
@@ -321,12 +323,12 @@ export function TaskFormPopup({
                 onChange={(e) => setEvery(Math.max(1, Number(e.target.value) || 1))}
                 className="tabular h-10 w-16 rounded-xl border border-hairline bg-surface px-2 text-center outline-none focus:border-accent"
               />
-              <select value={freq} onChange={(e) => setFreq(e.target.value)} className="h-10 rounded-xl border border-hairline bg-surface px-2 outline-none focus:border-accent">
+              <Select value={freq} onChange={(e) => setFreq(e.target.value)} className="h-10 rounded-xl border border-hairline bg-surface px-2 outline-none focus:border-accent">
                 <option value="DAILY">{interval === 1 ? "day" : "days"}</option>
                 <option value="WEEKLY">{interval === 1 ? "week" : "weeks"}</option>
                 <option value="MONTHLY">{interval === 1 ? "month" : "months"}</option>
                 <option value="YEARLY">{interval === 1 ? "year" : "years"}</option>
-              </select>
+              </Select>
             </div>
             {freq === "WEEKLY" && (
               <div className="flex gap-1">

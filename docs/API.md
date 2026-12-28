@@ -1587,6 +1587,8 @@ as planned"). Otherwise `legs:light`, `legs:swap`, `swap:<dow>`, `dismiss`.
 v0.875: Plan what's next. Program info adds `seventh` ("ask" | "deload" |
 "test" | null), `lastWeek` (the cycle's last week under way), `endsOn` (its
 last day) and `next` ({kind: "continue" | "switch", key, name} or null).
+0.912.0: 5/3/1 programs add `spanEndsOn`, the 7th week's last day (on the
+first of the two cycles, counted ahead), and `label` counts across the 7 weeks.
 `POST workouts/programs/start` takes `plan: true` with `programId`: the setup
 is saved to start by itself once that program's cycle ends (in its last week
 or after; 400 otherwise). Continue or clear:

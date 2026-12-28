@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { Modal } from "@/components/modal";
 
 import { useMemo, useRef, useState, useTransition } from "react";
@@ -198,7 +200,7 @@ export function ChoreCards({
             <p className="text-sm text-muted">{editing.chore}</p>
 
             <label className="mb-1.5 block text-sm font-medium">Who does it</label>
-            <select
+            <Select
               value={editing.userId}
               onChange={(e) => setEditing({ ...editing, userId: e.target.value })}
               className="mb-4 h-11 w-full rounded-full border border-hairline bg-ground/40 px-4 outline-none focus:border-accent"
@@ -208,7 +210,7 @@ export function ChoreCards({
                   {person.name}
                 </option>
               ))}
-            </select>
+            </Select>
 
             <label className="mb-1.5 block text-sm font-medium">Which day</label>
             <div className="mb-6 flex flex-wrap gap-1.5">

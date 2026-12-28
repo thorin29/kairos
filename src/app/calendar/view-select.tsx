@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useRouter } from "next/navigation";
 
 /** Day/Week/Month as a compact dropdown that navigates on change. */
@@ -12,7 +14,7 @@ export function CalendarViewSelect({
 }) {
   const router = useRouter();
   return (
-    <select
+    <Select
       aria-label="Calendar view"
       value={view}
       onChange={(e) => {
@@ -26,6 +28,6 @@ export function CalendarViewSelect({
           {o.label}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }

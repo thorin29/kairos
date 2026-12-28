@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useState, useTransition } from "react";
 import { assignAnytimeChore } from "@/lib/actions/chores";
 import { PlusIcon } from "@/components/icons";
@@ -50,7 +52,7 @@ export function AnytimeForm({
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[14rem] flex-1">
           <label className="mb-1.5 block text-sm font-medium">Chore</label>
-          <select
+          <Select
             value={choreId}
             onChange={(e) => setChoreId(e.target.value)}
             className={`${field} w-full`}
@@ -61,12 +63,12 @@ export function AnytimeForm({
                 {c.title}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="min-w-[9rem]">
           <label className="mb-1.5 block text-sm font-medium">Who</label>
-          <select
+          <Select
             value={userId}
             onChange={(e) => setUserId(e.target.value)}
             className={`${field} w-full`}
@@ -77,12 +79,12 @@ export function AnytimeForm({
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="min-w-[10rem]">
           <label className="mb-1.5 block text-sm font-medium">How often</label>
-          <select
+          <Select
             value={intervalWeeks}
             onChange={(e) => setIntervalWeeks(Number(e.target.value))}
             className={`${field} w-full`}
@@ -92,7 +94,7 @@ export function AnytimeForm({
                 {f.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <button

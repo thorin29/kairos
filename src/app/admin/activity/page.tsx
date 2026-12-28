@@ -1,3 +1,4 @@
+import { Select } from "@/components/select";
 import Link from "next/link";
 import { AdminBack } from "@/components/admin-back";
 import { Avatar } from "@/components/avatar";
@@ -113,7 +114,7 @@ export default async function ActivityPage({
         <label className="sr-only" htmlFor="who">
           Person
         </label>
-        <select id="who" name="who" defaultValue={who} className={SELECT}>
+        <Select id="who" name="who" defaultValue={who} className={SELECT}>
           <option value="">Everyone</option>
           {people
             .filter((p) => p.kind === "PARENT")
@@ -122,18 +123,18 @@ export default async function ActivityPage({
                 {p.displayName ?? p.name}
               </option>
             ))}
-        </select>
+        </Select>
         <label className="sr-only" htmlFor="area">
           Area
         </label>
-        <select id="area" name="area" defaultValue={area} className={SELECT}>
+        <Select id="area" name="area" defaultValue={area} className={SELECT}>
           <option value="">All areas</option>
           {areas.map((a) => (
             <option key={a} value={a}>
               {a}
             </option>
           ))}
-        </select>
+        </Select>
         <label className="sr-only" htmlFor="q">
           Search
         </label>

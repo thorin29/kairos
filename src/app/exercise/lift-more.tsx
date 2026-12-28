@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 /**
  * Lift more (v0.903): the card after the day's last lift that adds a few
  * more lifts for that muscle group to the day only, and Your plan's Extra
@@ -229,7 +231,7 @@ function ExtraListPage({
           <label className="mt-2 flex items-center gap-2 text-sm">
             <PlusIcon className="h-4 w-4 text-accent" />
             <span className="sr-only">Add a lift</span>
-            <select
+            <Select
               value=""
               onChange={(e) => {
                 const c = left.find((x) => x.id === e.target.value);
@@ -243,7 +245,7 @@ function ExtraListPage({
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         {list.saved && (

@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useState, useTransition } from "react";
 import { DateField } from "@/components/date-field";
 import { CheckIcon } from "@/components/icons";
@@ -161,7 +163,7 @@ export function PromptCard({
             className={INPUT}
           />
           <div className="flex gap-1.5">
-            <select
+            <Select
               value={type}
               onChange={(e) => setType(e.target.value)}
               className={INPUT}
@@ -171,7 +173,7 @@ export function PromptCard({
                   {SCHOOL_TYPE_LABEL[t]}
                 </option>
               ))}
-            </select>
+            </Select>
             <DateField
               value={due}
               onChange={setDue}

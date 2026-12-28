@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useState, useTransition } from "react";
 import { DateField } from "@/components/date-field";
 import { addCollaborativeChore } from "@/lib/actions/chores";
@@ -71,7 +73,7 @@ export function CollaborativeForm({
 
       <div>
         <label className="mb-1.5 block text-sm font-medium">Chore</label>
-        <select
+        <Select
           value={choreId}
           onChange={(e) => setChoreId(e.target.value)}
           className={`${field} w-full sm:max-w-sm`}
@@ -82,7 +84,7 @@ export function CollaborativeForm({
               {c.title}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div>
@@ -117,7 +119,7 @@ export function CollaborativeForm({
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <label className="mb-1.5 block text-sm font-medium">Day</label>
-          <select
+          <Select
             value={dayOfWeek}
             onChange={(e) => setDayOfWeek(Number(e.target.value))}
             className={field}
@@ -127,12 +129,12 @@ export function CollaborativeForm({
                 {name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div>
           <label className="mb-1.5 block text-sm font-medium">How often</label>
-          <select
+          <Select
             value={intervalWeeks}
             onChange={(e) => setIntervalWeeks(Number(e.target.value))}
             className={field}
@@ -142,7 +144,7 @@ export function CollaborativeForm({
                 {f.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div>

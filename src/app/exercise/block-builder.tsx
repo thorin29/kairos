@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { useMemo, useState, type ReactNode } from "react";
 import { Modal } from "./plan-file-panel";
 import { MovementInfo } from "@/components/movement-info";
@@ -232,7 +234,7 @@ export function BlockBuilder({
                 return (
                   <label key={dow} className="flex items-center justify-between gap-3 border-t border-hairline py-2 text-sm first:border-t-0">
                     <span>{DAY_NAMES[dow]}</span>
-                    <select
+                    <Select
                       aria-label={DAY_NAMES[dow]}
                       value={String(v)}
                       onChange={(e) => {
@@ -247,7 +249,7 @@ export function BlockBuilder({
                         </option>
                       ))}
                       <option value="rest">—</option>
-                    </select>
+                    </Select>
                   </label>
                 );
               })}

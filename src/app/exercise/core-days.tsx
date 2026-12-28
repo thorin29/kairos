@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/select";
+
 import { MovementInfo } from "@/components/movement-info";
 import { useEffect, useState, useTransition } from "react";
 import { InfoIcon, PencilIcon, PlusIcon, TrashIcon } from "@/components/icons";
@@ -275,7 +277,7 @@ export function CoreWorkoutEditor({
         {rows.map((r, i) => (
           <div key={i} className="space-y-2 rounded-xl border border-hairline p-2.5">
             <div className="flex items-center gap-2">
-              <select
+              <Select
                 value={r.poolExerciseId}
                 aria-label="Movement"
                 onChange={(e) => {
@@ -295,7 +297,7 @@ export function CoreWorkoutEditor({
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               <button
                 type="button"
                 onClick={() => setRows((x) => x.filter((_, j) => j !== i))}
@@ -306,7 +308,7 @@ export function CoreWorkoutEditor({
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 text-sm">
-              <select
+              <Select
                 value={r.kind}
                 aria-label="Logged as"
                 onChange={(e) => set(i, { kind: e.target.value as CoreKind })}
@@ -317,7 +319,7 @@ export function CoreWorkoutEditor({
                     {CORE_KIND_LABEL[k]}
                   </option>
                 ))}
-              </select>
+              </Select>
               <input
                 inputMode="numeric"
                 value={r.sets}
