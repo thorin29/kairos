@@ -423,6 +423,24 @@ export async function answerMaxTest(userId: string, programId: string | null, us
 
 /** Each planned program lift's raise step: 10 lb lower body, 5 upper; half in kg. */
 /**
+ * What switching program now carries (0.905.1): a running program whose cycle
+ * ended, with nobody choosing what's next, hands on its training maxes with
+ * the end-of-cycle suggestions applied, the same numbers Continue would use.
+ * By program key, then lift.
+ */
+export async function endOfCycleRaises(userId: string): Promise<Record<string, Record<string, { suggest: number; reason: string }>>> {
+  const today = todayISO();
+  const out: Record<string, Record<string, { suggest: number; reason: string }>> = {};
+  for (const p of await loadActivePrograms(userId)) {
+    if (p.program.maxTest || blocksDone(p.program, p.blockStartedOn, today, p.holds) === 0) continue;
+    if (!Object.keys(p.trainingMaxes).length) continue;
+    const { check } = await cycleCheck(userId, p, await raiseSteps(userId, p.program));
+    out[p.program.key] = Object.fromEntries(check.map((c) => [c.poolExerciseId, { suggest: c.suggest, reason: c.reason }]));
+  }
+  return out;
+}
+
+/**
  * What's next at the end of a cycle (v0.748): each main lift's suggestion
  * from the cycle just finished, and a harder program when it felt easy.
  * 5/3/1-style lifts go by the heaviest set (the + set) of the last heavy
@@ -2004,7 +2022,17 @@ export async function startPlannedPrograms(): Promise<void> {
         }
         continue;
       }
-      const res = await startProgram(r.userId, { ...p.nextPlan.input, programId: p.id });
+      // A switch planned in the last week (0.905.1) saved the training maxes
+      // before the cycle ended: one still equal to the old program's carries
+      // on raised, as switching by hand now would; one set by hand stays.
+      const input = { ...p.nextPlan.input, programId: p.id };
+      const raises = (await endOfCycleRaises(r.userId))[p.program.key] ?? {};
+      if (input.maxes) {
+        input.maxes = Object.fromEntries(
+          Object.entries(input.maxes).map(([id, w]) => [id, w === p.trainingMaxes[id] && raises[id] ? w + raises[id].suggest : w]),
+        );
+      }
+      const res = await startProgram(r.userId, input);
       if (res !== "ok") {
         // A plan that can't start (a lift gone, say) is dropped; the person picks again.
         await prisma.personProgram.update({ where: { id: p.id }, data: { nextPlan: Prisma.DbNull } });

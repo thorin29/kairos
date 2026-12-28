@@ -9,6 +9,7 @@ import { cleanPlanScheme, parseScheme, programByKey, schemeKey, stepFor, targets
 import type { StartDay, StartLift, StartPreviewInput } from "@/lib/workouts/start-text";
 export type { StartDay, StartLift, StartPreviewInput } from "@/lib/workouts/start-text";
 export { startNumbers } from "@/lib/workouts/start-text";
+import { carriedFrom } from "@/lib/workouts/start-text";
 import {
   bestStrength,
   START_RIR,
@@ -124,13 +125,20 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
   // Training maxes to carry: from a running program whose main lifts work off one.
   // The Max test week's (v0.869) are its results as answered, and also set
   // where a rep-scheme lift starts.
-  const carry = new Map<string, { tm: number; program: string; test: boolean }>();
+  const carry = new Map<string, { tm: number; program: string; test: boolean; was?: number; reason?: string }>();
+  // A cycle that ended (0.905.1): its maxes go on raised, as Continue would.
+  const ended = actives.length
+    ? await import("@/lib/workouts/program-run").then((m) => m.endOfCycleRaises(userId)).catch(() => ({}) as Record<string, Record<string, { suggest: number; reason: string }>>)
+    : {};
   for (const a of actives) {
     const p = programByKey(a.programKey);
     if (!p || p.key === program.key || !p.days.some((d) => d.roles.some((r) => r.main && (r.scheme.kind === "WAVE" || r.scheme.kind === "MAX")))) continue;
     if (a.trainingMaxes && typeof a.trainingMaxes === "object") {
       for (const [id, v] of Object.entries(a.trainingMaxes as Record<string, unknown>)) {
-        if (typeof v === "number" && v > 0 && !carry.has(id)) carry.set(id, { tm: v, program: p.name, test: !!p.maxTest });
+        if (typeof v !== "number" || v <= 0 || carry.has(id)) continue;
+        const raise = ended[p.key]?.[id];
+        if (raise && raise.suggest !== 0) carry.set(id, { tm: v + raise.suggest, program: p.name, test: !!p.maxTest, was: v, reason: raise.reason });
+        else carry.set(id, { tm: v, program: p.name, test: !!p.maxTest, ...(raise ? { was: v, reason: raise.reason } : {}) });
       }
     }
   }
@@ -178,7 +186,7 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
         from = "As you set it.";
       } else if (carried) {
         value = carried.tm;
-        from = `Carried from ${carried.program}.`;
+        from = carriedFrom(carried);
       } else if (strength) {
         value = trainingMaxFromStrength(strength, unit);
         from = `90% of your estimate from ${strengthSource(strength)}${older}.`;

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.905.0";
+export const APP_VERSION = "0.905.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -242,6 +242,13 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.905.1",
+    summary: [
+      "Switching program after a 5/3/1 cycle ends now starts from the raised training maxes, the same ones Continue suggests. Before, the raise was lost unless you typed it in. A switch planned in the last week gets the raise too.",
+      "The end-of-cycle button reads Switch program.",
+    ],
+  },
+  {
     version: "0.905.0",
     summary: [
       "A program's other days can hold more than one add: Core plus Isometric on Wednesday, Arms plus Mobility on Saturday. Tap + Add another in setup, up to four a day.",
@@ -428,14 +435,6 @@ export const CHANGES: Change[] = [
     version: "0.886.1",
     summary: [
       "Import history: the file picker is a proper Choose file button, with the file's name beside it.",
-    ],
-  },
-  {
-    version: "0.886.0",
-    summary: [
-      "Bible reading history: Admin → Bible → Import history brings in reading from before Kairos for the family or one person, from a simple file (one line per day). A preview shows what it adds and anything already in Kairos for those dates; each import can be removed. History counts toward times read, milestones and finished plans, and never changes a plan's progress.",
-      "Each person's Bible progress now shows lifetime totals: times through the whole Bible, each testament and each book, plus books and chapters read. It counts the family's reading as well as their own; their progress bars still follow their own plan.",
-      "Log a reading: on your Bible progress, log a passage read outside any plan, on any day. It counts toward times read and never changes your plan.",
     ],
   },
 ];

@@ -1,5 +1,9 @@
 # Decisions
 
+## Switching carries the end-of-cycle raise (0.905.1)
+
+A finished cycle earns its raise whatever comes next: Wendler raises the training max at the end of each cycle and runs the next template, BBB included, off the new number. The raise used to live only in Continue, so switching dropped it. The carry now uses the same check the What's next window shows, so the two can't disagree. A planned switch saved its maxes before the cycle ended; at start, a max still equal to the old program's is raised, and one the person changed is left alone.
+
 ## Several adds a day, and Mobility rotation (0.905.0)
 
 An other day's value is a `;`-joined list rather than a new field, so old plans, the API and the review read unchanged when a day holds one add. One add per kind keeps the plan rows unambiguous when reading a day back (`otherKindOf`); two rows of the same kind read as As it is. Four is the cap: past that the day is a full workout and belongs in Build my plan.

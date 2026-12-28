@@ -1178,7 +1178,7 @@ function ProgramList({
 /**
  * What's next at the end of a cycle (v0.748): each main lift with the
  * suggested raise or "Same" (tap to change), Continue (the next cycle, every
- * other day as it is) or New plan (starts over). When the cycle felt easy, a
+ * other day as it is) or Switch program (0.905.1). When the cycle felt easy, a
  * harder program to preview.
  */
 export function WhatsNext({
@@ -1289,7 +1289,7 @@ export function WhatsNext({
             <p className="text-xs text-muted">You just tested your training maxes. A deload week first usually gives better numbers.</p>
           )}
           <button type="button" onClick={onNewPlan} className={`${QUIET} justify-center`}>
-            New plan · starts over
+            Switch program
           </button>
         </div>
       </div>

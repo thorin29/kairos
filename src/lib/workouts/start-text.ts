@@ -80,3 +80,13 @@ export function startNumbers(days: StartDay[]): { maxes: Record<string, number>;
   }
   return { maxes, startWeights };
 }
+
+/** Where a carried training max came from (0.905.1): as it was, or with the
+ *  ended cycle's raise, hold or drop applied. */
+export function carriedFrom(c: { tm: number; program: string; was?: number; reason?: string }): string {
+  const f = (w: number) => (Number.isInteger(w) ? String(w) : w.toFixed(1));
+  if (c.was == null) return `Carried from ${c.program}.`;
+  if (c.tm === c.was) return `Carried from ${c.program}, held for the next cycle (${c.reason}).`;
+  const d = c.tm - c.was;
+  return `Carried from ${c.program}: ${f(c.was)} ${d > 0 ? "+" : "\u2212"}${f(Math.abs(d))} for the next cycle (${c.reason}).`;
+}

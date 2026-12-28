@@ -2,6 +2,11 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.905.1
+
+- A new program's training maxes carried from a running program whose cycle ended (What's next not chosen) get that cycle's suggested raise, hold or drop (`endOfCycleRaises`); the start preview says so ("Carried from 5/3/1: 170 +5 for the next cycle"). A planned switch applies it at start to maxes still equal to the old program's.
+- What's next: "New plan · starts over" reads "Switch program".
+
 ## 0.905.0
 
 - Other days take several adds. `other` values in the setup payload join items with `;` (`core@a,b|test;iso@c`), up to four, one per kind; Rest, Skip and As it is stay single. Each item makes its own plan row.
