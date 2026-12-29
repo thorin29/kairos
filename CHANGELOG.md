@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.915.0
+
+- BBB 5 × 10 with another lift (a variation). Scheme `SUPP` ("supp:5x10@50", `supplementalScheme`), `targetsFor` gives its sets from its own training max (none in a light, test or 7th week) and `noSupplemental` drops the main lift's own 5 × 10. `PersonProgram.supplemental` (migration 220) holds `{ <lift>: { of, tm } }`; `startProgram` plans it after the main lift with `programRole` "<role>:supp" from `picks["<day>:<role>:supp"]`, its max from `maxes` (else what it had, else 85%). It moves with its main lift in `nextBlock` and a next cycle; `setTrainingMax` sets it. Preview, `currentSetup`, versions and program info carry it. Setup: a "5 × 10" picker under each BBB main lift and its row on Maxes; the program card lists it. Tests: test/bbb-supplemental.test.ts, test/bbb-supplemental-db.test.ts.
+
 ## 0.914.0
 
 - Plan builder: with no end date, Ends reads "No end set · <program> 7th week ends <date>" (or "cycle ends"), from `loadProgramsFor`. Display only.

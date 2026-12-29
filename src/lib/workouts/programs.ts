@@ -67,7 +67,10 @@ export type Scheme =
   | { kind: "REPS"; reps: number[] }
   /** Speed sets (PHAT's volume days, v0.903): `sets` × `reps` at `pct`% of
    *  the weight lately lifted for 3–5 reps, moved fast. Stored "speed:6x3@65". */
-  | { kind: "SPEED"; sets: number; reps: number; pct: number };
+  | { kind: "SPEED"; sets: number; reps: number; pct: number }
+  /** BBB's 5 × 10 done with another lift (0.915.0, a variation): `sets` ×
+   *  `reps` at `pct`% of that lift's own training max. Stored "supp:5x10@50". */
+  | { kind: "SUPP"; sets: number; reps: number; pct: number };
 
 export function schemeKey(s: Scheme): string {
   if (s.kind === "WAVE") return s.start ? `wave:${s.start}` : "wave";
@@ -85,6 +88,7 @@ export function schemeKey(s: Scheme): string {
   if (s.kind === "TRAIN") return `train:${s.sets}`;
   if (s.kind === "REPS") return `reps:${s.reps.join("-")}`;
   if (s.kind === "SPEED") return `speed:${s.sets}x${s.reps}@${s.pct}`;
+  if (s.kind === "SUPP") return `supp:${s.sets}x${s.reps}@${s.pct}`;
   return `same:${s.sets}x${s.reps}`;
 }
 
@@ -110,6 +114,8 @@ export function parseScheme(raw: string | null | undefined): Scheme | null {
     }
     const sp = /^speed:(\d{1,2})x(\d{1,2})@(\d{2})$/.exec(raw);
     if (sp && +sp[1] >= 1 && +sp[2] >= 1 && +sp[3] >= 40 && +sp[3] <= 90) return { kind: "SPEED", sets: +sp[1], reps: +sp[2], pct: +sp[3] };
+    const su = /^supp:(\d{1,2})x(\d{1,2})@(\d{2})$/.exec(raw);
+    if (su && +su[1] >= 1 && +su[2] >= 1 && +su[3] >= 30 && +su[3] <= 90) return { kind: "SUPP", sets: +su[1], reps: +su[2], pct: +su[3] };
   }
   let o: RegExpExecArray | null = /^ladder:([1-9])$/.exec(raw);
   if (o) return { kind: "LADDER", cap: +o[1] };
@@ -163,7 +169,7 @@ export function cleanPlanScheme(raw: unknown, todayISO: string, current?: string
   // The Odd squad block kinds are set by the program, not picked in a plan.
   if (s.kind === "LADDER" || s.kind === "DENSITY" || s.kind === "CARRY" || s.kind === "CLUBS" || s.kind === "MAX" || s.kind === "PYRAMID") return schemeKey(s);
   // Program kinds too (v0.901): set by the program.
-  if (s.kind === "INTERVAL" || s.kind === "AMRAP" || s.kind === "LADDER_UP" || s.kind === "TRAIN" || s.kind === "REPS" || s.kind === "SPEED") return schemeKey(s);
+  if (s.kind === "INTERVAL" || s.kind === "AMRAP" || s.kind === "LADDER_UP" || s.kind === "TRAIN" || s.kind === "REPS" || s.kind === "SPEED" || s.kind === "SUPP") return schemeKey(s);
   if (s.sets < 1 || s.sets > 10) return null;
   if (s.kind === "RANGE" && !(s.min >= 1 && s.max >= s.min && s.max <= 50)) return null;
   if (s.kind === "SAME" && !(s.reps >= 1 && s.reps <= 50)) return null;
@@ -188,6 +194,7 @@ export function schemeLabel(s: Scheme): string {
   if (s.kind === "TRAIN") return `${s.sets} training sets`;
   if (s.kind === "REPS") return `${s.reps.length} sets · ${s.reps.join(", ")}`;
   if (s.kind === "SPEED") return `${s.sets} × ${s.reps} fast · ${s.pct}%`;
+  if (s.kind === "SUPP") return `${s.sets} × ${s.reps} at ${s.pct}% · variation`;
   return `${s.sets} × ${s.reps}`;
 }
 
@@ -226,6 +233,17 @@ export type ProgramRole = {
 };
 
 export type Offer = { name: string; scheme?: Scheme };
+
+/** BBB's 5 × 10 with another lift (0.915.0): its sets, for a program whose
+ *  5 × 10 can move (BBB only; FSL's 5 × 5 follows the day's first set). */
+export function supplementalScheme(program: Pick<Program, "supplemental">): Scheme | null {
+  return program.supplemental === "BBB" ? { kind: "SUPP", sets: 5, reps: 10, pct: 50 } : null;
+}
+/** A 5 × 10 lift's first training max: 85% of its main lift's, about what a
+ *  front squat is to a back squat. Changed on the Maxes step. */
+export const SUPP_OF_MAIN = 0.85;
+/** The program slot a 5 × 10 lift fills: "<main role>:supp". */
+export const suppRole = (mainRole: string) => `${mainRole}:supp`;
 
 export type ProgramDay = {
   name: string;
@@ -1556,6 +1574,9 @@ export function targetsFor(input: {
   /** The heaviest weight lifted for 3–5 reps lately (PHAT's power day), for
    *  speed sets (v0.903). */
   powerWeight?: number | null;
+  /** The 5 × 10 is done with another lift (0.915.0): the main lift's wave
+   *  leaves it out. */
+  noSupplemental?: boolean;
 }): TargetSet[] {
   const { program, week, scheme, unit, lower, trainingMax, last } = input;
   const bells = input.sizes && input.sizes.length > 0 ? input.sizes : null;
@@ -1576,6 +1597,17 @@ export function targetsFor(input: {
   const odd = oddTargets({ ...input, intent, up, load });
   if (odd) return odd;
 
+  // BBB's 5 × 10 with another lift (0.915.0): its own training max, and
+  // none in a light or test week, as the main lift's own 5 × 10 isn't.
+  if (scheme.kind === "SUPP") {
+    if (intent === "LIGHT" || intent === "TEST" || (program.seventhKind && week === program.weeks)) return [];
+    return Array.from({ length: scheme.sets }, (_, i) => ({
+      weight: trainingMax ? roundLoad((trainingMax * scheme.pct) / 100, unit) : (last[i]?.weight ?? null),
+      reps: scheme.reps,
+      pct: scheme.pct / 100,
+      supplemental: true,
+    }));
+  }
   // 5/3/1's training-max test is its own wave, below (v0.783).
   if (intent === "TEST" && !(scheme.kind === "WAVE" && program.seventhKind === "test")) {
     const best = input.bestForThree ?? null;
@@ -1666,7 +1698,7 @@ export function targetsFor(input: {
             { reps: 3, pct: 0.6, warmup: true },
           ];
     const extra: (WaveSet & { supplemental?: boolean })[] =
-      intent === "LIGHT" || !program.supplemental || main.length === 0
+      intent === "LIGHT" || !program.supplemental || main.length === 0 || input.noSupplemental
         ? []
         : program.supplemental === "FSL"
           ? Array.from({ length: 5 }, () => ({ reps: 5, pct: main[0].pct, supplemental: true }))

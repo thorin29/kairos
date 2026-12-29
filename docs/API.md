@@ -1589,6 +1589,17 @@ v0.875: Plan what's next. Program info adds `seventh` ("ask" | "deload" |
 last day) and `next` ({kind: "continue" | "switch", key, name} or null).
 0.912.0: 5/3/1 programs add `spanEndsOn`, the 7th week's last day (on the
 first of the two cycles, counted ahead), and `label` counts across the 7 weeks.
+
+0.915.0: BBB's 5 × 10 with another lift (a variation). A main lift's role in
+`choices` adds `suppOptions` (same shape as `options`, library ones "lib:<key>")
+on BBB. Start and preview take `picks["<day>:<role>:supp"]` (a pool id or
+"lib:<key>"; missing or the same lift keeps the book's 5 × 10 on the main lift)
+and that lift's training max in `maxes` by its id (default 85% of the main
+lift's). The preview lists it as a `tm` lift keyed "<day>:<role>:supp". The
+setup (`setup`, `also[].setup`) carries the pick and its max; program info adds
+`supplemental: [{ poolExerciseId, name, weight, of }]`. It moves with its main
+lift each cycle; `programs/max` sets it like any training max. Its plan entry has
+`programRole` "<role>:supp" and scheme "supp:5x10@50".
 `POST workouts/programs/start` takes `plan: true` with `programId`: the setup
 is saved to start by itself once that program's cycle ends (in its last week
 or after; 400 otherwise). Continue or clear:

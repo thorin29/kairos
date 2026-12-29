@@ -2575,11 +2575,14 @@ export async function movementTarget(
     misses,
     repBest,
     // A swap keeps the scheme but not the planned lift's training max.
+    // A 5 × 10 lift has its own (0.915.0).
     trainingMax:
       movement !== slotId
         ? null
         : fromProgram
-          ? (fromProgram.trainingMaxes[slotId] ?? null)
+          ? scheme.kind === "SUPP"
+            ? (fromProgram.supplemental[slotId]?.tm ?? null)
+            : (fromProgram.trainingMaxes[slotId] ?? null)
           : handWave && bestForThree
             ? trainingMaxFrom(bestForThree, unit)
             : null,
@@ -2595,6 +2598,8 @@ export async function movementTarget(
     firstTotal,
     ladderStep,
     startWeight,
+    // Its 5 × 10 is another lift's (0.915.0).
+    noSupplemental: !!fromProgram && !!role?.main && Object.values(fromProgram.supplemental).some((x) => x.of === slotId),
   });
   // A barbell lift only asks for what the plates on hand make (v0.867).
   const sets = await withinPlates(planned0, moveRow, unit);

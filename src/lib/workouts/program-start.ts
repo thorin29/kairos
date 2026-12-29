@@ -5,7 +5,7 @@ import type { MuscleGroup } from "@/lib/workouts/catalog";
 import { loadWeightUnits } from "@/lib/queries/workouts";
 import { LIBRARY, nameKey } from "@/lib/workouts/library";
 import { bellSizesFor } from "@/lib/workouts/library-run";
-import { cleanPlanScheme, parseScheme, programByKey, schemeKey, stepFor, targetsFor, type Scheme, type TargetSet } from "@/lib/workouts/programs";
+import { SUPP_OF_MAIN, cleanPlanScheme, parseScheme, programByKey, roundLoad, schemeKey, stepFor, suppRole, supplementalScheme, targetsFor, type Scheme, type TargetSet } from "@/lib/workouts/programs";
 import type { StartDay, StartLift, StartPreviewInput } from "@/lib/workouts/start-text";
 export type { StartDay, StartLift, StartPreviewInput } from "@/lib/workouts/start-text";
 export { startNumbers } from "@/lib/workouts/start-text";
@@ -66,6 +66,8 @@ function thenLine(scheme: Scheme | null, main: boolean, step: number, unit: stri
       return main ? `Heavier as the reps come down; +${s} on every set once each gets its reps.` : "Heavier as the reps come down.";
     case "SPEED":
       return `${scheme.pct}% of your heavy day's weight, moved fast; it follows that lift up.`;
+    case "SUPP":
+      return "Its training max moves with the main lift's each cycle.";
   }
   return "";
 }
@@ -93,15 +95,16 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
     }) as Promise<{ poolExerciseId: string | null; weight: number | null; reps: number | null; seconds: number | null; session: { date: Date } }[]>,
     prisma.personProgram.findMany({
       where: { userId, status: "ACTIVE" },
-      select: { programKey: true, trainingMaxes: true },
-    }) as Promise<{ programKey: string; trainingMaxes: unknown }[]>,
+      select: { programKey: true, trainingMaxes: true, supplemental: true },
+    }) as Promise<{ programKey: string; trainingMaxes: unknown; supplemental: unknown }[]>,
     loadWeightUnits(),
   ]);
   const nameOf = (id: string) =>
     pool.find((p) => p.id === id)?.name ?? (id.startsWith("lib:") ? (LIBRARY.find((e) => e.key === id.slice(4))?.name ?? "") : "");
 
   // Every chosen movement, by slot and added, with its sets as Start writes them.
-  type Item = { key: string; day: number; id: string; scheme: Scheme | null; main: boolean; lower: boolean; group: string };
+  type Item = { key: string; day: number; id: string; scheme: Scheme | null; main: boolean; lower: boolean; group: string; of?: string };
+  const suppScheme = supplementalScheme(program);
   const items: Item[] = [];
   // The Max test week (v0.869): a day whose lift sits the week out holds nothing.
   const skipped = (i: number) => !!program.maxTest && !program.days[i].roles.some((r) => r.main && input.picks[`${i}:${r.key}`]);
@@ -114,6 +117,11 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
       const offered = r.offer?.find((x) => nameKey(x.name) === nameKey(nameOf(id)))?.scheme;
       const raw = r.main ? schemeKey(r.scheme) : own !== undefined ? cleanPlanScheme(own, today) : schemeKey(offered ?? r.scheme);
       items.push({ key: `${i}:${r.key}`, day: i, id, scheme: parseScheme(raw), main: !!r.main || !!program.allProgress, lower: !!r.lower, group: r.muscleGroup });
+      // BBB's 5 × 10 with another lift (0.915.0), right after its main lift.
+      const supp = r.main && suppScheme ? input.picks[`${i}:${suppRole(r.key)}`] : null;
+      if (supp && supp !== id) {
+        items.push({ key: `${i}:${suppRole(r.key)}`, day: i, id: supp, scheme: suppScheme, main: false, lower: !!r.lower, group: r.muscleGroup, of: id });
+      }
     }
   });
   (input.added ?? []).forEach((a, n) => {
@@ -143,6 +151,14 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
     }
   }
 
+  // The 5 × 10 lifts this program has already (0.915.0), to carry.
+  const suppHad = new Map<string, number>();
+  for (const a of actives) {
+    if (a.programKey !== program.key || !a.supplemental || typeof a.supplemental !== "object") continue;
+    for (const [id, v] of Object.entries(a.supplemental as Record<string, { tm?: unknown }>)) if (typeof v?.tm === "number" && v.tm > 0) suppHad.set(id, v.tm);
+  }
+  // Each main lift's training max as worked out below, for its 5 × 10 lift.
+  const tmOf = new Map<string, number>();
   const strengthOf = new Map<string, Strength | null>();
   const lastOf = new Map<string, { weight: number | null; reps: number | null; seconds: number | null }[]>();
   const lastDateOf = new Map<string, string>();
@@ -177,7 +193,27 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
     let value: number | null = null;
     let from: string | null = null;
     let sets: TargetSet[] = [];
-    if (weighted && it.main && (scheme?.kind === "WAVE" || scheme?.kind === "MAX")) {
+    if (weighted && scheme?.kind === "SUPP" && it.of) {
+      // Its own training max: as set, as this program had it, else 85% of the main lift's.
+      kind = "tm";
+      const set = input.maxes?.[it.id];
+      const had = suppHad.get(it.id);
+      const main = tmOf.get(it.of);
+      const mainName = nameOf(it.of) || "the main lift";
+      if (set && set > 0) {
+        value = set;
+        from = "As you set it.";
+      } else if (had) {
+        value = had;
+        from = "As it was.";
+      } else if (main) {
+        value = roundLoad(main * SUPP_OF_MAIN, unit);
+        from = `85% of your ${mainName} training max. A variation: Wendler does the 5 × 10 with the same lift.`;
+      } else {
+        from = "Set a training max to start.";
+      }
+      sets = targetsFor({ program, week: 1, scheme, unit, lower, trainingMax: value, last: [], sizes });
+    } else if (weighted && it.main && (scheme?.kind === "WAVE" || scheme?.kind === "MAX")) {
       kind = "tm";
       const set = input.maxes?.[it.id];
       const carried = carry.get(it.id);
@@ -193,7 +229,20 @@ export async function previewProgramStart(userId: string, input: StartPreviewInp
       } else {
         from = "Nothing logged yet: set a training max to start.";
       }
-      sets = targetsFor({ program, week: 1, scheme, unit, lower, trainingMax: value, last: [], main: true, sizes });
+      if (value) tmOf.set(it.id, value);
+      sets = targetsFor({
+        program,
+        week: 1,
+        scheme,
+        unit,
+        lower,
+        trainingMax: value,
+        last: [],
+        main: true,
+        sizes,
+        // Its 5 × 10 is another lift's (0.915.0).
+        noSupplemental: items.some((x) => x.of === it.id && x.day === it.day),
+      });
     } else if (weighted && scheme && (scheme.kind === "RANGE" || scheme.kind === "SAME" || scheme.kind === "REPS")) {
       kind = "start";
       // 10, 6, 4 (v0.903): the starting weight is the first set's, for its reps.

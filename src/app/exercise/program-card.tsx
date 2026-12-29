@@ -26,7 +26,7 @@ import {
 } from "@/lib/actions/workouts";
 import type { BuildInput, BuildPlan } from "@/lib/workouts/build-plan";
 import { BuildPlanPopup } from "./build-plan-popup";
-import { SCHEME_CHOICES, parseScheme, roundLoad, schemeLabel } from "@/lib/workouts/programs";
+import { SCHEME_CHOICES, SUPP_OF_MAIN, parseScheme, roundLoad, schemeLabel } from "@/lib/workouts/programs";
 import type {
   CurrentExtras,
   CurrentSetup,
@@ -1713,11 +1713,33 @@ function ProgramSetupSteps({
     );
     return [...seen.entries()];
   }, [program, picks]);
+  // BBB's 5 × 10 lifts (0.915.0): [lift, name, the main lift it follows].
+  const supps = useMemo(() => {
+    const out: [string, string, string][] = [];
+    program.days.forEach((d, i) =>
+      d.roles
+        .filter((r) => r.main && r.suppOptions)
+        .forEach((r) => {
+          const k = `${i}:${r.key}`;
+          const id = picks[`${k}:supp`];
+          const main = picks[k];
+          const name = r.suppOptions!.find((o) => o.id === id)?.name;
+          if (id && main && name && id !== main && !out.some((x) => x[0] === id)) out.push([id, name, main]);
+        }),
+    );
+    return out;
+  }, [program, picks]);
   // The max asked for is your best (pre-filled from what you've logged); the
   // training max is 90% of it, shown under the field (v0.621).
   // The next cycle: the field is the training max itself, already raised.
-  const maxFor = (id: string) => {
+  const maxFor = (id: string): string => {
     if (maxText[id] != null) return maxText[id];
+    // A 5 × 10 lift new to this setup: 85% of its main lift's training max.
+    const supp = supps.find((x) => x[0] === id);
+    if (supp && !nextMaxes?.[id]) {
+      const tm = tmOf(supp[2]);
+      return tm ? String(roundLoad(tm * SUPP_OF_MAIN, "lb")) : "";
+    }
     if (nextMaxes) {
       if (nextMaxes[id]) return String(nextMaxes[id]);
       const best = fromVersion ? bestOf(id) : null;
@@ -1726,11 +1748,12 @@ function ProgramSetupSteps({
     const best = bestOf(id);
     return best ? String(best) : "";
   };
-  const tmOf = (id: string) => {
+  function tmOf(id: string): number | null {
     const n = Number(maxFor(id));
     if (!Number.isFinite(n) || n <= 0) return null;
-    return nextMaxes ? n : roundLoad(n * 0.9, "lb");
-  };
+    // A 5 × 10 lift's field is its training max itself.
+    return nextMaxes || supps.some((x) => x[0] === id) ? n : roundLoad(n * 0.9, "lb");
+  }
 
 
   const startNow = () => {
@@ -1740,7 +1763,7 @@ function ProgramSetupSteps({
     const shown = newStart && preview ? startNumbers(preview) : null;
     if (newStart) Object.assign(maxes, shown?.maxes ?? maxOver);
     else
-      for (const [id] of mains) {
+      for (const [id] of [...mains, ...supps]) {
         const tm = tmOf(id);
         if (tm) maxes[id] = tm;
       }
@@ -1892,6 +1915,37 @@ function ProgramSetupSteps({
                         </div>
                       );
                     })}
+                    {/* BBB's 5 × 10 (0.915.0): the same lift, or another as a variation. */}
+                    {mainsHere
+                      .filter((r) => r.suppOptions && picks[`${i}:${r.key}`])
+                      .map((r) => {
+                        const k = `${i}:${r.key}:supp`;
+                        const main = picks[`${i}:${r.key}`];
+                        const v = picks[k] && picks[k] !== main ? picks[k]! : "";
+                        return (
+                          <div key={k}>
+                            <div className="flex items-center gap-2">
+                              <span className="w-14 shrink-0 rounded-full bg-ink/5 px-2 py-1 text-center text-xs font-semibold text-muted">5 × 10</span>
+                              <Select
+                                aria-label={`${r.label} 5 × 10 with`}
+                                value={v}
+                                onChange={(e) => setPicks((p) => ({ ...p, [k]: e.target.value || null }))}
+                                className={`${SELECT} flex-1`}
+                              >
+                                <option value="">Same lift</option>
+                                {r.suppOptions!
+                                  .filter((o) => o.id !== main)
+                                  .map((o) => (
+                                    <option key={o.id} value={o.id}>
+                                      {o.name}
+                                    </option>
+                                  ))}
+                              </Select>
+                            </div>
+                            {v && <p className="mt-1 pl-16 text-xs text-muted">Variation · Wendler does the 5 × 10 with the same lift</p>}
+                          </div>
+                        );
+                      })}
                     {(companions.length > 0 || extras.length > 0) && (
                       <p className="pt-1 text-xs font-semibold text-muted">Companion exercises</p>
                     )}
@@ -2043,6 +2097,25 @@ function ProgramSetupSteps({
                           </button>
                         )
                       )}
+                    </span>
+                  </label>
+                ))}
+                {/* The 5 × 10 lifts' own training maxes (0.915.0). */}
+                {supps.map(([id, name, of]) => (
+                  <label key={id} className="flex items-center gap-3 py-2 text-sm">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{name}</span>
+                      <span className="block text-xs text-muted">For the 5 × 10 · moves with {mains.find((m) => m[0] === of)?.[1] ?? "its main lift"}</span>
+                    </span>
+                    <span className="flex flex-col items-end">
+                      <input
+                        aria-label={`${name} training max`}
+                        inputMode="decimal"
+                        value={maxFor(id)}
+                        onChange={(e) => setMaxText((t) => ({ ...t, [id]: e.target.value }))}
+                        className="tabular h-10 w-20 rounded-lg border border-hairline bg-surface px-2 text-right text-sm outline-none focus:border-accent"
+                      />
+                      <span className="mt-0.5 text-xs text-muted">Training max</span>
                     </span>
                   </label>
                 ))}
@@ -2221,6 +2294,15 @@ export function ProgramSection({ userId, onChanged }: { userId: string; onChange
                   <span className="tabular text-sm font-semibold">{m.weight}</span>
                 </div>
               ))}
+              {/* A 5 × 10 with another lift (0.915.0). */}
+              {(a.supplemental ?? []).map((m) => (
+                <div key={m.poolExerciseId} className="flex items-center gap-3 py-1.5">
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {m.name} <span className="text-muted">· 5 × 10</span>
+                  </span>
+                  <span className="tabular text-sm font-semibold">{m.weight}</span>
+                </div>
+              ))}
             </div>
           )}
           {setup && data.choices.some((c) => c.key === setup.key) && (
@@ -2241,7 +2323,7 @@ export function ProgramSection({ userId, onChanged }: { userId: string; onChange
           editMode
           alongside={opened.alongside}
           otherDays={data.otherDays}
-          nextMaxes={Object.fromEntries(opened.info.maxes.map((m) => [m.poolExerciseId, m.weight]))}
+          nextMaxes={Object.fromEntries([...opened.info.maxes, ...(opened.info.supplemental ?? [])].map((m) => [m.poolExerciseId, m.weight]))}
           onClose={() => setOpen(null)}
           onStart={(input) =>
             start(async () => {

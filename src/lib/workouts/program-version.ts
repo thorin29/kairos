@@ -27,6 +27,8 @@ export function setupDiffers(setup: CurrentSetup, choice: ProgramChoice): boolea
       const k = `${i}:${r.key}`;
       const pick = setup.removed.includes(k) ? null : (setup.picks[k] ?? null);
       if (pick !== r.defaultId) return true;
+      // A 5 × 10 with another lift (0.915.0).
+      if (r.main && setup.picks[`${k}:supp`]) return true;
     }
   }
   return false;
@@ -62,6 +64,9 @@ export function cleanVersion(
       if (!picks[k]) removed.push(k);
       const scheme = s.schemes?.[k];
       if (ok && !r.main && typeof scheme === "string" && scheme) schemes[k] = scheme;
+      // Its 5 × 10 lift (0.915.0), while it's still there.
+      const supp = r.main ? s.picks?.[`${k}:supp`] : null;
+      if (supp && poolIds.has(supp)) picks[`${k}:supp`] = supp;
     }),
   );
   const added = (s.added ?? []).filter(

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.914.0";
+export const APP_VERSION = "0.915.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -232,6 +232,7 @@ export const MIGRATIONS = [
   "217_game_span_open_end",
   "218_routine_rotation",
   "219_merge_press",
+  "220_program_supplemental",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -242,6 +243,13 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.915.0",
+    summary: [
+      "Boring But Big can do its 5 × 10 with another lift, such as front squats after back squats. Pick it in setup's Lifts step under the main lift; it gets its own training max (starting at 85% of the main lift's) that moves with that lift each cycle. It's marked as a variation: Wendler does the 5 × 10 with the same lift.",
+      "Change movements on your plan can switch it on or off for the program you're running, keeping your week.",
+    ],
+  },
   {
     version: "0.914.0",
     summary: [
@@ -440,12 +448,6 @@ export const CHANGES: Change[] = [
     version: "0.896.0",
     summary: [
       "The Family page's Phones & app versions says which app version this server needs (0.647.0 or newer), notes that location and SOS work on any version, and marks a phone that's too old with Update needed.",
-    ],
-  },
-  {
-    version: "0.895.0",
-    summary: [
-      "Lifts done together get one card on the day's list, named for them (\"push-ups + pull-ups\"), with a line per lift for its sets and one Logged when both are done. A card of more than three uses the group's name. The density pair's screen is named for its two lifts too.",
     ],
   },
 ];

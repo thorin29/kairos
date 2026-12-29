@@ -1726,6 +1726,10 @@ model PersonProgram {
   /// v0.875: what comes after this cycle, planned during its last week:
   /// {"kind":"continue"} or {"kind":"switch","input":StartProgramInput}.
   nextPlan       Json?
+  /// 0.915.0: BBB's 5 × 10 done with another lift (a variation): by that
+  /// lift's pool id, the main lift it follows ("of") and its own training
+  /// max ("tm"). {} when the 5 × 10 is the same lift, as Wendler has it.
+  supplemental   Json      @default("{}")
   createdAt      DateTime  @default(now())
 
   @@index([userId, status])

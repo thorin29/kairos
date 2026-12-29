@@ -39,6 +39,10 @@ import { previewProgramStart, startNumbers } from "@/lib/workouts/program-start"
 import {
   GARAGE_FEET,
   PROGRAMS,
+  SUPP_OF_MAIN,
+  roundLoad,
+  suppRole,
+  supplementalScheme,
   cleanPlanScheme,
   stepFor,
   blocksDone,
@@ -77,7 +81,12 @@ type ProgramRow = {
   seventhWeek?: string | null;
   nextPlan?: unknown;
   startWeights?: unknown;
+  supplemental?: unknown;
 };
+
+/** BBB's 5 × 10 with another lift (0.915.0), by that lift's pool id: the
+ *  main lift it follows and its own training max. */
+export type Supplemental = Record<string, { of: string; tm: number }>;
 
 export type ActiveProgram = {
   id: string;
@@ -97,7 +106,31 @@ export type ActiveProgram = {
   startWeights: Record<string, number>;
   /** v0.875: what's planned after this cycle (see `NextPlan`). */
   nextPlan: NextPlan | null;
+  /** 0.915.0: a 5 × 10 done with another lift. */
+  supplemental: Supplemental;
 };
+
+function supplementalOf(v: unknown): Supplemental {
+  const out: Supplemental = {};
+  if (v && typeof v === "object") {
+    for (const [id, x] of Object.entries(v as Record<string, unknown>)) {
+      const o = x as { of?: unknown; tm?: unknown } | null;
+      if (o && typeof o.of === "string" && o.of && typeof o.tm === "number" && o.tm > 0) out[id] = { of: o.of, tm: o.tm };
+    }
+  }
+  return out;
+}
+
+/** The 5 × 10 lifts' training maxes moved with their main lifts (0.915.0):
+ *  each goes up or down by what its main lift did. */
+export function movedSupplemental(supp: Supplemental, before: Record<string, number>, after: Record<string, number>): Supplemental {
+  return Object.fromEntries(
+    Object.entries(supp).map(([id, x]) => {
+      const by = (after[x.of] ?? 0) && (before[x.of] ?? 0) ? after[x.of] - before[x.of] : 0;
+      return [id, { of: x.of, tm: Math.max(5, Math.round((x.tm + by) * 100) / 100) }];
+    }),
+  );
+}
 
 /**
  * What comes after a cycle (v0.875), planned during its last week: the same
@@ -158,6 +191,7 @@ const PROGRAM_SELECT = {
   seventhWeek: true,
   nextPlan: true,
   startWeights: true,
+  supplemental: true,
 } as const;
 
 export async function loadActivePrograms(userId: string): Promise<ActiveProgram[]> {
@@ -211,6 +245,7 @@ function toActive(row: ProgramRow): ActiveProgram | null {
     lastRaises: numbersOf(row.lastRaises),
     startWeights: numbersOf(row.startWeights),
     nextPlan: nextPlanOf(row.nextPlan),
+    supplemental: supplementalOf(row.supplemental),
   };
 }
 
@@ -262,6 +297,9 @@ export type ProgramInfo = {
   /** Main lifts and their training maxes, for the program card; `step` is
    *  the end-of-cycle raise it starts at (10 lb lower body, 5 upper). */
   maxes: { poolExerciseId: string; name: string; weight: number; step: number }[];
+  /** 0.915.0: a 5 × 10 done with another lift, its training max, and the
+   *  main lift it follows. Not raised on its own: it moves with that lift. */
+  supplemental: { poolExerciseId: string; name: string; weight: number; of: string }[];
   /** v0.748: the cycle (1 at the start), and what each main lift went up by
    *  when it began (the success marks; empty on cycle 1). */
   cycle: number;
@@ -323,8 +361,9 @@ export async function alsoPrograms(userId: string): Promise<(ProgramInfo & { set
 async function infoOf(userId: string, p: ActiveProgram, dateISO: string): Promise<ProgramInfo> {
   const week = programWeek(p.program, p.blockStartedOn, dateISO, p.holds);
   const ids = Object.keys(p.trainingMaxes);
-  const names = ids.length
-    ? ((await prisma.poolExercise.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })) as {
+  const suppIds = Object.keys(p.supplemental);
+  const names = ids.length + suppIds.length
+    ? ((await prisma.poolExercise.findMany({ where: { id: { in: [...ids, ...suppIds] } }, select: { id: true, name: true } })) as {
         id: string;
         name: string;
       }[])
@@ -354,6 +393,12 @@ async function infoOf(userId: string, p: ActiveProgram, dateISO: string): Promis
       name: names.find((n) => n.id === id)?.name ?? "",
       weight: p.trainingMaxes[id],
       step: steps[id] ?? 5,
+    })),
+    supplemental: suppIds.map((id) => ({
+      poolExerciseId: id,
+      name: names.find((n) => n.id === id)?.name ?? "",
+      weight: p.supplemental[id].tm,
+      of: p.supplemental[id].of,
     })),
     cycle: p.cycle,
     lastRaises: p.lastRaises,
@@ -602,6 +647,9 @@ export type ProgramChoice = {
        *  library movements the household has the equipment for but not yet in
        *  its pool, as "lib:<key>" with `add` (added when the program starts). */
       options: { id: string; name: string; best: number | null; timed?: boolean; add?: boolean; about?: string | null }[];
+      /** BBB's main lifts (0.915.0): what its 5 × 10 can be done with
+       *  instead of the same lift (a variation), library ones as "lib:<key>". */
+      suppOptions?: { id: string; name: string; best: number | null; add?: boolean; about?: string | null }[];
     }[];
   }[];
 };
@@ -810,7 +858,21 @@ export async function loadProgramChoices(userId?: string | null, opts: { fresh?:
               }),
             )
           : null;
+        // BBB (0.915.0): its 5 × 10 with another lift of the slot's kind
+        // (a front squat on squat day); library ones the equipment allows.
+        const suppOptions =
+          r.main && supplementalScheme(p)
+            ? [
+                ...fits.map((m) => ({ id: m.id, name: m.name, best: bests.get(m.id) ?? null, about: m.about ?? libByName.get(nameKey(m.name))?.about ?? null })),
+                ...r.match
+                  .map((n) => libByName.get(nameKey(n)))
+                  .filter((e): e is (typeof LIBRARY)[number] => !!e && e.category === "WEIGHTS" && !inPool.has(nameKey(e.name)) && e.equipment.every((k) => have.has(k)))
+                  .filter((e, i, a) => a.findIndex((x) => x.key === e.key) === i)
+                  .map((e) => ({ id: `lib:${e.key}`, name: e.name, best: null, add: true as const, about: e.about })),
+              ]
+            : null;
         return {
+          ...(suppOptions ? { suppOptions } : {}),
           key: r.key,
           label: r.label,
           muscleGroup: r.muscleGroup,
@@ -947,6 +1009,12 @@ export async function currentSetup(userId: string, loaded?: ActiveProgram | null
     p.days.findIndex((d, i) => d === dow && (!role || p.program.days[i].roles.some((r) => r.key === role)));
   for (const w of rows) {
     for (const e of w.exercises) {
+      // A 5 × 10 with another lift (0.915.0): "<day>:<main role>:supp".
+      if (e.programRole?.endsWith(":supp")) {
+        const i = indexFor(w.dayOfWeek, e.programRole.slice(0, -5));
+        if (i >= 0) picks[`${i}:${e.programRole}`] = e.poolExerciseId;
+        continue;
+      }
       if (e.programRole) {
         const i = indexFor(w.dayOfWeek, e.programRole);
         if (i < 0) continue;
@@ -979,7 +1047,8 @@ export async function currentSetup(userId: string, loaded?: ActiveProgram | null
     removed,
     schemes,
     added,
-    maxes: p.trainingMaxes,
+    // The 5 × 10 lifts' own training maxes too (0.915.0).
+    maxes: { ...p.trainingMaxes, ...Object.fromEntries(Object.entries(p.supplemental).map(([id, x]) => [id, x.tm])) },
     finishers: finishersOf(rows, p.days),
   };
 }
@@ -1469,6 +1538,24 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
   }
 
   type Pick = { poolExerciseId: string; scheme: string | null; programRole: string | null; group: MuscleGroup };
+  const suppScheme = supplementalScheme(program);
+  const suppPairs: { id: string; of: string; unit: string }[] = [];
+  /** The 5 × 10 lifts and their training maxes (0.915.0): as set on the
+   *  setup, else what this program had for it, else 85% of the main lift's. */
+  const suppMap = (had: Supplemental): Supplemental =>
+    Object.fromEntries(
+      suppPairs
+        .filter((x) => maxes[x.of] != null || had[x.id] != null || (input.maxes?.[x.id] ?? 0) > 0)
+        .map((x) => {
+          const set = input.maxes?.[x.id];
+          const tm =
+            typeof set === "number" && set > 0
+              ? set
+              : had[x.id]?.tm ?? startNums?.maxes[x.id] ?? roundLoad((maxes[x.of] ?? 0) * SUPP_OF_MAIN, x.unit);
+          return [x.id, { of: x.of, tm }];
+        })
+        .filter(([, v]) => (v as { tm: number }).tm > 0),
+    );
   const picksFor = (i: number): Pick[] => {
     const day = program.days[i];
     const picks: Pick[] = [];
@@ -1486,6 +1573,13 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
       const ownGroup = groupOf.get(id);
       const group = (ownGroup && ownGroup !== "FULL_BODY" ? ownGroup : r.muscleGroup) as MuscleGroup;
       picks.push({ poolExerciseId: id, scheme: r.main ? schemeKey(r.scheme) : scheme?.startsWith("wave") ? null : scheme, programRole: r.key, group });
+      // BBB's 5 × 10 with another lift (0.915.0): right after the main lift,
+      // in its group, with its own training max.
+      const suppId = r.main && suppScheme ? input.picks[`${i}:${suppRole(r.key)}`] : null;
+      if (suppId && suppId !== id && known.has(suppId) && !picks.some((e) => e.poolExerciseId === suppId)) {
+        picks.push({ poolExerciseId: suppId, scheme: schemeKey(suppScheme!), programRole: suppRole(r.key), group });
+        if (!suppPairs.some((x) => x.id === suppId)) suppPairs.push({ id: suppId, of: id, unit: units[r.muscleGroup] ?? "lb" });
+      }
       const top = input.tops[id];
       const tm = input.maxes?.[id];
       const unit = units[r.muscleGroup] ?? "lb";
@@ -1646,6 +1740,14 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
           ...Object.fromEntries(Object.entries(running.trainingMaxes).filter(([id]) => mainIds.has(id))),
           ...maxes,
         },
+        // A new cycle moves the 5 × 10 lifts with their main lifts (0.915.0).
+        // One set on the setup stays as set.
+        supplemental: (() => {
+          const m = suppMap(running.supplemental);
+          if (done < 1) return m;
+          const moved = movedSupplemental(m, running.trainingMaxes, newMaxes);
+          return Object.fromEntries(Object.entries(m).map(([id, x]) => [id, (input.maxes?.[id] ?? 0) > 0 ? x : moved[id]]));
+        })() as never,
         blockStartedOn: toDateColumn(blockStart),
       },
     });
@@ -1666,6 +1768,7 @@ export async function startProgram(userId: string, input: StartProgramInput): Pr
       blockStartedOn: toDateColumn(start),
       days: input.days.join(","),
       trainingMaxes: maxes,
+      supplemental: suppMap({}) as never,
       startWeights: startNums?.startWeights ?? {},
       // Kept for fresh companion picks when it's run again (v0.868).
       picks: input.picks as never,
@@ -1937,7 +2040,16 @@ export async function nextBlock(
   );
   await prisma.personProgram.update({
     where: { id: p.id },
-    data: { blockStartedOn: toDateColumn(start), trainingMaxes: maxes, cycle: p.cycle + 1, lastRaises, seventhWeek: nextSeventh(p), nextPlan: Prisma.DbNull },
+    data: {
+      blockStartedOn: toDateColumn(start),
+      trainingMaxes: maxes,
+      // The 5 × 10 lifts go up with their main lifts (0.915.0).
+      supplemental: movedSupplemental(p.supplemental, p.trainingMaxes, maxes) as never,
+      cycle: p.cycle + 1,
+      lastRaises,
+      seventhWeek: nextSeventh(p),
+      nextPlan: Prisma.DbNull,
+    },
   });
 }
 
@@ -2148,6 +2260,14 @@ export async function setSeventhWeek(userId: string, programId: string | null, k
  *  that lift (v0.749: two can run), else the first. */
 export async function setTrainingMax(userId: string, poolExerciseId: string, weight: number): Promise<void> {
   const all = await loadActivePrograms(userId);
+  // A 5 × 10 lift's own (0.915.0).
+  const withSupp = all.find((x) => poolExerciseId in x.supplemental);
+  if (withSupp) {
+    if (!(weight > 0)) return;
+    const supp = { ...withSupp.supplemental, [poolExerciseId]: { ...withSupp.supplemental[poolExerciseId], tm: weight } };
+    await prisma.personProgram.update({ where: { id: withSupp.id }, data: { supplemental: supp as never } });
+    return;
+  }
   const p = all.find((x) => poolExerciseId in x.trainingMaxes) ?? all[0];
   if (!p || !poolExerciseId) return;
   const maxes = { ...p.trainingMaxes };

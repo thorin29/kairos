@@ -1,5 +1,14 @@
 # Decisions
 
+## BBB's 5 × 10 with another lift (0.915.0)
+
+Wendler's BBB does the 5 × 10 with the same lift. Front squats for the 5 × 10 after back squats is a known lifter variation (heavy sets keep the back squat's skill, the volume is easier on the lower back), so it's offered as one and labelled "variation" wherever it shows.
+
+- Its own row in the plan after the main lift, not more sets on the main lift: it's logged as its own movement with its own history.
+- Its own training max, stored with the program (`supplemental`) rather than in `trainingMaxes`, which everything reads as the main lifts (end-of-cycle checks, raises, success marks). It starts at 85% of the main lift's (a front squat is about 80–85% of a back squat) and moves by the same amount each cycle; it isn't asked about at the end of a cycle.
+- BBB only. FSL's 5 × 5 follows the day's first set, so it stays on the main lift.
+- A light, test or 7th week has no 5 × 10, the same as the main lift's own.
+
 ## Ends shows the cycle end, doesn't set it (0.914.0)
 
 The plan's end date stops weekly prompts after it. A program carries on past its cycle (continue with raises, or the next program), so writing the cycle end in would stop the plan the day the next cycle should start. It's shown beside Ends when no date is set.
