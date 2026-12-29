@@ -1,5 +1,9 @@
 # Decisions
 
+## No adult days before the egg (0.917.0)
+
+0.913.0 held the egg for 3 growth after adult. Taken back out (owner): staying with a grown companion is what deepening is for, and the egg at adult is the choice to make. Supersedes "An adult for a few days before the egg (0.913.0)".
+
 ## Birthdays in the greeting (0.916.0)
 
 Only the person whose birthday it is gets it, on their own greeting. It comes first; a holiday the same day follows it rather than being dropped. It rides on the dashboard's `holiday` field, which the app already shows with `{name}` filled in, so no app release.

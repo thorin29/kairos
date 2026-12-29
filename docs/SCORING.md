@@ -62,7 +62,7 @@ character shrank when it shipped.
 ## 3. Character growth, stages, eggs — one thing at a time
 
 ```
-egg (none yet) → hatch → GROWING ──(adult at 12, egg at 15)──► ADULT: egg ready
+egg (none yet) → hatch → GROWING ──(growth reaches 12)──► ADULT: egg ready
                                                          ├─ hatch → new character starts GROWING;
                                                          │          this one goes to the gallery
                                                          └─ deepen → DEEPENING ──(6 more)──► SHINY: egg ready → hatch
@@ -70,18 +70,12 @@ egg (none yet) → hatch → GROWING ──(adult at 12, egg at 15)──► ADU
 
 - Growth = `growthBanked` (earlier tenures) + day credits and perfect weeks since
   this tenure began. Stages: juvenile at 6, adult at 12 (`CLEAN_DAY_STAGES`).
-- **A few days as an adult (0.913.0).** The egg comes at 15 (`EGG_GROWTH` =
-  adult + `ADULT_GROWTH` 3), about three days at a full list and four or five
-  at the kids' pace. Until then it's drawn as an adult but its phase is still
-  `growing`, so the row of squares (a third, short span after adult) and the
-  "13.2 / 15" label keep going. Companions hatched before 2026-12-28
-  (`ADULT_HOLD_FROM`) keep the egg at 12, so no egg already showing went away.
 - **No egg while growing or deepening.** An egg exists only at adult or shiny
   (`companionPhase`). Hatching is never concurrent with growing: the next
   character can't be started until this one is grown (or made shiny).
 - First character: with none active, the egg is ready immediately.
 - Deepening growth is counted from the day deepening started.
-- `phaseGoal` / `phaseProgress` are what the label shows ("7.4 / 15", or
+- `phaseGoal` / `phaseProgress` are what the label shows ("7.4 / 12", or
   "2 / 6" while deepening). Adult and shiny show no label — they wait on a choice.
 - Which species hatches: random, never one already owned (`pickHatch`), rarity
   tilted by **luck** = `(average credit over the last 14 settled days − 0.5) / 0.5`,

@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.917.0
+
+- 0.913.0's adult days taken back out: no `ADULT_GROWTH`, `EGG_GROWTH` or `ADULT_HOLD_FROM`; the egg is at adult (12) for every companion, the row of squares runs to adult, and the hatch message, scoring guide and SCORING.md read as before. The scoring snapshot keeps rounding growth down like the card.
+
 ## 0.916.0
 
 - Birthday greeting: `greetingForPerson` (holidays.ts) gives `birthdayGreeting` (holiday-greeting.ts) on the person's birthday (`isBirthdayOn`; Feb 29 on Feb 28 in other years), with the day's holiday greeting after it, name left out. The person page and `GET /api/v1/dashboard` use it, so the app shows it with no change. Tests: test/birthday-greeting.test.ts.

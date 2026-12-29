@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.916.0";
+export const APP_VERSION = "0.917.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -244,6 +244,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.917.0",
+    summary: [
+      "The egg comes when a character becomes an adult again, as before 0.913.0. Keeping your adult longer is what deepening is for.",
+    ],
+  },
+  {
     version: "0.916.0",
     summary: [
       "On your birthday the home greeting says \u201cHappy birthday, Alex!\u201d in place of Morning, Afternoon or Evening, from the birthday on your profile. A holiday on the same day follows it (\u201cHappy birthday, Alex! Merry Christmas!\u201d). Everyone else gets their usual greeting.",
@@ -442,12 +448,6 @@ export const CHANGES: Change[] = [
     summary: [
       "Two novice programs: StrongLifts 5×5 and Starting Strength. Workout A and B alternate three days a week (A-B-A, then B-A-B), the squat every session. Each lift goes up 5 lb a session when you get every rep (10 lb on the deadlift), and a lift that misses reps 3 sessions in a row drops 10%.",
       "Boring But Big now runs like 5/3/1: 3-week cycles, and every other cycle ends with a 7th week, a deload or a training-max test, picked that week.",
-    ],
-  },
-  {
-    version: "0.897.1",
-    summary: [
-      "Holiday greetings are text only: no icons and no image uploads, just \"Merry Christmas, Alex!\" and the like on the day.",
     ],
   },
 ];

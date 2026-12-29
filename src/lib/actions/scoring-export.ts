@@ -12,7 +12,7 @@ import {
   STAT_META,
   STAT_ORDER,
 } from "@/lib/scoring/progression";
-import { CLEAN_DAY_STAGES, DEEPEN_GROWTH, EGG_GROWTH, STAGE_NAMES } from "@/lib/companions";
+import { CLEAN_DAY_STAGES, DEEPEN_GROWTH, STAGE_NAMES } from "@/lib/companions";
 import { WEEK_GROWTH, fmtGrowth } from "@/lib/companions-growth";
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -55,9 +55,8 @@ export async function exportScoringSnapshot(): Promise<string> {
         perfectWeekBonus: WEEK_GROWTH,
         stages: STAGE_NAMES,
         stageThresholds: CLEAN_DAY_STAGES,
-        eggGrowth: EGG_GROWTH,
         deepenGrowth: DEEPEN_GROWTH,
-        eggs: "egg at eggGrowth: adult plus a few days as one (companions hatched before 2026-12-28: at adult); hatch or deepen; never while growing",
+        eggs: "egg only when adult (or shiny); hatch or deepen; never while growing",
         luck: "(average day credit over the last 14 settled days - 0.5) / 0.5, clamped 0..1",
       },
       familyGoal: {

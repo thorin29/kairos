@@ -6,7 +6,7 @@
  * Dependency-free apart from the constants it quotes. If a rule changes, change
  * the words here in the same release (docs/SCORING.md lists every rule).
  */
-import { ADULT_GROWTH, CLEAN_DAY_STAGES, DEEPEN_GROWTH, EGG_GROWTH } from "@/lib/companions";
+import { CLEAN_DAY_STAGES, DEEPEN_GROWTH } from "@/lib/companions";
 import { WEEK_GROWTH } from "@/lib/companions-growth";
 import { XP_PER_EFFORT, TEST_SCORE_BONUS_XP, SPORT_LIFE_XP } from "@/lib/scoring/progression";
 
@@ -57,7 +57,7 @@ export function scoringGuide(opts: { monthTarget: number }): GuideSection[] {
     {
       title: "Eggs",
       lines: [
-        `One thing grows at a time. Once your character is an adult, it grows ${ADULT_GROWTH} more as an adult, and then the egg appears at ${EGG_GROWTH}.`,
+        "One thing grows at a time. An egg only appears once your character is an adult.",
         `Then you choose: hatch the egg for a new character, or make this one shine first by growing it ${DEEPEN_GROWTH} more. When it shines, the egg is back.`,
         "Which character hatches is a surprise, and never one you already have.",
         "The more of your list you've finished over the last two weeks, the better your chance of a rare one. The egg's glow shows your chances.",
