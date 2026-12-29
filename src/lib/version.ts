@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.915.1";
+export const APP_VERSION = "0.916.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -244,6 +244,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.916.0",
+    summary: [
+      "On your birthday the home greeting says \u201cHappy birthday, Alex!\u201d in place of Morning, Afternoon or Evening, from the birthday on your profile. A holiday on the same day follows it (\u201cHappy birthday, Alex! Merry Christmas!\u201d). Everyone else gets their usual greeting.",
+    ],
+  },
+  {
     version: "0.915.1",
     summary: [
       "Changing your plan or program in the evening no longer hides that day's workouts. After 6 pm the change counted as made the next day, so today's plan and its Workout task disappeared until midnight.",
@@ -442,12 +448,6 @@ export const CHANGES: Change[] = [
     version: "0.897.1",
     summary: [
       "Holiday greetings are text only: no icons and no image uploads, just \"Merry Christmas, Alex!\" and the like on the day.",
-    ],
-  },
-  {
-    version: "0.897.0",
-    summary: [
-      "On a holiday turned on in Admin → Calendar, the home greeting is the day's own (\"Merry Christmas, Alex!\", \"Happy Thanksgiving, Alex!\") with a drawn icon in the holiday color, in place of Morning, Afternoon or Evening. Memorial Day and Patriot Day get remembrance lines. Admin → Calendar → Holidays shows each greeting and lets you upload your own image in place of the drawn icon.",
     ],
   },
 ];

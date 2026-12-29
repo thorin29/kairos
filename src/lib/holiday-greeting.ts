@@ -43,3 +43,24 @@ export type HolidayGreeting = { key: string; label: string; text: string | null;
 export function greetingText(g: HolidayGreeting | null, name: string, usual: string): string {
   return g?.text ? g.text.replace("{name}", name) : `${usual}, ${name}`;
 }
+
+/** A birthday's greeting (0.916.0): it takes the place of the day's, and a
+ *  holiday on the same day follows it without the name ("Happy birthday,
+ *  Alex! Merry Christmas!"). */
+export function birthdayGreeting(holiday: HolidayGreeting | null): HolidayGreeting {
+  const also = holiday?.text?.replace(/,? \{name\}/, "").trim();
+  const tail = also ? ` ${/[.!?]$/.test(also) ? also : `${also}.`}` : "";
+  return { key: "birthday", label: "Birthday", text: `Happy birthday, {name}!${tail}`, icon: null, image: null };
+}
+
+/** Whether YYYY-MM-DD is the birthday's day: same month and day, and a
+ *  Feb 29 birthday on Feb 28 in other years. */
+export function isBirthdayOn(birthdayISO: string | null, dateISO: string): boolean {
+  if (!birthdayISO) return false;
+  const md = birthdayISO.slice(5);
+  const today = dateISO.slice(5);
+  if (md === today) return true;
+  const y = Number(dateISO.slice(0, 4));
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  return md === "02-29" && !leap && today === "02-28";
+}

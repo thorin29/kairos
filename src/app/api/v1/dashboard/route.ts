@@ -3,7 +3,7 @@ import { apiOk, apiError } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
 import { loadApiDashboard } from "@/lib/queries/dashboard-api";
 import { todayISO } from "@/lib/dates";
-import { holidayGreetingFor } from "@/lib/holidays";
+import { greetingForPerson } from "@/lib/holidays";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
   );
   // A holiday's greeting (v0.897); icon and image are always null (0.897.1:
   // no icons, owner), kept so 0.657 apps read it.
-  const holiday = await holidayGreetingFor(date);
+  // On their birthday, theirs (0.916.0).
+  const holiday = await greetingForPerson(authed.device.person.id, date);
   return apiOk({ ...data, holiday });
 }

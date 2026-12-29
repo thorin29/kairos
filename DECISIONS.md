@@ -1,5 +1,9 @@
 # Decisions
 
+## Birthdays in the greeting (0.916.0)
+
+Only the person whose birthday it is gets it, on their own greeting. It comes first; a holiday the same day follows it rather than being dropped. It rides on the dashboard's `holiday` field, which the app already shows with `{name}` filled in, so no app release.
+
 ## "By the end of the day" is the household's midnight (0.915.1)
 
 A timestamp is compared with the instant the household day ends (`dayEndsAt`), never with a DATE column's midnight UTC, and a timestamp's day is `todayISO(at)`, never `toISOString().slice(0, 10)`. Found when a program changed at 7:54 pm Central emptied that day's plan: its rows were stamped the 29th in UTC.

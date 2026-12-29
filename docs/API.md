@@ -1300,6 +1300,9 @@ v0.897: the dashboard read (`GET /api/v1/dashboard`) adds `holiday`: null, or `{
 (with {name}; null keeps the usual greeting), icon (one SVG path, 24 × 24, stroked), image (the
 owner's picture, /api/v1/avatars/…), color }`.
 
+0.916.0: on the device person's birthday, `holiday` is `{ key: "birthday", label: "Birthday", text:
+"Happy birthday, {name}!" }`, with that day's holiday greeting after it, name left out, if there is one.
+
 v0.904: GET `/api/v1/game-time/week?userId=&offset=` (weeks back, 0 = this week) returns `{ week: { userId,
 start, end, label, range, days: [{ date, label, minutes, games: [{ game, minutes, platform }], sessions: [{ game,
 source, platform, start, end, minutes, capped, openEnd, live }] }], total, average, previous, games, older, newer } }`

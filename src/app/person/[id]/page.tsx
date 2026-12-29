@@ -47,7 +47,7 @@ import { loadAlwaysOpenChores, loadChoreBadges, loadChoresDoneOn } from "@/lib/q
 import { loadDaySchedule } from "@/lib/queries/calendar";
 import { Suspense } from "react";
 import { GreetingCard } from "@/components/greeting-card";
-import { holidayGreetingFor } from "@/lib/holidays";
+import { greetingForPerson } from "@/lib/holidays";
 import { HomeTile } from "@/components/home-tile";
 import { ActionItemsTile } from "@/components/action-items";
 import { loadActionItemsFor } from "@/lib/queries/action-items";
@@ -410,8 +410,8 @@ export default async function PersonPage({
   ) : null;
 
 
-  // A holiday's greeting (v0.897).
-  const holidayGreeting = await holidayGreetingFor(today);
+  // A holiday's greeting (v0.897); on their birthday, theirs (0.916.0).
+  const holidayGreeting = await greetingForPerson(person.id, today);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">

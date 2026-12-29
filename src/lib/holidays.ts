@@ -1,6 +1,8 @@
 import "server-only";
 import { getSetting, setSetting } from "@/lib/settings";
-import { HOLIDAY_GREETINGS, type HolidayGreeting } from "@/lib/holiday-greeting";
+import { HOLIDAY_GREETINGS, birthdayGreeting, isBirthdayOn, type HolidayGreeting } from "@/lib/holiday-greeting";
+import { prisma } from "@/lib/prisma";
+import { fromDateColumn } from "@/lib/dates";
 
 /**
  * US (and Texas) holidays computed from rules, not stored or subscribed — so
@@ -250,6 +252,17 @@ export async function holidayEntries(
     }
   }
   return out;
+}
+
+/** A person's greeting for the day (0.916.0): their birthday's, with any
+ *  holiday after it, else the holiday's. Null: the usual greeting. */
+export async function greetingForPerson(personId: string, dateISO: string): Promise<HolidayGreeting | null> {
+  const [holiday, person] = await Promise.all([
+    holidayGreetingFor(dateISO),
+    prisma.user.findUnique({ where: { id: personId }, select: { birthday: true } }),
+  ]);
+  const born = person?.birthday ? fromDateColumn(person.birthday) : null;
+  return isBirthdayOn(born, dateISO) ? birthdayGreeting(holiday) : holiday;
 }
 
 /** Today's holiday greeting for the home card (v0.897): the first turned-on
