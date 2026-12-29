@@ -45,6 +45,15 @@ export function todayISO(now: Date = new Date()): string {
   }).format(now);
 }
 
+/** The instant a household day ends (its next midnight in the household
+ *  timezone, 0.915.1): for "made by the end of this day" against a timestamp.
+ *  A DATE column's midnight UTC is 6 pm the day before in Central time, so a
+ *  plan changed in the evening read as made tomorrow. */
+export function dayEndsAt(iso: string): Date {
+  const [y, m, d] = addDays(iso, 1).split("-").map(Number);
+  return zonedToUtc(y, m, d, 0, 0, 0, HOUSEHOLD_TZ);
+}
+
 /** YYYY-MM-DD -> the Date value Prisma stores for that day. */
 export function toDateColumn(iso: string): Date {
   return new Date(`${iso}T00:00:00.000Z`);

@@ -190,7 +190,9 @@ export async function generateWorkoutTasks(
     if (weeklyPaused.has(w.userId)) continue;
     const key = `${w.userId}|${w.dayOfWeek}`;
     trains.add(key);
-    const since = w.createdAt.toISOString().slice(0, 10);
+    // The household day it was made (0.915.1), not the UTC one: a plan
+    // changed after 6 pm Central was a day late and lost today's workout.
+    const since = todayISO(w.createdAt);
     const prev = trainsSince.get(key);
     if (!prev || since < prev) trainsSince.set(key, since);
   }

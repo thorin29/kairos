@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { addDays, todayISO } from "@/lib/dates";
+import { addDays, todayISO, dayEndsAt } from "@/lib/dates";
 import { Prisma } from "@/generated/prisma/client";
 import { cleanCoreDay, rotationKindOf, testMovesFor } from "@/lib/workouts/core-library";
 import { sportOn } from "@/lib/sport/day";
@@ -95,7 +95,7 @@ async function dayStrength(userId: string, dateISO: string): Promise<{ weights: 
       dayOfWeek: new Date(`${dateISO}T00:00:00Z`).getUTCDay(),
       isRest: false,
       category: "WEIGHTS" as never,
-      createdAt: { lt: new Date(Date.parse(`${dateISO}T00:00:00Z`) + 86_400_000) },
+      createdAt: { lt: dayEndsAt(dateISO) },
     },
     orderBy: { sortOrder: "asc" },
     select: { muscleGroup: true },

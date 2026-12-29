@@ -20,7 +20,7 @@ import { dayLabel, groupHistory, type HistorySession } from "@/lib/workouts/hist
 import { loadProgramSpans, sportLabels } from "@/lib/workouts/history-run";
 import { formatHiitMovement, WORKOUT_TYPE_LABEL, METRIC_LABEL_SHORT, defaultMetricFor, metricChoicesFor, MUSCLE_GROUPS, MUSCLE_GROUP_LABEL, CATEGORY_LABEL, METRIC_ONLY_CATEGORIES, hiitResult, EFFORT_LABEL } from "@/lib/workouts/catalog";
 import type { WorkoutType } from "@/generated/prisma/client";
-import { addDays, todayISO, dayOfWeek, fromDateColumn, toDateColumn, daysBetween, startOfWeek } from "@/lib/dates";
+import { addDays, todayISO, dayOfWeek, fromDateColumn, toDateColumn, daysBetween, startOfWeek, dayEndsAt } from "@/lib/dates";
 import { metricUnit, type Metric, type MuscleGroup } from "@/lib/workouts/catalog";
 import { loadWorkoutPlanNames, loadWorkoutUnitSystem, loadWeightUnits } from "@/lib/queries/workouts";
 import { doneOn, loadMovementStats, type MovementStats } from "@/lib/queries/movement-stats";
@@ -473,7 +473,7 @@ export function dayPlanWhere(userId: string, dayISO: string, dow: number = dayOf
     userId,
     dayOfWeek: dow,
     isRest: false,
-    createdAt: { lt: toDateColumn(addDays(dayISO, 1)) },
+    createdAt: { lt: dayEndsAt(dayISO) },
     // Alternating workouts (v0.898): this week's half of the weekday.
     AND: [parityWhere(dayISO)],
   };

@@ -1,5 +1,9 @@
 # Decisions
 
+## "By the end of the day" is the household's midnight (0.915.1)
+
+A timestamp is compared with the instant the household day ends (`dayEndsAt`), never with a DATE column's midnight UTC, and a timestamp's day is `todayISO(at)`, never `toISOString().slice(0, 10)`. Found when a program changed at 7:54 pm Central emptied that day's plan: its rows were stamped the 29th in UTC.
+
 ## BBB's 5 × 10 with another lift (0.915.0)
 
 Wendler's BBB does the 5 × 10 with the same lift. Front squats for the 5 × 10 after back squats is a known lifter variation (heavy sets keep the back squat's skill, the volume is easier on the lower back), so it's offered as one and labelled "variation" wherever it shows.

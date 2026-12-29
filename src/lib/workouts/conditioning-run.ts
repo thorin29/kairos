@@ -1,7 +1,7 @@
 import "server-only";
 import { planDow } from "@/lib/workouts/day-swap-run";
 import { prisma } from "@/lib/prisma";
-import { addDays, dayOfWeek, toDateColumn, fromDateColumn } from "@/lib/dates";
+import { addDays, dayOfWeek, toDateColumn, fromDateColumn, dayEndsAt } from "@/lib/dates";
 import { personalBest } from "@/lib/workouts/hiit-best";
 import { hiitResult, formatHiitMovement, type WorkoutType } from "@/lib/workouts/catalog";
 import { hasScaled, versionMoves } from "@/lib/workouts/wod-library";
@@ -49,7 +49,7 @@ export async function conditioningFor(userId: string, dateISO: string): Promise<
       dayOfWeek: await planDow(userId, dateISO),
       isRest: false,
       hiitWorkoutId: { not: null },
-      createdAt: { lt: toDateColumn(addDays(dateISO, 1)) },
+      createdAt: { lt: dayEndsAt(dateISO) },
     },
     orderBy: { sortOrder: "asc" },
     select: {

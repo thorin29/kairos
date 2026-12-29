@@ -653,7 +653,7 @@ export async function savedPlansFor(userId: string): Promise<SavedPlanRow[]> {
     orderBy: { createdAt: "desc" },
     select: { id: true, name: true, summary: true, createdAt: true },
   })) as { id: string; name: string; summary: string | null; createdAt: Date }[];
-  return rows.map((r) => ({ id: r.id, name: r.name, summary: r.summary ?? "", savedOn: r.createdAt.toISOString().slice(0, 10) }));
+  return rows.map((r) => ({ id: r.id, name: r.name, summary: r.summary ?? "", savedOn: todayISO(r.createdAt) }));
 }
 
 /** Save the current plan under a name. `auto` skips an empty plan and one

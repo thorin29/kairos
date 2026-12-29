@@ -3,7 +3,7 @@ import "server-only";
 import { planDow } from "@/lib/workouts/day-swap-run";
 import { prisma } from "@/lib/prisma";
 import { getSetting, setSetting } from "@/lib/settings";
-import { addDays, dayOfWeek, fromDateColumn, toDateColumn } from "@/lib/dates";
+import { addDays, dayOfWeek, fromDateColumn, toDateColumn, dayEndsAt } from "@/lib/dates";
 import { formatHiitMovement, hiitResult, type WorkoutType } from "@/lib/workouts/catalog";
 import { nameKey, type EquipmentItem } from "@/lib/workouts/library";
 import { loadEquipment } from "@/lib/workouts/library-run";
@@ -550,7 +550,7 @@ export async function pickPlansFor(userId: string, dateISO: string): Promise<Pic
       isRest: false,
       hiitWorkoutId: null,
       category: "HIIT" as never,
-      createdAt: { lt: toDateColumn(addDays(dateISO, 1)) },
+      createdAt: { lt: dayEndsAt(dateISO) },
     },
     orderBy: { sortOrder: "asc" },
     select: { id: true, name: true, core: true, _count: { select: { exercises: true } } },

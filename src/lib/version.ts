@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.915.0";
+export const APP_VERSION = "0.915.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -244,6 +244,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.915.1",
+    summary: [
+      "Changing your plan or program in the evening no longer hides that day's workouts. After 6 pm the change counted as made the next day, so today's plan and its Workout task disappeared until midnight.",
+    ],
+  },
+  {
     version: "0.915.0",
     summary: [
       "Boring But Big can do its 5 × 10 with another lift, such as front squats after back squats. Pick it in setup's Lifts step under the main lift; it gets its own training max (starting at 85% of the main lift's) that moves with that lift each cycle. It's marked as a variation: Wendler does the 5 × 10 with the same lift.",
@@ -442,12 +448,6 @@ export const CHANGES: Change[] = [
     version: "0.897.0",
     summary: [
       "On a holiday turned on in Admin → Calendar, the home greeting is the day's own (\"Merry Christmas, Alex!\", \"Happy Thanksgiving, Alex!\") with a drawn icon in the holiday color, in place of Morning, Afternoon or Evening. Memorial Day and Patriot Day get remembrance lines. Admin → Calendar → Holidays shows each greeting and lets you upload your own image in place of the drawn icon.",
-    ],
-  },
-  {
-    version: "0.896.0",
-    summary: [
-      "The Family page's Phones & app versions says which app version this server needs (0.647.0 or newer), notes that location and SOS work on any version, and marks a phone that's too old with Update needed.",
     ],
   },
 ];

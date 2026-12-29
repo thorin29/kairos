@@ -4,7 +4,7 @@ import type { WarmupRoutine } from "@/lib/workouts/warmup-library";
 import { isExtraId } from "@/lib/workouts/day-extras";
 import { extraPlanFor } from "@/lib/workouts/day-extras-run";
 import { prisma } from "@/lib/prisma";
-import { toDateColumn } from "@/lib/dates";
+import { toDateColumn, dayEndsAt } from "@/lib/dates";
 import { loadWorkoutUnitSystem } from "@/lib/queries/workouts";
 import { historyResult } from "@/lib/queries/workout-log";
 import { logPlannedWorkout, settleWorkoutTask } from "@/lib/workouts/mark";
@@ -253,7 +253,7 @@ export async function simplePlansFor(userId: string, dateISO: string): Promise<S
         isRest: false,
         hiitWorkoutId: null,
         category: { in: ["WARMUP", "MOBILITY", "STRETCHING", ...CARDIO_CATEGORIES] as never },
-        createdAt: { lt: new Date(Date.parse(`${dateISO}T00:00:00Z`) + 86_400_000) },
+        createdAt: { lt: dayEndsAt(dateISO) },
       },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true, category: true, warmup: true, _count: { select: { exercises: true } } },
