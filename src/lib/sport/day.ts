@@ -6,6 +6,7 @@ import { timeLabel } from "@/lib/workouts/workout-time";
 import { occurrencesIn } from "@/lib/calendar/recur";
 import { replacedOccurrences } from "@/lib/calendar/overrides";
 import { cleanSport, eventSport, sportDayLabel, sportKindOf, type SportKind } from "@/lib/sport/label";
+import { byDays, loadPlayRules, playsIn } from "@/lib/sport/playing";
 
 /**
  * A person's sport on a day (v0.662): the first sport-flagged calendar event
@@ -30,6 +31,7 @@ export async function sportOn(userId: string, dateISO: string): Promise<{ eventI
       endsAt: true,
       rrule: true,
       participants: { select: { userId: true } },
+      externalCalendarId: true,
       eventType: { select: { sport: true, sportWorkout: true, name: true } },
       externalCalendar: { select: { sport: true, sportWorkout: true, userId: true, memberIds: true, name: true } },
     },
@@ -42,11 +44,16 @@ export async function sportOn(userId: string, dateISO: string): Promise<{ eventI
     endsAt: Date;
     rrule: string | null;
     participants: { userId: string }[];
+    externalCalendarId: string | null;
     eventType: { sport: string | null; sportWorkout: boolean; name: string } | null;
     externalCalendar: { sport: string | null; sportWorkout: boolean; userId: string | null; memberIds: string[] | null; name: string } | null;
   }[];
   const replaced = await replacedOccurrences(events);
+  // A sport feed's games count only on days the person plays (0.920.0).
+  const rules = await loadPlayRules(dateISO, dateISO);
   for (const e of events) {
+    const fromFeed = !!e.externalCalendar?.sportWorkout && !e.eventType?.sportWorkout && !e.participants.some((p) => p.userId === userId);
+    if (!playsIn(rules, { id: e.id, externalCalendarId: e.externalCalendarId, fromFeed }, userId, dateISO)) continue;
     const mine =
       e.userId === userId ||
       e.participants.some((p) => p.userId === userId) ||
@@ -89,6 +96,7 @@ export async function sportDaysBetween(
       endsAt: true,
       rrule: true,
       participants: { select: { userId: true } },
+      externalCalendarId: true,
       eventType: { select: { sport: true, name: true, sportKind: true } },
       externalCalendar: { select: { sport: true, sportWorkout: true, userId: true, memberIds: true, name: true } },
     },
@@ -100,11 +108,14 @@ export async function sportDaysBetween(
     endsAt: Date;
     rrule: string | null;
     participants: { userId: string }[];
+    externalCalendarId: string | null;
     eventType: { sport: string | null; name: string; sportKind: string | null } | null;
     externalCalendar: { sport: string | null; sportWorkout: boolean; userId: string | null; memberIds: string[] | null; name: string } | null;
   }[];
   const out: { date: string; label: string; kind: SportKind }[] = [];
   const replaced = await replacedOccurrences(events);
+  // A sport feed's games count only when the person plays them (0.920.0).
+  const rules = await loadPlayRules(fromISO, toISO);
   for (const e of events) {
     const owner = e.userId === userId && (!opts.playingOnly || e.participants.length === 0 || e.participants.some((p) => p.userId === userId));
     const mine =
@@ -120,7 +131,12 @@ export async function sportDaysBetween(
       : [localParts(e.startsAt).iso].filter((d) => d >= fromISO && d <= toISO);
     const label = eventSport(e);
     const kind = sportKindOf(e.title, e.eventType?.sportKind);
-    for (const date of new Set(days)) out.push({ date, label, kind });
+    // A feed's own game (its events carry the feed owner as owner); one the
+    // person was added to by name is theirs regardless.
+    const fromFeed = !!e.externalCalendar?.sportWorkout && !e.eventType && !e.participants.some((p) => p.userId === userId);
+    for (const date of new Set(days)) {
+      if (playsIn(rules, { id: e.id, externalCalendarId: e.externalCalendarId, fromFeed }, userId, date)) out.push({ date, label, kind });
+    }
   }
   return out.sort((a, b) => (a.date < b.date ? -1 : 1));
 }
@@ -169,6 +185,7 @@ export async function sportsForDay(userId: string, dateISO: string): Promise<Day
       endsAt: true,
       rrule: true,
       participants: { select: { userId: true } },
+      externalCalendarId: true,
       eventType: { select: { sport: true, name: true, sportFlexTime: true } },
       externalCalendar: { select: { sport: true, sportWorkout: true, userId: true, memberIds: true, name: true } },
     },
@@ -180,6 +197,7 @@ export async function sportsForDay(userId: string, dateISO: string): Promise<Day
     endsAt: Date;
     rrule: string | null;
     participants: { userId: string }[];
+    externalCalendarId: string | null;
     eventType: { sport: string | null; name: string; sportFlexTime: boolean } | null;
     externalCalendar: { sport: string | null; sportWorkout: boolean; userId: string | null; memberIds: string[] | null; name: string } | null;
   }[];
@@ -205,6 +223,7 @@ export async function sportsForDay(userId: string, dateISO: string): Promise<Day
   if (found.length === 0) return [];
   const ids = found.map((f) => f.e.id);
   const date = toDateColumn(dateISO);
+  const rules = await loadPlayRules(dateISO, dateISO);
   const [sessions, skips, feel] = (await Promise.all([
     prisma.workoutSession.findMany({
       where: { userId, date, sourceEventId: { in: ids } },
@@ -222,6 +241,17 @@ export async function sportsForDay(userId: string, dateISO: string): Promise<Day
   ];
   const now = Date.now();
   return found
+    // A sport feed's game on a day the person doesn't play (0.920.0) isn't
+    // theirs, unless they said "I'm playing" or logged it.
+    .filter(
+      ({ e }) =>
+        !e.externalCalendar?.sportWorkout ||
+        !!e.eventType ||
+        e.participants.some((p) => p.userId === userId) ||
+        sessions.some((x) => x.sourceEventId === e.id) ||
+        rules.plays.has(`${e.id}|${userId}|${dateISO}`) ||
+        byDays(rules, e, userId, dateISO),
+    )
     .map(({ e, at, ms }) => {
       const start = localParts(at, tz).minutes;
       const length = Math.max(1, Math.round(ms / 60000));

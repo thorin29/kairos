@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.920.0
+
+- Sport feed play days. `ExternalCalendar.playDays` ({ userId: weekdays }) and `SportPlaying` (migration 223); lib/sport/playing.ts (`loadPlayRules`, `playsIn`, `setPlaying`, `setPlayDays`): a single-game "I'm playing" (SportPlaying) or "Not playing" (SportSkip, also the prompt's "No") wins, else the person's days, else every game. Applied to `pendingSportPrompts`, `sportOn`, `sportDaysBetween` (build plan, swaps, suggestions) and `sportsForDay`, for a feed's own games only (not sport-type events or games the person was added to by name). Calendar: `play` on feed games, DECLINED mark and `didNotAttend` when not playing, drawn faded (week grid and month chips). Admin → Calendar: per-person day buttons on a sport feed. Event detail: a row per person with I'm playing / Not playing. `POST /api/v1/sport/playing`. Test: test/sport-play-days-db.test.ts.
+
 ## 0.919.1
 
 - `checkBody`: a missing `replace` is 12. The app's JSON leaves default values out and its `CheckSpecDto.replace` defaulted to 12, so a 12-month check arrived without it, wasn't read as a check, and add/edit saved a plain task due today. Test: test/check-body.test.ts.

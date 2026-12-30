@@ -19,6 +19,7 @@ import {
 } from "@/lib/actions/calendars";
 import { Card } from "@/components/ui";
 import { SPORTS } from "@/lib/sport/label";
+import { setSportPlayDays } from "@/lib/actions/sport";
 import {
   CalendarPlusIcon,
   LinkIcon,
@@ -47,6 +48,8 @@ export type Subscription = {
   sportWorkout: boolean;
   /** v0.745: which sport; null = told by the names. */
   sport: string | null;
+  /** 0.920.0: the weekdays each person plays, by user id; none = every game. */
+  playDays: Record<string, number[]>;
   /** A work schedule: its events are Work shifts (v0.734). */
   isWork: boolean;
   defaultDurationMin: number | null;
@@ -280,6 +283,42 @@ export function Subscriptions({
                       ))}
                     </Select>
                   </label>
+                )}
+                {/* 0.920.0: the days each person plays; none = every game. */}
+                {s.sportWorkout && !s.isFamily && (
+                  <div className="mt-1.5 space-y-1 pl-[1.375rem]">
+                    {[...(s.userId ? [s.userId] : []), ...s.memberIds]
+                      .filter((id, i, a) => a.indexOf(id) === i)
+                      .map((uid) => {
+                        const who = people.find((p) => p.id === uid)?.name ?? "";
+                        const on = s.playDays[uid] ?? [];
+                        return (
+                          <div key={uid} className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                            <span className="w-20 truncate">{who} plays</span>
+                            {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
+                              <button
+                                key={i}
+                                type="button"
+                                disabled={busy}
+                                aria-pressed={on.includes(i)}
+                                aria-label={["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][i]}
+                                onClick={() =>
+                                  startTransition(
+                                    () => void setSportPlayDays(s.id, uid, on.includes(i) ? on.filter((x) => x !== i) : [...on, i]),
+                                  )
+                                }
+                                className={`h-7 w-7 rounded-full text-xs font-semibold ${
+                                  on.includes(i) ? "bg-accent text-on-accent" : "border border-hairline bg-surface text-ink"
+                                }`}
+                              >
+                                {d}
+                              </button>
+                            ))}
+                            <span>{on.length ? "" : "every game"}</span>
+                          </div>
+                        );
+                      })}
+                  </div>
                 )}
                 <label className="mt-1 flex items-center gap-2 text-xs text-muted">
                   <input

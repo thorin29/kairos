@@ -1,4 +1,5 @@
 import { Category } from "@/generated/prisma/client";
+import { loadPlayRules, playsIn } from "@/lib/sport/playing";
 import { replacedOccurrences } from "@/lib/calendar/overrides";
 import { OPTIONAL_CATEGORIES } from "@/lib/workouts/blocks";
 import { occurrenceSpanMs } from "@/lib/calendar/repeat-span";
@@ -389,6 +390,7 @@ export async function pendingSportPrompts(
       endsAt: true,
       rrule: true,
       participants: { select: { userId: true } },
+      externalCalendarId: true,
       eventType: { select: { sportWorkout: true } },
       externalCalendar: { select: { sportWorkout: true, userId: true, memberIds: true, name: true } },
     },
@@ -453,6 +455,8 @@ export async function pendingSportPrompts(
     skipped.map((s) => `${s.userId}|${s.eventId}|${fromDateColumn(s.date)}`),
   );
 
+  // A sport feed's games ask only the people playing them (0.920.0).
+  const rules = await loadPlayRules(fromISO, dateISO);
   const prompts: SportPrompt[] = [];
   for (const { e, iso } of occs) {
     // Who gets asked. For an event on a sport-flagged type, whoever's going
@@ -477,7 +481,8 @@ export async function pendingSportPrompts(
     }
     for (const userId of targets) {
       const key = `${userId}|${e.id}|${iso}`;
-      if (!doneSet.has(key) && !skipSet.has(key)) {
+      const fromFeed = !!e.externalCalendar?.sportWorkout && !e.eventType?.sportWorkout && !e.participants.some((p) => p.userId === userId);
+      if (!doneSet.has(key) && !skipSet.has(key) && playsIn(rules, { id: e.id, externalCalendarId: e.externalCalendarId, fromFeed }, userId, iso)) {
         // v0.855: a subscribed feed's event goes by the name given to the
         // feed ("Hockey practice"), not the feed's own title.
         prompts.push({ eventId: e.id, userId, title: e.externalCalendar?.name?.trim() || e.title || "Sport", dateISO: iso });

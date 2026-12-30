@@ -1314,6 +1314,13 @@ today; `/uncomplete` puts back the latest answer. Dashboard tasks and `GET /api/
 `dueMinute`/`reminders` count too), put on every check. `edit-data` returns them at the top level and in `check`.
 An update with no `reminders` keeps them.
 
+0.920.0: sport calendars' play days. `POST /api/v1/sport/playing { eventId, dateISO, playing, userId? }` says
+"I'm playing" / "Not playing" for one game from a sport-flagged subscribed calendar (your own, or anyone's for a
+parent). A feed's games count for a person (the "Did you play?" prompt, planning around games, the day's sports)
+only on the weekdays set for them on the feed (`ExternalCalendar.playDays`, web admin), every game when none are
+set, with single-game answers on top. Calendar events from such a feed add `play: [{ userId, name, playing }]`;
+a game its owner isn't playing has `didNotAttend` and their attendee mark DECLINED.
+
 v0.904: GET `/api/v1/game-time/week?userId=&offset=` (weeks back, 0 = this week) returns `{ week: { userId,
 start, end, label, range, days: [{ date, label, minutes, games: [{ game, minutes, platform }], sessions: [{ game,
 source, platform, start, end, minutes, capped, openEnd, live }] }], total, average, previous, games, older, newer } }`

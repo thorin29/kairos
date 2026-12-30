@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { playDaysOf } from "@/lib/sport/playing";
 import { prisma } from "@/lib/prisma";
 import { AdminBack } from "@/components/admin-back";
 import { Card, SectionHeading } from "@/components/ui";
@@ -70,6 +71,8 @@ export default async function AdminCalendarPage() {
       canRetire: c._count.events > 0 && !hasUpcoming.has(c.id),
       sportWorkout: c.sportWorkout,
       sport: c.sport ?? null,
+      // 0.920.0: the days each person plays.
+      playDays: playDaysOf((c as { playDays?: unknown }).playDays),
       isWork: c.isWork,
       defaultDurationMin: c.defaultDurationMin,
       forceDuration: c.forceDuration,

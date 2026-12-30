@@ -1,7 +1,8 @@
 import "server-only";
+import { loadPlayRules, playsIn } from "@/lib/sport/playing";
 import { normalizeAddress } from "@/lib/addresses";
 import { prisma } from "@/lib/prisma";
-import { eventParts, eventTz, fromDateColumn, localParts, toDateColumn, weekDays } from "@/lib/dates";
+import { eventParts, eventTz, fromDateColumn, localParts, toDateColumn, weekDays, addDays } from "@/lib/dates";
 import { getFamilyColor } from "@/lib/settings";
 import { householdTz } from "@/lib/dates";
 import { occurrenceOfRow, occurrencesIn } from "@/lib/calendar/recur";
@@ -59,6 +60,9 @@ export type GridEvent = {
    *  ATTENDED | DECLINED | UNKNOWN for sport events, "" otherwise. Empty for
    *  family events. */
   attendees: { name: string; state: string }[];
+  /** 0.920.0: a game from a sport feed: each of its people and whether they're
+   *  playing this one (their days, or "I'm playing" / "Not playing" on it). */
+  play?: { userId: string; name: string; playing: boolean }[];
   /** Everyone the event belongs to, by name (owner + participants). */
   memberNames: string[];
   /** Display label: "Family", a single name, "A & B", "Everyone" when it
@@ -398,10 +402,14 @@ export async function loadRange(
   const declinedSet = new Set(
     sportSkipRows.map((r) => `${r.eventId}|${r.userId}|${fromDateColumn(r.date)}`),
   );
-  function attendanceState(eventId: string, userId: string, iso: string): string {
+  // Who's playing a sport feed's games (0.920.0).
+  const playRules = await loadPlayRules(days[0], addDays(days[days.length - 1], 1));
+  function attendanceState(eventId: string, userId: string, iso: string, feed?: string | null): string {
     const key = `${eventId}|${userId}|${iso}`;
     if (attendedSet.has(key)) return "ATTENDED";
     if (declinedSet.has(key)) return "DECLINED";
+    // A feed's game on a day they don't play: not playing, as a "No".
+    if (feed && !playsIn(playRules, { id: eventId, externalCalendarId: feed, fromFeed: true }, userId, iso)) return "DECLINED";
     return "UNKNOWN";
   }
 
@@ -618,6 +626,8 @@ export async function loadRange(
     // Per-member attendance (owner + participants), for sport and class events,
     // never for family events. state is "" for others (name shown, no icon).
     const isSport = Boolean(eventType?.sportWorkout || e.externalCalendar?.sportWorkout);
+    // A sport feed's own game (0.920.0): who plays it goes by their days.
+    const feedOf = e.externalCalendar?.sportWorkout && !eventType ? (e.externalCalendarId ?? null) : null;
     const classId = (e as { schoolClass?: { id: string } | null }).schoolClass?.id ?? null;
     const isClass = (e.kind as string) === "CLASS" && classId != null;
     const memberPairs: { id: string; name: string }[] = e.isFamily
@@ -641,7 +651,7 @@ export async function loadRange(
       .map((m) => ({
         name: m.name,
         state: isSport
-          ? attendanceState(e.id, m.id, start.iso)
+          ? attendanceState(e.id, m.id, start.iso, feedOf)
           : isClass
             ? classAttendanceState(classId!, m.id, start.iso)
             : "",
@@ -669,8 +679,15 @@ export async function loadRange(
       notes: (e as { notes?: string | null }).notes ?? null,
       reminders: (e as { reminders?: number[] }).reminders ?? [],
       reminderUserIds: (e as { reminderUserIds?: string[] }).reminderUserIds ?? [],
-      didNotAttend: isSport && e.userId != null && attendanceState(e.id, e.userId, start.iso) === "DECLINED",
+      didNotAttend: isSport && e.userId != null && attendanceState(e.id, e.userId, start.iso, feedOf) === "DECLINED",
       attendees,
+      ...(feedOf
+        ? {
+            play: memberPairs
+              .filter((m, i, a) => a.findIndex((x) => x.id === m.id) === i)
+              .map((m) => ({ userId: m.id, name: m.name, playing: playsIn(playRules, { id: e.id, externalCalendarId: feedOf, fromFeed: true }, m.id, start.iso) })),
+          }
+        : {}),
       color,
       memberColors,
       isFamily: e.isFamily,

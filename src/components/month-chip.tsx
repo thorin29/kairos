@@ -57,11 +57,11 @@ export function MonthChip({
           setAnchor(e.currentTarget.getBoundingClientRect());
         }}
         className="mb-0.5 flex cursor-pointer items-center gap-0.5 truncate rounded px-1 py-0.5 text-[0.65rem] font-medium text-white"
-        style={
-          event.memberColors.length >= 2
-            ? sharedBackground(event.memberColors, sharedStyle)
-            : { backgroundColor: event.color }
-        }
+        style={{
+          ...(event.memberColors.length >= 2 ? sharedBackground(event.memberColors, sharedStyle) : { backgroundColor: event.color }),
+          // Not playing / didn't go (0.920.0): faded.
+          ...(event.didNotAttend ? { opacity: 0.45 } : {}),
+        }}
       >
         {event.schoolType && (
           <SchoolTypeIcon type={event.schoolType} className="h-2.5 w-2.5 shrink-0" />

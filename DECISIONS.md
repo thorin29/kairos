@@ -1,5 +1,14 @@
 # Decisions
 
+## Who plays a league feed's games (0.920.0)
+
+A league feed lists every game, but a person may play some days only. Their days live on the feed, per person; one game can be flipped either way. "Not playing" on one game is the same SportSkip as the prompt's "No", so a game said no to ahead of time never asks, and planning and the prompt read one rule (`playsIn`).
+
+- Only a feed's own games. Events made in Kairos already say who's going, and a feed game someone was added to by name is theirs.
+- No days set keeps every game, so nothing changes until someone picks days.
+- "Not playing" on a game already logged only stops the question; the session stays.
+- A not-played game is shown faded with a "did not attend" mark; `didNotAttend` is now drawn (it was set but never shown).
+
 ## A field the app can leave out needs a server default (0.919.1)
 
 The app's JSON drops values equal to the DTO default. A request field that decides what a request is (`check.replace`) must either have no app default or be read with the same default on the server; both are now true for it.

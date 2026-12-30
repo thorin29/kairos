@@ -132,6 +132,7 @@ model User {
   devices          Device[]
   calendarPref     UserCalendarPref?
   sportSkips       SportSkip[]
+  sportPlaying     SportPlaying[]
   eventParticipations EventParticipant[]
   savedAddresses      SavedAddress[]    @relation("SubmittedAddresses")
   classMemberships ClassMember[]
@@ -537,6 +538,7 @@ model Event {
 
   task Task?
   sportSkips SportSkip[]
+  sportPlaying SportPlaying[]
   participants EventParticipant[]
   subscribedReminders SubscribedReminder[]
   schoolClass SchoolClass? @relation("ClassMeeting")
@@ -570,6 +572,9 @@ model ExternalCalendar {
   sportWorkout  Boolean   @default(false)
   // v0.745: which sport ("Hockey", "Soccer"); null = told by the names.
   sport         String?
+  /// 0.920.0: the weekdays each person plays (0 = Sunday), by user id:
+  /// { "<userId>": [4] }. A person with none listed plays every game.
+  playDays      Json      @default("{}")
   // A work schedule (v0.734): its events are Work, not Subscribed — the Work
   // label, colour and reminders, drawn like any work shift.
   isWork        Boolean   @default(false)
@@ -1130,6 +1135,21 @@ model SubscribedReminder {
 // (with no logged session for that occurrence) is what shows the prompt; keyed
 // on the occurrence date so every day and every person is independent.
 model SportSkip {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, userId, date])
+  @@index([userId, date])
+}
+
+// "I'm playing" on one game from a sport feed that isn't on a day the person
+// plays (0.920.0). Its opposite for a single game is a SportSkip.
+model SportPlaying {
   id        String   @id @default(cuid())
   eventId   String
   event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)

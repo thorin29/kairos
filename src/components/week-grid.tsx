@@ -73,10 +73,11 @@ export function WeekGrid({
   const personMode = !!personColumns && personColumns.length > 0 && days.length === 1;
   // Background for an event block: a plain fill normally, or bands/blend of the
   // members' colors when it's shared with more than one person.
-  const bgFor = (e: GridEvent): { backgroundColor?: string; backgroundImage?: string } =>
-    e.memberColors.length >= 2
-      ? sharedBackground(e.memberColors, sharedStyle)
-      : { backgroundColor: e.color };
+  // A game its owner isn't playing (0.920.0) or didn't go to is drawn faded.
+  const bgFor = (e: GridEvent): { backgroundColor?: string; backgroundImage?: string; opacity?: number } => ({
+    ...(e.memberColors.length >= 2 ? sharedBackground(e.memberColors, sharedStyle) : { backgroundColor: e.color }),
+    ...(e.didNotAttend ? { opacity: 0.45 } : {}),
+  });
   const singleISO = days[0];
   const cols = personMode ? personColumns!.map((p) => p.id) : days;
   // Events belonging to a column: by day normally, by owner in person mode

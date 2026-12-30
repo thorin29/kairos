@@ -1,7 +1,9 @@
 "use client";
 
 import { RewardTrophy } from "@/components/reward-trophy";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { setSportPlaying } from "@/lib/actions/sport";
 import { createPortal } from "react-dom";
 import type { GridEvent } from "@/lib/queries/calendar";
 import { AttendeeList } from "@/components/attendance";
@@ -227,6 +229,8 @@ export function EventDetail({
             </div>
             <div className="flex items-start gap-2 text-muted">
               <AttendeeList event={event} align="start" />
+              {/* 0.920.0: a sport calendar's game — who's playing this one. */}
+              {event.play && event.play.length > 0 && <PlayRows event={event} />}
             </div>
             {event.location && (
               <div className="flex items-start gap-2 text-muted">
@@ -555,4 +559,38 @@ function dateLong(iso: string): string {
     year: "numeric",
     timeZone: "UTC",
   });
+}
+
+/** "I'm playing" / "Not playing" on a sport calendar's game (0.920.0): a row
+ *  per person on the calendar, from their days unless they said otherwise. */
+function PlayRows({ event }: { event: GridEvent }) {
+  const router = useRouter();
+  const [busy, start] = useTransition();
+  const [play, setPlay] = useState(event.play ?? []);
+  const eventId = event.eventId;
+  const flip = (userId: string, playing: boolean) =>
+    start(async () => {
+      setPlay((p) => p.map((x) => (x.userId === userId ? { ...x, playing } : x)));
+      await setSportPlaying(eventId, userId, event.startDayISO ?? event.dayISO, playing);
+      router.refresh();
+    });
+  return (
+    <div className="mt-2 space-y-1.5">
+      {play.map((p) => (
+        <div key={p.userId} className="flex items-center gap-2 text-sm">
+          <span className={`min-w-0 flex-1 ${p.playing ? "font-medium" : "text-muted"}`}>
+            {p.name} · {p.playing ? "Playing" : "Not playing"}
+          </span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => flip(p.userId, !p.playing)}
+            className="shrink-0 rounded-full border border-hairline px-3 py-1 text-xs font-semibold hover:border-accent disabled:opacity-60"
+          >
+            {p.playing ? "Not playing" : "I'm playing"}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
 }
