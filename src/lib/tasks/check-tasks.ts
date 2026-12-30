@@ -2,6 +2,7 @@ import "server-only";
 import { Category, TaskStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { formatDueShort, fromDateColumn, toDateColumn, todayISO } from "@/lib/dates";
+import { resolveReminders } from "@/lib/tasks/reminders";
 
 /**
  * Check-and-replace tasks (0.918.0): something checked at set months after it
@@ -57,10 +58,25 @@ export function checkLine(c: { checkMonths: number[]; replaceMonths: number; ste
   return c.step >= n - 1 ? `Replace by ${formatDueShort(dueISO)} · ${replaced}` : `Check ${c.step + 1} of ${n} · ${replaced}`;
 }
 
-async function openTask(c: { id: string; userId: string; title: string; checkMonths: number[]; replaceMonths: number }, step: number, replacedOn: string) {
+async function openTask(
+  c: { id: string; userId: string; title: string; checkMonths: number[]; replaceMonths: number; dueMinute: number | null; reminders: number[] },
+  step: number,
+  replacedOn: string,
+) {
   const due = monthsAfter(replacedOn, pointsOf(c)[step]);
+  // Each check carries the reminders (0.919.0).
+  const r = resolveReminders({ dueMinute: c.dueMinute, reminders: c.reminders }, null);
   return prisma.task.create({
-    data: { userId: c.userId, title: c.title, category: Category.OTHER, dueDate: toDateColumn(due), generatedFrom: checkFrom(c.id) },
+    data: {
+      userId: c.userId,
+      title: c.title,
+      category: Category.OTHER,
+      dueDate: toDateColumn(due),
+      generatedFrom: checkFrom(c.id),
+      dueMinute: r.dueMinute,
+      reminders: r.reminders,
+      notifyMinutes: r.notifyMinutes,
+    },
     select: { id: true },
   });
 }
@@ -73,6 +89,9 @@ export async function createCheckTask(input: {
   lastReplaced?: string | null;
   createdById?: string | null;
   clientId?: string | null;
+  /** 0.919.0: each check's due time and reminders. */
+  dueMinute?: number | null;
+  reminders?: number[] | null;
 }): Promise<{ error: string | null; id?: string }> {
   const title = input.title.trim().slice(0, 120);
   if (!input.userId) return { error: "Pick who this is for." };
@@ -94,6 +113,10 @@ export async function createCheckTask(input: {
       lastReplacedOn: toDateColumn(replacedOn),
       createdById: input.createdById ?? null,
       clientId,
+      ...(() => {
+        const r = resolveReminders({ dueMinute: input.dueMinute ?? null, reminders: input.reminders ?? [] }, null);
+        return { dueMinute: r.dueMinute, reminders: r.reminders };
+      })(),
     },
   });
   // The first open point: the first one not already past (a filter put in
@@ -189,14 +212,16 @@ export async function checkInfo(tasks: readonly { id: string; generatedFrom: str
 /** The edit form's part (0.918.0). */
 export async function checkEditData(checkId: string) {
   const c = await prisma.checkTask.findUnique({ where: { id: checkId } });
-  return c ? { checks: c.checkMonths, replace: c.replaceMonths, lastReplaced: fromDateColumn(c.lastReplacedOn) } : null;
+  return c
+    ? { checks: c.checkMonths, replace: c.replaceMonths, lastReplaced: fromDateColumn(c.lastReplacedOn), dueMinute: c.dueMinute, reminders: c.reminders }
+    : null;
 }
 
 /** Edit in place: title, who, points and when last replaced; the open task
  *  moves to the same step's new date (or the last, if there are fewer now). */
 export async function updateCheckTask(
   checkId: string,
-  input: { userId: string; title: string; checks: unknown; replace: unknown; lastReplaced?: string | null },
+  input: { userId: string; title: string; checks: unknown; replace: unknown; lastReplaced?: string | null; dueMinute?: number | null; reminders?: number[] | null },
 ): Promise<{ error: string | null }> {
   const c = await prisma.checkTask.findUnique({ where: { id: checkId } });
   if (!c) return { error: "No such task." };
@@ -209,7 +234,21 @@ export async function updateCheckTask(
   const step = Math.min(c.step, pts.checks.length);
   const updated = await prisma.checkTask.update({
     where: { id: checkId },
-    data: { userId: input.userId, title, checkMonths: pts.checks, replaceMonths: pts.replace, lastReplacedOn: toDateColumn(replacedOn), step },
+    data: {
+      userId: input.userId,
+      title,
+      checkMonths: pts.checks,
+      replaceMonths: pts.replace,
+      lastReplacedOn: toDateColumn(replacedOn),
+      step,
+      // Reminders as sent; left out (an older client), as they were.
+      ...(input.reminders !== undefined
+        ? (() => {
+            const r = resolveReminders({ dueMinute: input.dueMinute ?? null, reminders: input.reminders ?? [] }, null);
+            return { dueMinute: r.dueMinute, reminders: r.reminders };
+          })()
+        : {}),
+    },
   });
   await prisma.task.deleteMany({ where: { generatedFrom: checkFrom(checkId), status: TaskStatus.PENDING } });
   await openTask(updated, step, replacedOn);

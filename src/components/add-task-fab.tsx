@@ -46,7 +46,7 @@ export type TaskFormValues = {
   reminders: number[];
   recur: { freq: string; interval: number; byday: string[]; endMode: string; maxCount: number | null; until: string } | null;
   /** Check and replace (0.918.0): months to check, to replace by, and when last replaced. */
-  check?: { checks: number[]; replace: number; lastReplaced: string | null } | null;
+  check?: { checks: number[]; replace: number; lastReplaced: string | null; dueMinute?: number | null; reminders?: number[] } | null;
 };
 
 /** Months a check or replacement can be at. */
@@ -164,7 +164,8 @@ export function TaskFormPopup({
         dueMinute,
         reminders: reminders.filter((r) => fits(r)),
         recur: repeat && !checkOn ? { freq, interval, byday: days, endMode: ends, maxCount: ends === "COUNT" ? count : null, until } : null,
-        check: checkOn ? { checks, replace: replaceBy, lastReplaced: replacedOn } : null,
+        // Its reminders go on every check (0.919.0).
+        check: checkOn ? { checks, replace: replaceBy, lastReplaced: replacedOn, dueMinute, reminders: reminders.filter((r) => fits(r)) } : null,
       });
       if (res.error) setError(res.error);
       else onClose();
@@ -474,9 +475,9 @@ export function TaskFormPopup({
             </div>
           </div>
         )}
-        {!checkOn && (
+        {(
         <div>
-          <span className={LABEL}>Reminders</span>
+          <span className={LABEL}>{checkOn ? "Reminders for each check" : "Reminders"}</span>
           {reminders.map((r) => (
             <div key={r} className="flex items-center gap-2.5 py-1.5">
               <BellIcon className="h-[18px] w-[18px] shrink-0 text-muted" />

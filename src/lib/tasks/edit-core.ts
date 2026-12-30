@@ -22,7 +22,7 @@ export type TaskEditData = {
   maxCount: number | null;
   until: string;
   /** 0.918.0: a check-and-replace task's points and last replacement. */
-  check: { checks: number[]; replace: number; lastReplaced: string } | null;
+  check: { checks: number[]; replace: number; lastReplaced: string; dueMinute: number | null; reminders: number[] } | null;
 };
 
 type RecurInput = {
@@ -46,7 +46,7 @@ type UpdateInput = {
   dueMinute?: number | null;
   reminders?: number[] | null;
   recur?: RecurInput | null;
-  check?: { checks: number[]; replace: number; lastReplaced?: string | null } | null;
+  check?: { checks: number[]; replace: number; lastReplaced?: string | null; dueMinute?: number | null; reminders?: number[] } | null;
 };
 
 const RTASK = "rtask:";
@@ -79,7 +79,7 @@ export async function taskEditData(taskId: string): Promise<TaskEditData | null>
     if (check) {
       return {
         taskId, userId: task.userId, title: task.title, recurring: false, dueDate: null,
-        notifyMinutes: null, dueMinute: null, reminders: [],
+        notifyMinutes: null, dueMinute: check.dueMinute, reminders: check.reminders,
         freq: "WEEKLY", interval: 1, byday: [], startDate: todayISO(), endMode: "NEVER", maxCount: null, until: "",
         check,
       };

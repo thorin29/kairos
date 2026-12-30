@@ -184,7 +184,7 @@ export async function addTaskFull(input: {
     until: string;
   } | null;
   /** Check and replace (0.918.0): months to check, to replace by, and when last replaced. */
-  check?: { checks: number[]; replace: number; lastReplaced: string | null } | null;
+  check?: { checks: number[]; replace: number; lastReplaced: string | null; dueMinute?: number | null; reminders?: number[] } | null;
 }): Promise<{ error: string | null }> {
   await requireInteractive();
   if (!input.userId) return { error: "Pick who this is for." };
@@ -270,7 +270,7 @@ export async function updateTaskFull(
       maxCount: number | null;
       until: string;
     } | null;
-    check?: { checks: number[]; replace: number; lastReplaced: string | null } | null;
+    check?: { checks: number[]; replace: number; lastReplaced: string | null; dueMinute?: number | null; reminders?: number[] } | null;
   },
 ): Promise<{ error: string | null }> {
   await requireInteractive();

@@ -61,7 +61,7 @@ export async function POST(
           }
         : null,
       // Check and replace (0.918.0): { checks: [6, 9], replace: 12, lastReplaced }.
-      check: checkBody(body.check),
+      check: checkBody(body.check, body),
     },
     canManage,
     me.id,

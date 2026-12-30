@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.918.0";
+export const APP_VERSION = "0.919.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -234,6 +234,7 @@ export const MIGRATIONS = [
   "219_merge_press",
   "220_program_supplemental",
   "221_check_task",
+  "222_check_task_reminders",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -244,6 +245,12 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.919.0",
+    summary: [
+      "Check & replace tasks can have reminders, like any task (\u201con the day at 9 am\u201d, \u201c1 week before\u201d). Each check gets them, so you're reminded before every check, not just the first.",
+    ],
+  },
   {
     version: "0.918.0",
     summary: [
@@ -441,13 +448,6 @@ export const CHANGES: Change[] = [
     version: "0.900.0",
     summary: [
       "Tactical Barbell Operator's easy day: setup suggests Tuesday for hard conditioning and Thursday for steady cardio. The Cardio day names its session for the program's week: easy 30 minutes in the block's first two weeks, 35 in the next two, 40 in the last two, rowing and running taking turns week by week when you have a rower.",
-    ],
-  },
-  {
-    version: "0.899.0",
-    summary: [
-      "Tactical Barbell Operator: squat, bench and weighted pull-up three days a week, deadlift in place of the pull-up on day 3, in 6-week blocks of 3 sets from 70% to 95% of the training max, then +5 lb upper and +10 lb lower. Setup suggests Tuesday and Thursday for conditioning.",
-      "Conditioning rotates: an empty Conditioning day suggests the workout done longest ago that your gear allows, 30 minutes or less and not the same kind as last time, with a Start button. Another, Generator and Create new are still there.",
     ],
   },
 ];

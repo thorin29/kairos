@@ -1,5 +1,9 @@
 # Decisions
 
+## Check-and-replace reminders live on the check task (0.919.0)
+
+Set once, copied onto each check as it opens, so every check reminds the same way and the phone's reminder feed needs no change: it already reads tasks' reminders.
+
 ## Check-and-replace tasks (0.918.0)
 
 Repeating tasks run on a fixed calendar, so they can't restart when something is replaced early. A check-and-replace task is its own model with one open task at a time, made only when the last one is answered, rather than a recurrence rule.

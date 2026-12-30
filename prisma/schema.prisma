@@ -2179,6 +2179,10 @@ model CheckTask {
   /// Months after a replacement to replace it by (12).
   replaceMonths  Int
   lastReplacedOn DateTime @db.Date
+  /// 0.919.0: each check's due time (minutes after midnight, null = the whole
+  /// day) and reminders, copied onto every open task (lib/tasks/reminders.ts).
+  dueMinute      Int?
+  reminders      Int[]    @default([])
   /// Which point the open task is: 0..checkMonths.length (the last is replace).
   step           Int      @default(0)
   /// What each answer changed, newest last, so un-ticking one puts it back:

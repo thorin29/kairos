@@ -1310,6 +1310,9 @@ check it's a replacement. `POST /api/v1/tasks/:id/replaced` marks it replaced, a
 today; `/uncomplete` puts back the latest answer. Dashboard tasks and `GET /api/v1/tasks` open rows add
 `check: { last }` and the line ("Check 1 of 3 · replaced Jun 3") as `subtitle` / `repeat`; `edit-data` adds
 `check: { checks, replace, lastReplaced }`.
+0.919.0: `check` also takes `dueMinute` and `reminders` (same meaning as a task's; the request's own
+`dueMinute`/`reminders` count too), put on every check. `edit-data` returns them at the top level and in `check`.
+An update with no `reminders` keeps them.
 
 v0.904: GET `/api/v1/game-time/week?userId=&offset=` (weeks back, 0 = this week) returns `{ week: { userId,
 start, end, label, range, days: [{ date, label, minutes, games: [{ game, minutes, platform }], sessions: [{ game,

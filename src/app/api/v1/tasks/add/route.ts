@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Check and replace (0.918.0): one task that moves through its checks.
-  const check = checkBody(body.check);
+  const check = checkBody(body.check, body);
   if (check) {
     const res = await createCheckTask({
       userId,

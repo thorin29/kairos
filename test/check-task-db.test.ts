@@ -59,6 +59,20 @@ describe.skipIf(!process.env.DATABASE_URL)("check-and-replace tasks (0.918.0)", 
     expect([c!.step, c!.lastReplacedOn.toISOString().slice(0, 10)]).toEqual([0, "2027-09-30"]);
   });
 
+  it("puts its reminders on every check (0.919.0)", async () => {
+    at("2026-12-29");
+    const uid = await user();
+    const id = (await ck.createCheckTask({ userId: uid, title: "Filter", checks: [6], replace: 12, reminders: [-540, 7 * 1440] })).id!;
+    const first = await prisma.task.findFirstOrThrow({ where: { generatedFrom: ck.checkFrom(id), status: "PENDING" } });
+    expect(first.reminders).toEqual([7 * 1440, -540]);
+    await tick(first.id);
+    const second = await prisma.task.findFirstOrThrow({ where: { generatedFrom: ck.checkFrom(id), status: "PENDING" } });
+    expect(second.reminders).toEqual([7 * 1440, -540]);
+    // An edit with no reminders (an older app) keeps them.
+    await ck.updateCheckTask(id, { userId: uid, title: "Filter", checks: [6], replace: 12 });
+    expect((await prisma.task.findFirstOrThrow({ where: { generatedFrom: ck.checkFrom(id), status: "PENDING" } })).reminders).toEqual([7 * 1440, -540]);
+  });
+
   it("the last check only replaces", async () => {
     at("2026-01-15");
     const uid = await user();

@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.919.0
+
+- Check-and-replace reminders: `CheckTask.dueMinute` and `reminders` (migration 222), cleaned by `resolveReminders` and copied onto each open task, so the phone's reminder feed (`notifications/upcoming`) picks every check up. Add task shows "Reminders for each check" with Check & replace on. `checkBody` reads them from `check` or the request; an update without them keeps them.
+
 ## 0.918.0
 
 - Check-and-replace tasks. `CheckTask` (migration 221: `checkMonths`, `replaceMonths`, `lastReplacedOn`, `step`, `history`) with one open Task at a time, `generatedFrom` "check:<id>" (lib/tasks/check-tasks.ts). Completing it on any path (`toggleTask`, `claimAndCompleteTask`, `apiSetTaskComplete`) calls `afterCheckTask`: still good opens the next check, the last check is a replacement; un-completing puts back the latest answer from `history`. `markReplaced` / `replacedTask` / `POST tasks/:id/replaced` start over from today. Create from the web's Add task (`addTaskFull`), the device `tasks/add`, edit in place through `edit-core` (`updateCheckTask`), delete as a whole. Rows say "Check 1 of 3 · replaced Jun 3" (`checkInfo`) on the person's Tasks page (with a Replaced button), the home card, /tasks and the device APIs. Tests: test/check-task-db.test.ts.
