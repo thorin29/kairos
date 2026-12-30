@@ -5,6 +5,7 @@ import { Select } from "@/components/select";
 import { useState, useTransition } from "react";
 import { addTaskFull } from "@/lib/actions/tasks";
 import { DateField } from "@/components/date-field";
+import { formatDueShort } from "@/lib/dates";
 import { Popup } from "@/components/popup";
 import { BellIcon, PlusIcon } from "@/components/icons";
 import {
@@ -44,7 +45,22 @@ export type TaskFormValues = {
   dueMinute: number | null;
   reminders: number[];
   recur: { freq: string; interval: number; byday: string[]; endMode: string; maxCount: number | null; until: string } | null;
+  /** Check and replace (0.918.0): months to check, to replace by, and when last replaced. */
+  check?: { checks: number[]; replace: number; lastReplaced: string | null } | null;
 };
+
+/** Months a check or replacement can be at. */
+const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 18, 24, 30, 36, 48, 60];
+const monthsLabel = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
+/** YYYY-MM-DD `n` months on, the day kept. */
+function monthsOn(iso: string, n: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const t = y * 12 + (m - 1) + n;
+  const ny = Math.floor(t / 12);
+  const nm = (t % 12) + 1;
+  const last = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+}
 
 const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const fromTime = (v: string) => {
@@ -76,7 +92,7 @@ export function AddTaskFab({ people, defaultUserId, defaultDate }: { people: Per
           saveLabel="Add"
           people={people}
           defaultDate={defaultDate}
-          initial={{ userId: defaultUserId ?? people[0]?.id ?? "", title: "", dueDate: defaultDate, dueMinute: null, reminders: [], recur: null }}
+          initial={{ userId: defaultUserId ?? people[0]?.id ?? "", title: "", dueDate: defaultDate, dueMinute: null, reminders: [], recur: null, check: null }}
           onSave={(v) => addTaskFull({ ...v, notifyMinutes: null })}
           onClose={() => setOpen(false)}
         />
@@ -121,6 +137,11 @@ export function TaskFormPopup({
   const [until, setUntil] = useState(initial.recur?.until || defaultDate);
   const [dueMinute, setDueMinute] = useState<number | null>(initial.dueMinute);
   const [reminders, setReminders] = useState<number[]>(initial.reminders);
+  // Check and replace (0.918.0).
+  const [checkOn, setCheckOn] = useState(initial.check != null);
+  const [checks, setChecks] = useState<number[]>(initial.check?.checks ?? [6, 9]);
+  const [replaceBy, setReplaceBy] = useState(initial.check?.replace ?? 12);
+  const [replacedOn, setReplacedOn] = useState(initial.check?.lastReplaced || defaultDate);
   // The "Add reminder" step: the list, or a day reminder waiting for its time.
   const [step, setStep] = useState<"form" | "pick">("form");
   const [dayPick, setDayPick] = useState<{ days: number; name: string; minute: number } | null>(null);
@@ -142,7 +163,8 @@ export function TaskFormPopup({
         dueDate: due || null,
         dueMinute,
         reminders: reminders.filter((r) => fits(r)),
-        recur: repeat ? { freq, interval, byday: days, endMode: ends, maxCount: ends === "COUNT" ? count : null, until } : null,
+        recur: repeat && !checkOn ? { freq, interval, byday: days, endMode: ends, maxCount: ends === "COUNT" ? count : null, until } : null,
+        check: checkOn ? { checks, replace: replaceBy, lastReplaced: replacedOn } : null,
       });
       if (res.error) setError(res.error);
       else onClose();
@@ -270,6 +292,7 @@ export function TaskFormPopup({
             </div>
           </div>
         )}
+        {!checkOn && (
         <div className="grid grid-cols-2 gap-3">
           <div>
             <span className={LABEL}>{repeat ? "Starts" : "Due"}</span>
@@ -307,11 +330,101 @@ export function TaskFormPopup({
             </div>
           </div>
         </div>
+        )}
+        {!checkOn && (
         <label className="flex items-center gap-2 text-sm font-medium">
           <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} className="h-5 w-5 accent-[var(--color-accent)]" />
           Repeat
         </label>
-        {repeat && (
+        )}
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            checked={checkOn}
+            onChange={(e) => {
+              setCheckOn(e.target.checked);
+              if (e.target.checked) setRepeat(false);
+            }}
+            className="h-5 w-5 accent-[var(--color-accent)]"
+          />
+          <span>
+            Check &amp; replace
+            <span className="block text-xs font-normal text-muted">Checks at set months, and starts over when replaced</span>
+          </span>
+        </label>
+        {checkOn && (
+          <div className="space-y-2 rounded-xl border border-hairline p-3 text-sm">
+            {checks.map((m, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <span className="w-24">Check</span>
+                <Select
+                  aria-label={`Check ${i + 1}`}
+                  value={String(m)}
+                  onChange={(e) => setChecks((c) => c.map((x, j) => (j === i ? Number(e.target.value) : x)).sort((a, b) => a - b))}
+                  className="h-10 flex-1 rounded-xl border border-hairline bg-surface px-3"
+                >
+                  {MONTHS.filter((n) => n < replaceBy).map((n) => (
+                    <option key={n} value={n}>
+                      {monthsLabel(n)}
+                    </option>
+                  ))}
+                </Select>
+                <button
+                  type="button"
+                  aria-label="Remove check"
+                  onClick={() => setChecks((c) => c.filter((_, j) => j !== i))}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ground"
+                >
+                  &#10005;
+                </button>
+              </div>
+            ))}
+            <div className="flex items-center gap-2">
+              <span className="w-24 font-semibold">Replace by</span>
+              <Select
+                aria-label="Replace by"
+                value={String(replaceBy)}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  setReplaceBy(n);
+                  setChecks((c) => c.filter((x) => x < n));
+                }}
+                className="h-10 flex-1 rounded-xl border border-hairline bg-surface px-3"
+              >
+                {MONTHS.map((n) => (
+                  <option key={n} value={n}>
+                    {monthsLabel(n)}
+                  </option>
+                ))}
+              </Select>
+              <span className="w-8" />
+            </div>
+            {checks.length < 6 && MONTHS.some((n) => n < replaceBy && !checks.includes(n)) && (
+              <button
+                type="button"
+                onClick={() =>
+                  setChecks((c) => {
+                    const free = MONTHS.filter((n) => n < replaceBy && !c.includes(n));
+                    const after = free.find((n) => n > (c[c.length - 1] ?? 0)) ?? free[0];
+                    return [...c, after].sort((a, b) => a - b);
+                  })
+                }
+                className="flex items-center gap-2 text-sm font-semibold text-accent hover:underline"
+              >
+                <PlusIcon className="h-4 w-4" />
+                Add a check
+              </button>
+            )}
+            <div className="flex items-center gap-2 pt-1">
+              <span className="w-24">Last replaced</span>
+              <DateField value={replacedOn} onChange={(v) => setReplacedOn(v || defaultDate)} ariaLabel="Last replaced" className="tabular h-10 flex-1 rounded-xl border border-hairline bg-surface px-3" />
+            </div>
+            <p className="text-xs text-muted">
+              {checks.length ? "First check" : "Replace by"} {formatDueShort(monthsOn(replacedOn, checks[0] ?? replaceBy))}
+            </p>
+          </div>
+        )}
+        {repeat && !checkOn && (
           <div className="space-y-3 rounded-xl border border-hairline p-3">
             <div className="flex items-center gap-2 text-sm">
               <span>Every</span>
@@ -361,6 +474,7 @@ export function TaskFormPopup({
             </div>
           </div>
         )}
+        {!checkOn && (
         <div>
           <span className={LABEL}>Reminders</span>
           {reminders.map((r) => (
@@ -391,6 +505,7 @@ export function TaskFormPopup({
             </button>
           )}
         </div>
+        )}
       </div>
     </Popup>
   );

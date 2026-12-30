@@ -4,6 +4,8 @@ import { bodyReminders } from "@/lib/tasks/reminders";
 import { requireDevice } from "@/lib/api/device-auth";
 import { addTaskCore, tellAssigned } from "@/lib/task-core";
 import { createRecurringTask } from "@/lib/tasks/recurring";
+import { createCheckTask } from "@/lib/tasks/check-tasks";
+import { checkBody } from "@/lib/tasks/check-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +23,21 @@ export async function POST(req: NextRequest) {
   if (!userId) return apiError("validation", "Pick who this is for.");
   if (!(me.role === "ADMIN" || me.kind === "PARENT" || userId === me.id)) {
     return apiError("forbidden", "You can only assign tasks to yourself.");
+  }
+
+  // Check and replace (0.918.0): one task that moves through its checks.
+  const check = checkBody(body.check);
+  if (check) {
+    const res = await createCheckTask({
+      userId,
+      title: typeof body.title === "string" ? body.title : "",
+      ...check,
+      createdById: me.id,
+      clientId: typeof body.clientId === "string" ? body.clientId : null,
+    });
+    if (res.error) return apiError("validation", res.error);
+    await tellAssigned(userId, me.id, typeof body.title === "string" ? body.title : "");
+    return apiOk({ status: "ok" });
   }
 
   // Recurrence turns this into a repeating template (same as web admin), which

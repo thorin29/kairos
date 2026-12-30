@@ -2,11 +2,20 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toggleTask } from "@/lib/actions/tasks";
+import { replacedTask, toggleTask } from "@/lib/actions/tasks";
 import { taskWhen, clock } from "@/lib/tasks/reminders";
 import { CatchUpBox, CheckCard, CheckRow } from "@/components/check-list";
 
-export type TaskLine = { id: string; title: string; dueISO: string; dueMinute: number | null; done: boolean; stale?: boolean };
+export type TaskLine = {
+  id: string;
+  title: string;
+  dueISO: string;
+  dueMinute: number | null;
+  done: boolean;
+  stale?: boolean;
+  /** A check-and-replace task (0.918.0): its line, and whether it's the last check. */
+  check?: { line: string; last: boolean } | null;
+};
 
 /**
  * Tasks from the home tile (v0.840), in Today's reading's style: Today with
@@ -33,17 +42,36 @@ export function TasksToday({
       await toggleTask(id);
       router.refresh();
     });
+  const replaced = (id: string) =>
+    start(async () => {
+      await replacedTask(id);
+      router.refresh();
+    });
   const lateOpen = late.filter((t) => !t.done);
+  // A check-and-replace task (0.918.0): ticking it is Still good (Replaced at
+  // the last check); Replaced is beside it until then.
   const row = (t: TaskLine, sub: string | null, opts: { late?: boolean; big?: boolean } = {}) => (
     <CheckRow
       key={t.id}
       title={t.title}
-      sub={t.stale ? "Expired" : sub}
+      sub={t.stale ? "Expired" : t.check ? [t.check.line, sub].filter(Boolean).join(" · ") : sub}
       done={t.done}
       late={opts.late}
       big={opts.big}
       disabled={busy || t.stale}
       onTap={() => tap(t.id)}
+      trailing={
+        t.check && !t.done && !t.check.last ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => replaced(t.id)}
+            className="shrink-0 rounded-full border border-hairline px-3 py-1.5 text-xs font-semibold hover:border-accent disabled:opacity-60"
+          >
+            Replaced
+          </button>
+        ) : undefined
+      }
     />
   );
 

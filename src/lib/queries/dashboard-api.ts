@@ -1,4 +1,5 @@
 import { tilePause } from "@/lib/workouts/pause-run";
+import { checkInfo } from "@/lib/tasks/check-tasks";
 import { loadUpcomingTasks, type UpcomingTask } from "@/lib/queries/upcoming-tasks";
 import { pendingSportPrompts } from "@/lib/workouts/generate";
 import { loadActionItemsFor } from "@/lib/queries/action-items";
@@ -80,6 +81,8 @@ export type ApiTask = {
   test: { score: number | null; scoreMax: number } | null;
   /** Due time, minutes after midnight (v0.839); null = any time that day. */
   dueMinute: number | null;
+  /** A check-and-replace task (0.918.0): `last` has only Replaced. */
+  check?: { last: boolean };
 };
 
 export type ApiCategoryBar = {
@@ -269,6 +272,8 @@ export async function loadApiDashboard(
   const workoutLine = (dueISO: string) =>
     [...(workoutExtras.get(planWeekday(swaps, dueISO)) ?? []), ...(dueISO === dayISO ? gameLines : [])].join(" \u00b7 ") || null;
 
+  // Check-and-replace tasks' lines (0.918.0).
+  const checks = await checkInfo(tasks);
   const rows: ApiTask[] = tasks.map((t) => {
     const dueISO = fromDateColumn(t.dueDate);
     const isWorkout =
@@ -288,7 +293,10 @@ export async function loadApiDashboard(
           ? `ahead of ${formatDueShort(originalISO)}`
           : `moved from ${formatDueShort(originalISO)}`
         : null;
-    const subtitle = isWorkout
+    const ck = checks.get(t.id);
+    const subtitle = ck
+      ? ck.line
+      : isWorkout
       ? workoutLine(dueISO)
       : t.category === Category.SCHOOL && sw
         ? [
@@ -320,6 +328,7 @@ export async function loadApiDashboard(
       isWorkout,
       completable: !isWorkout && !t.stale,
       dueMinute: t.dueMinute ?? null,
+      ...(ck && t.status !== TaskStatus.COMPLETE ? { check: { last: ck.last } } : {}),
       test:
         t.category === Category.SCHOOL && sw?.type === "TEST"
           ? { score: sw.score ?? null, scoreMax: sw.scoreMax ?? 100 }

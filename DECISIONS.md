@@ -1,5 +1,14 @@
 # Decisions
 
+## Check-and-replace tasks (0.918.0)
+
+Repeating tasks run on a fixed calendar, so they can't restart when something is replaced early. A check-and-replace task is its own model with one open task at a time, made only when the last one is answered, rather than a recurrence rule.
+
+- Ticking it off is "still good" on every client and path, so nothing that completes tasks needs to know about it beyond calling `afterCheckTask`. "Replaced" is the only new action. At the last check there is no "still good".
+- Each answer is a done task, so the history and points work like any task's. The check task keeps what each answer changed, so un-ticking the latest puts it back.
+- Points are months after the last replacement, not after the previous check, so a replacement at any point starts the same schedule over.
+- Editing keeps the step it's on and moves the open task to that step's new date.
+
 ## No adult days before the egg (0.917.0)
 
 0.913.0 held the egg for 3 growth after adult. Taken back out (owner): staying with a grown companion is what deepening is for, and the egg at adult is the choice to make. Supersedes "An adult for a few days before the egg (0.913.0)".

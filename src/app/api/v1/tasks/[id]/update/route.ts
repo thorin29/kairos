@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { apiOk, apiError } from "@/lib/api/errors";
 import { bodyReminders } from "@/lib/tasks/reminders";
 import { requireDevice } from "@/lib/api/device-auth";
+import { checkBody } from "@/lib/tasks/check-body";
 import { updateTask } from "@/lib/tasks/edit-core";
 
 export const runtime = "nodejs";
@@ -59,6 +60,8 @@ export async function POST(
             ...bodyReminders(recur),
           }
         : null,
+      // Check and replace (0.918.0): { checks: [6, 9], replace: 12, lastReplaced }.
+      check: checkBody(body.check),
     },
     canManage,
     me.id,

@@ -91,6 +91,7 @@ model User {
   createdTasks    Task[]         @relation("TaskCreator")
   events          Event[]
   recurringTasks  RecurringTask[]   @relation("RecurringTaskOwner")
+  checkTasks      CheckTask[]       @relation("CheckTaskOwner")
   choreAssignments ChoreAssignment[]
   poolEligibility  PoolEligibility[]
   poolReminderOptOuts PoolReminderOptOut[]
@@ -2160,6 +2161,35 @@ model ChoreLog {
 
   @@index([choreId, day])
   @@index([day])
+}
+
+/// A check-and-replace task (0.918.0): something checked at set months after it
+/// was last replaced and replaced by a last one (an HVAC filter: check at 6
+/// and 9, replace by 12). One open Task at a time, `generatedFrom`
+/// "check:<id>". "Still good" moves it to the next check; "Replaced" (or the
+/// last check) starts over from that day.
+model CheckTask {
+  id             String   @id @default(cuid())
+  clientId       String?
+  userId         String
+  user           User     @relation("CheckTaskOwner", fields: [userId], references: [id], onDelete: Cascade)
+  title          String
+  /// Months after a replacement to check, ascending ([6, 9]).
+  checkMonths    Int[]    @default([])
+  /// Months after a replacement to replace it by (12).
+  replaceMonths  Int
+  lastReplacedOn DateTime @db.Date
+  /// Which point the open task is: 0..checkMonths.length (the last is replace).
+  step           Int      @default(0)
+  /// What each answer changed, newest last, so un-ticking one puts it back:
+  /// [{ taskId, kind: "good" | "replaced", step, replacedOn, nextId }].
+  history        Json     @default("[]")
+  active         Boolean  @default(true)
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  @@index([userId, active])
+  @@unique([userId, clientId])
 }
 
 model RecurringTask {

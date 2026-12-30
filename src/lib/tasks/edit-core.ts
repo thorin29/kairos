@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { fromDateColumn, todayISO } from "@/lib/dates";
 import { createRecurringTask, updateRecurringTaskInPlace } from "@/lib/tasks/recurring";
 import { addTaskCore } from "@/lib/task-core";
+import { CHECK_PREFIX, checkEditData, createCheckTask, deleteCheckTask, updateCheckTask } from "@/lib/tasks/check-tasks";
 
 export type TaskEditData = {
   taskId: string;
@@ -20,6 +21,8 @@ export type TaskEditData = {
   endMode: string;
   maxCount: number | null;
   until: string;
+  /** 0.918.0: a check-and-replace task's points and last replacement. */
+  check: { checks: number[]; replace: number; lastReplaced: string } | null;
 };
 
 type RecurInput = {
@@ -43,6 +46,7 @@ type UpdateInput = {
   dueMinute?: number | null;
   reminders?: number[] | null;
   recur?: RecurInput | null;
+  check?: { checks: number[]; replace: number; lastReplaced?: string | null } | null;
 };
 
 const RTASK = "rtask:";
@@ -69,6 +73,18 @@ export async function taskEditData(taskId: string): Promise<TaskEditData | null>
   if (!task) return null;
 
   const gf = task.generatedFrom ?? "";
+  // A check-and-replace task (0.918.0) opens as itself.
+  if (gf.startsWith(CHECK_PREFIX)) {
+    const check = await checkEditData(gf.slice(CHECK_PREFIX.length));
+    if (check) {
+      return {
+        taskId, userId: task.userId, title: task.title, recurring: false, dueDate: null,
+        notifyMinutes: null, dueMinute: null, reminders: [],
+        freq: "WEEKLY", interval: 1, byday: [], startDate: todayISO(), endMode: "NEVER", maxCount: null, until: "",
+        check,
+      };
+    }
+  }
   if (gf.startsWith(RTASK)) {
     const rid = gf.slice(RTASK.length);
     const t = await prisma.recurringTask.findUnique({
@@ -105,6 +121,7 @@ export async function taskEditData(taskId: string): Promise<TaskEditData | null>
         endMode: t.endMode,
         maxCount: t.maxCount,
         until: t.untilDate ? fromDateColumn(t.untilDate) : "",
+        check: null,
       };
     }
   }
@@ -126,6 +143,7 @@ export async function taskEditData(taskId: string): Promise<TaskEditData | null>
     endMode: "NEVER",
     maxCount: null,
     until: "",
+    check: null,
   };
 }
 
@@ -136,7 +154,9 @@ async function removeExisting(taskId: string): Promise<void> {
     select: { generatedFrom: true },
   });
   const gf = task?.generatedFrom ?? "";
-  if (gf.startsWith(RTASK)) {
+  if (gf.startsWith(CHECK_PREFIX)) {
+    await deleteCheckTask(gf.slice(CHECK_PREFIX.length));
+  } else if (gf.startsWith(RTASK)) {
     const rid = gf.slice(RTASK.length);
     await prisma.task.deleteMany({ where: { generatedFrom: `${RTASK}${rid}` } });
     await prisma.recurringTask.delete({ where: { id: rid } }).catch(() => {});
@@ -168,6 +188,11 @@ export async function updateTask(
   const gf = task.generatedFrom ?? "";
   const rid = gf.startsWith(RTASK) ? gf.slice(RTASK.length) : null;
 
+  // Check and replace → check and replace: in place, so its history stays (0.918.0).
+  if (gf.startsWith(CHECK_PREFIX) && input.check) {
+    return updateCheckTask(gf.slice(CHECK_PREFIX.length), { userId: input.userId, title: input.title, ...input.check });
+  }
+
   // Recurring → recurring: edit the series in place so completed history is kept
   // (the generator's last-2-completed prune trims it). Other transitions redefine
   // the task, so they drop the old form and recreate.
@@ -191,6 +216,10 @@ export async function updateTask(
 
   await removeExisting(taskId);
 
+  if (input.check) {
+    const r = await createCheckTask({ userId: input.userId, title: input.title, ...input.check, createdById: requesterId });
+    return { error: r.error };
+  }
   if (input.recur) {
     return createRecurringTask({
       userId: input.userId,

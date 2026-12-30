@@ -1303,6 +1303,14 @@ owner's picture, /api/v1/avatars/…), color }`.
 0.916.0: on the device person's birthday, `holiday` is `{ key: "birthday", label: "Birthday", text:
 "Happy birthday, {name}!" }`, with that day's holiday greeting after it, name left out, if there is one.
 
+0.918.0: check-and-replace tasks. `POST /api/v1/tasks/add` and `/tasks/:id/update` take `check: { checks:
+[6, 9], replace: 12, lastReplaced?: "YYYY-MM-DD" }` (months after the last replacement; it wins over `recur`).
+One open task at a time: completing it (`/complete`) is "still good" and opens the next check; at the last
+check it's a replacement. `POST /api/v1/tasks/:id/replaced` marks it replaced, and the checks start over from
+today; `/uncomplete` puts back the latest answer. Dashboard tasks and `GET /api/v1/tasks` open rows add
+`check: { last }` and the line ("Check 1 of 3 · replaced Jun 3") as `subtitle` / `repeat`; `edit-data` adds
+`check: { checks, replace, lastReplaced }`.
+
 v0.904: GET `/api/v1/game-time/week?userId=&offset=` (weeks back, 0 = this week) returns `{ week: { userId,
 start, end, label, range, days: [{ date, label, minutes, games: [{ game, minutes, platform }], sessions: [{ game,
 source, platform, start, end, minutes, capped, openEnd, live }] }], total, average, previous, games, older, newer } }`

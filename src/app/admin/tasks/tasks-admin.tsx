@@ -127,6 +127,7 @@ function TaskRow({
         recur: d.recurring
           ? { freq: d.freq, interval: d.interval, byday: d.byday, endMode: d.endMode, maxCount: d.maxCount, until: d.until }
           : null,
+        check: d.check,
       });
     });
 

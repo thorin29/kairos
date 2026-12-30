@@ -1,4 +1,5 @@
 import { planWeekday } from "@/lib/workouts/day-swap";
+import { checkInfo } from "@/lib/tasks/check-tasks";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { loadPersonDay } from "@/lib/queries/overview";
@@ -166,7 +167,7 @@ export default async function PersonPage({
   // "Start a workout program?" for someone with no plan and nothing logged lately.
   const showInvite = await inviteFor(id);
 
-  const rows = personRows(tasks, today, (dueISO) => workoutNames.get(planWeekday(swaps, dueISO)));
+  const rows = personRows(tasks, today, (dueISO) => workoutNames.get(planWeekday(swaps, dueISO)), await checkInfo(tasks));
 
   const overdue = rows.filter((r) => r.isOverdue);
   const todayRows = rows.filter((r) => !r.isOverdue && !r.stale);

@@ -4,6 +4,7 @@ import { apiOk } from "@/lib/api/errors";
 import { requireDevice } from "@/lib/api/device-auth";
 import { Category, TaskStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { checkInfo } from "@/lib/tasks/check-tasks";
 import { todayISO, fromDateColumn } from "@/lib/dates";
 
 export const runtime = "nodejs";
@@ -57,6 +58,8 @@ export async function GET(req: NextRequest) {
         ] as const,
     ),
   );
+  // Check-and-replace tasks (0.918.0): their line as the repeat, and Replaced.
+  const checks = await checkInfo(tasks);
   type UserRow = { id: string; name: string; displayName: string | null; color: string | null };
   const byUser = new Map<string, UserRow>((users as UserRow[]).map((u) => [u.id, u]));
 
@@ -91,7 +94,10 @@ export async function GET(req: NextRequest) {
         .filter((t) => !isRt(t) && t.status !== TaskStatus.COMPLETE)
         .map((t) => {
           const dueISO = fromDateColumn(t.dueDate);
-          return { id: t.id, title: t.title, dueISO, overdue: dueISO < today, recurring: false, repeat: "" };
+          const ck = checks.get(t.id);
+          return ck
+            ? { id: t.id, title: t.title, dueISO, overdue: dueISO < today, recurring: true, repeat: ck.line, check: { last: ck.last } }
+            : { id: t.id, title: t.title, dueISO, overdue: dueISO < today, recurring: false, repeat: "" };
         });
       const open = [...recurring, ...oneOffOpen];
       const done = mine

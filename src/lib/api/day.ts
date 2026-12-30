@@ -1,6 +1,7 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { afterSchoolTask } from "@/lib/school/plan-unit-sync";
+import { afterCheckTask } from "@/lib/tasks/check-tasks";
 import type { NextRequest } from "next/server";
 import { Category, TaskStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -53,6 +54,8 @@ export async function apiSetTaskComplete(
   // Same rule as the web: schoolwork carries a plan unit whose done flag is
   // stored, so completing from the phone has to update it too.
   await afterSchoolTask(taskId);
+  // A check-and-replace task opens its next check (0.918.0).
+  await afterCheckTask(taskId);
 
   revalidatePath("/");
   revalidatePath("/admin/school");

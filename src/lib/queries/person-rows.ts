@@ -30,6 +30,8 @@ export function personRows(
   tasks: readonly DayTask[],
   today: string,
   workoutTitle?: (dueISO: string) => string | undefined,
+  /** Check-and-replace tasks' lines (0.918.0, `checkInfo`). */
+  checks?: ReadonlyMap<string, { line: string; last: boolean }>,
 ): PersonRow[] {
   return tasks.map((t) => {
     const dueISO = fromDateColumn(t.dueDate);
@@ -46,8 +48,9 @@ export function personRows(
           ? `ahead of ${formatDueShort(originalISO)}`
           : `moved from ${formatDueShort(originalISO)}`
         : null;
-    const subtitle =
-      t.category === "SCHOOL" && sw
+    const subtitle = checks?.get(t.id)
+      ? checks.get(t.id)!.line
+      : t.category === "SCHOOL" && sw
         ? [t.title, SCHOOL_TYPE_LABEL[sw.type], `due ${formatDueShort(dueISO)}`, moved].filter(Boolean).join(" · ")
         : undefined;
     return {

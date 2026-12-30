@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.917.0";
+export const APP_VERSION = "0.918.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -233,6 +233,7 @@ export const MIGRATIONS = [
   "218_routine_rotation",
   "219_merge_press",
   "220_program_supplemental",
+  "221_check_task",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -243,6 +244,12 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.918.0",
+    summary: [
+      "Check & replace tasks: for things like an HVAC filter, set when to check (say 6 and 9 months) and when to replace it by (12). It stays one task: ticking it off means still good and moves it to the next check; Replaced starts it over from that day. At the last check, ticking it off means you replaced it.",
+    ],
+  },
   {
     version: "0.917.0",
     summary: [
@@ -441,13 +448,6 @@ export const CHANGES: Change[] = [
     summary: [
       "Tactical Barbell Operator: squat, bench and weighted pull-up three days a week, deadlift in place of the pull-up on day 3, in 6-week blocks of 3 sets from 70% to 95% of the training max, then +5 lb upper and +10 lb lower. Setup suggests Tuesday and Thursday for conditioning.",
       "Conditioning rotates: an empty Conditioning day suggests the workout done longest ago that your gear allows, 30 minutes or less and not the same kind as last time, with a Start button. Another, Generator and Create new are still there.",
-    ],
-  },
-  {
-    version: "0.898.0",
-    summary: [
-      "Two novice programs: StrongLifts 5×5 and Starting Strength. Workout A and B alternate three days a week (A-B-A, then B-A-B), the squat every session. Each lift goes up 5 lb a session when you get every rep (10 lb on the deadlift), and a lift that misses reps 3 sessions in a row drops 10%.",
-      "Boring But Big now runs like 5/3/1: 3-week cycles, and every other cycle ends with a 7th week, a deload or a training-max test, picked that week.",
     ],
   },
 ];

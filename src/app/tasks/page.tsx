@@ -1,4 +1,5 @@
 import { Category, TaskStatus } from "@/generated/prisma/client";
+import { checkInfo } from "@/lib/tasks/check-tasks";
 import { recurLabel } from "@/lib/tasks/recur-rule";
 import { prisma } from "@/lib/prisma";
 import { currentUser } from "@/lib/user-session";
@@ -65,6 +66,8 @@ export default async function TasksPage() {
     ),
   );
 
+  // Check-and-replace tasks (0.918.0) read like a repeating one: their line.
+  const checks = await checkInfo(tasks as T[]);
   const people: TaskPerson[] = shown.map((u) => {
     const mine = (tasks as T[]).filter((t) => t.userId === u.id);
     const isRecurring = (t: T) => Boolean(t.generatedFrom?.startsWith("rtask:"));
@@ -90,7 +93,10 @@ export default async function TasksPage() {
       .filter((t) => !isRecurring(t) && t.status !== TaskStatus.COMPLETE)
       .map((t) => {
         const dueISO = fromDateColumn(t.dueDate);
-        return { id: t.id, title: t.title, dueISO, overdue: dueISO < today };
+        const ck = checks.get(t.id);
+        return ck
+          ? { id: t.id, title: t.title, dueISO, overdue: dueISO < today, recurring: true, repeat: ck.line }
+          : { id: t.id, title: t.title, dueISO, overdue: dueISO < today };
       });
     const open = [...recurring, ...oneOffOpen];
     const done = mine

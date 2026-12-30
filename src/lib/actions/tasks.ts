@@ -9,6 +9,7 @@ import { currentUser } from "@/lib/user-session";
 import { prisma } from "@/lib/prisma";
 import { toDateColumn, todayISO } from "@/lib/dates";
 import { claimTaskCore } from "@/lib/chores/dashboard-actions-core";
+import { CHECK_PREFIX, afterCheckTask, createCheckTask, deleteCheckTask, markReplaced } from "@/lib/tasks/check-tasks";
 
 export type TaskActionState = { error: string | null };
 
@@ -68,6 +69,8 @@ export async function toggleTask(id: string): Promise<void> {
   // Schoolwork also owns a plan unit, whose done flag is stored rather than
   // derived. No-op for every other kind of task.
   await afterSchoolTask(id);
+  // A check-and-replace task opens its next check (0.918.0).
+  await afterCheckTask(id);
 
   revalidatePath("/");
   revalidatePath(`/person/${task.userId}`);
@@ -123,6 +126,7 @@ export async function claimAndCompleteTask(
     data: { status: TaskStatus.COMPLETE, completedAt: new Date() },
   });
   await afterSchoolTask(id);
+  await afterCheckTask(id);
   revalidatePath("/");
   revalidatePath(`/person/${userId}`);
   revalidatePath("/tasks");
@@ -135,7 +139,9 @@ export async function deleteTask(id: string): Promise<void> {
   const task = await prisma.task.findUnique({ where: { id } });
   if (!task) return;
   await requireCanActFor(task.userId);
-  await prisma.task.delete({ where: { id } });
+  // A check-and-replace task goes as a whole (0.918.0).
+  if (task.generatedFrom?.startsWith(CHECK_PREFIX)) await deleteCheckTask(task.generatedFrom.slice(CHECK_PREFIX.length));
+  else await prisma.task.delete({ where: { id } });
   revalidatePath("/");
   revalidatePath("/tasks");
   revalidatePath("/admin/tasks");
@@ -177,12 +183,23 @@ export async function addTaskFull(input: {
     maxCount: number | null;
     until: string;
   } | null;
+  /** Check and replace (0.918.0): months to check, to replace by, and when last replaced. */
+  check?: { checks: number[]; replace: number; lastReplaced: string | null } | null;
 }): Promise<{ error: string | null }> {
   await requireInteractive();
   if (!input.userId) return { error: "Pick who this is for." };
   await requireCanActFor(input.userId);
   const me = (await currentUser())?.id ?? null;
   const title = String(input.title ?? "").trim().slice(0, 120);
+  if (input.check) {
+    const res = await createCheckTask({ userId: input.userId, title, ...input.check, createdById: me });
+    if (res.error) return { error: res.error };
+    await tellAssigned(input.userId, me, title);
+    revalidatePath("/");
+    revalidatePath("/tasks");
+    revalidatePath(`/person/${input.userId}`, "layout");
+    return { error: null };
+  }
   const notify =
     typeof input.notifyMinutes === "number" && input.notifyMinutes >= 0 && input.notifyMinutes < 1440 ? Math.round(input.notifyMinutes) : null;
   if (input.recur) {
@@ -253,6 +270,7 @@ export async function updateTaskFull(
       maxCount: number | null;
       until: string;
     } | null;
+    check?: { checks: number[]; replace: number; lastReplaced: string | null } | null;
   },
 ): Promise<{ error: string | null }> {
   await requireInteractive();
@@ -285,6 +303,7 @@ export async function updateTaskFull(
             reminders: input.reminders,
           }
         : null,
+      check: input.check ?? null,
     },
     true,
     me,
@@ -296,4 +315,18 @@ export async function updateTaskFull(
   revalidatePath(`/person/${task.userId}`, "layout");
   if (input.userId !== task.userId) revalidatePath(`/person/${input.userId}`, "layout");
   return { error: null };
+}
+
+/** "Replaced" on a check-and-replace task (0.918.0): done, and its checks
+ *  start over from today. */
+export async function replacedTask(id: string): Promise<{ error: string | null }> {
+  await requireInteractive();
+  const task = await prisma.task.findUnique({ where: { id }, select: { userId: true } });
+  if (!task) return { error: "No such task." };
+  await requireCanActFor(task.userId);
+  const r = await markReplaced(id);
+  revalidatePath("/");
+  revalidatePath("/tasks");
+  revalidatePath(`/person/${task.userId}`, "layout");
+  return r;
 }
