@@ -77,7 +77,15 @@ export async function GET(req: NextRequest) {
   };
   const [dayWorkouts, overdueDays, strip] = await Promise.all([
     withSets(date, workouts),
-    Promise.all(overdue.map(async (o) => ({ ...o, workouts: await withSets(o.date, o.workouts) }))),
+    // A late workout opened today brings its day's warm-up along (0.921.0):
+    // that day's Warm-up, Mobility and Stretching, ticked for that day.
+    Promise.all(
+      overdue.map(async (o) => ({
+        ...o,
+        workouts: await withSets(o.date, o.workouts),
+        warmups: (await simplePlansFor(userId, o.date)).filter((p) => p.category !== "CARDIO"),
+      })),
+    ),
     loadWeekStrip(userId, today),
   ]);
   const program = await dayProgramInfo(userId, date);

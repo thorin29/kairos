@@ -503,7 +503,7 @@ export function DayLog({
   const late = date < todayISO;
   const completedOnISO = late ? todayISO : undefined;
   // Missed workouts, each its own entry among today's (0.882.0; was a banner
-  // per day). Only their lifts: their day's warm-up and cardio don't carry over.
+  // per day). Opened, each is its own day's page, warm-up included (0.921.0).
   const lateCards = date === todayISO ? (week?.late ?? []) : [];
   const openLate = (d: string) => {
     setFromLate(true);

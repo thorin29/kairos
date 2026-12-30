@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.920.0";
+export const APP_VERSION = "0.921.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -247,6 +247,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.921.0",
+    summary: [
+      "A late workout opened from today now shows its day\u2019s warm-up first, in the app as on the web. Tick it and it counts for that day.",
+    ],
+  },
+  {
     version: "0.920.0",
     summary: [
       "Sport calendars know which games you play. Pick the days each person plays on the subscribed calendar (Admin \u2192 Calendar), and only those games ask \u201cDid you play?\u201d and count when your workouts plan around games. Open any game to say I'm playing or Not playing for just that one. Games you're not playing are faded on the calendar.",
@@ -437,15 +443,6 @@ export const CHANGES: Change[] = [
     version: "0.902.1",
     summary: [
       "Action items' Plan, on Plan what's next, opens the planner instead of just the Workouts page.",
-    ],
-  },
-  {
-    version: "0.902.0",
-    summary: [
-      "USMC HITT: the Marine Corps' 25-week program from its CFT prep guide, every one of its 125 session cards as printed. Warrior Monday, Athlete Tuesday, Reload Wednesday, Combat Thursday, Company Friday, Reload Saturday, card N in week N.",
-      "Each session opens to its card: movement prep and drills to tick off, primary lifts to log set by set, circuits with a Start timer (work, move, rounds), then flexibility or mobility. Finish logs it, with the lifts in their history.",
-      "Gear you don't have gets a stand-in (a 30 lb dumbbell for the ammo can, slam-ball work for battle ropes, sandbag for sled and tire) and drills say what to use for cones, ladder and hurdles. Setup lists what's missing; add it under Equipment and the card's own exercise comes back.",
-      "Company HITT, written for a unit, runs alone: each station's two exercises back to back, 30 seconds each, 15 to move, and the squad run with the same distance, runs and rest.",
     ],
   },
 ];

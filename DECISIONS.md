@@ -1,5 +1,9 @@
 # Decisions
 
+## A late workout brings its warm-up (0.921.0)
+
+Late workouts carried only their lifts, so the app's late page had no warm-up. Each overdue day now carries its own Warm-up, Mobility and Stretching, ticked against that day (completedOn today). They still don't count toward the late card's done/total, which stays the lifts, and that day's cardio still doesn't carry over.
+
 ## Who plays a league feed's games (0.920.0)
 
 A league feed lists every game, but a person may play some days only. Their days live on the feed, per person; one game can be flipped either way. "Not playing" on one game is the same SportSkip as the prompt's "No", so a game said no to ahead of time never asks, and planning and the prompt read one rule (`playsIn`).

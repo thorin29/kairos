@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.921.0
+
+- `GET /api/v1/workouts`: each `overdue` day carries `warmups` — that day's Warm-up, Mobility and Stretching plans (`simplePlansFor` without cardio), with done/skipped for that day — so the app shows a late workout's warm-up when it's opened today (app 0.676.0). The web already opens a late workout as its own day, warm-up included. Test: test/late-warmup-db.test.ts.
+
 ## 0.920.0
 
 - Sport feed play days. `ExternalCalendar.playDays` ({ userId: weekdays }) and `SportPlaying` (migration 223); lib/sport/playing.ts (`loadPlayRules`, `playsIn`, `setPlaying`, `setPlayDays`): a single-game "I'm playing" (SportPlaying) or "Not playing" (SportSkip, also the prompt's "No") wins, else the person's days, else every game. Applied to `pendingSportPrompts`, `sportOn`, `sportDaysBetween` (build plan, swaps, suggestions) and `sportsForDay`, for a feed's own games only (not sport-type events or games the person was added to by name). Calendar: `play` on feed games, DECLINED mark and `didNotAttend` when not playing, drawn faded (week grid and month chips). Admin → Calendar: per-person day buttons on a sport feed. Event detail: a row per person with I'm playing / Not playing. `POST /api/v1/sport/playing`. Test: test/sport-play-days-db.test.ts.

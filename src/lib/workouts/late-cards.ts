@@ -6,8 +6,9 @@ import { asDayWorkout } from "@/lib/workouts/as-day-workout";
 
 /**
  * A missed workout as its own entry among today's (0.882.0): the day it was
- * for, its name and parts, and how much of it is logged. Only its lifts: the
- * missed day's warm-up and cardio don't carry over.
+ * for, its name and parts, and how much of it is logged. Its lifts count; the
+ * missed day's warm-up shows when it's opened (0.921.0) but isn't counted, and
+ * its cardio doesn't carry over.
  */
 export type LateWorkoutCard = { date: string; title: string; parts: string[]; done: number; total: number };
 

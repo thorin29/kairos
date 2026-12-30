@@ -1077,7 +1077,8 @@ Shares the exact web logic (src/lib/workouts/mark.ts).
 GET  /api/v1/workouts?date=YYYY-MM-DD
 200: { "date", "loggable": bool,
        "workouts": [ TodayPlanned ],            // every planned workout that day (Core, Arms, …)
-       "overdue":  [ { "date", "workouts":[TodayPlanned] } ],  // only when date is today
+       "overdue":  [ { "date", "workouts":[TodayPlanned],     // only when date is today
+                       "warmups":[SimplePlan] } ],             // that day's Warm-up/Mobility/Stretching (v0.921)
        "title":str,                             // "Chest · Legs" — blocks.ts dayTitle (v0.608)
        "strip":{ "today","days":[ { "date","task":str|null,"rested","logged" } ],
                  "overdue":[date] } }           // the last 8 days (v0.608)
