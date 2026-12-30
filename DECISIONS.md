@@ -1,5 +1,9 @@
 # Decisions
 
+## A field the app can leave out needs a server default (0.919.1)
+
+The app's JSON drops values equal to the DTO default. A request field that decides what a request is (`check.replace`) must either have no app default or be read with the same default on the server; both are now true for it.
+
 ## Check-and-replace reminders live on the check task (0.919.0)
 
 Set once, copied onto each check as it opens, so every check reminds the same way and the phone's reminder feed needs no change: it already reads tasks' reminders.

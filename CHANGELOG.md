@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.919.1
+
+- `checkBody`: a missing `replace` is 12. The app's JSON leaves default values out and its `CheckSpecDto.replace` defaulted to 12, so a 12-month check arrived without it, wasn't read as a check, and add/edit saved a plain task due today. Test: test/check-body.test.ts.
+
 ## 0.919.0
 
 - Check-and-replace reminders: `CheckTask.dueMinute` and `reminders` (migration 222), cleaned by `resolveReminders` and copied onto each open task, so the phone's reminder feed (`notifications/upcoming`) picks every check up. Add task shows "Reminders for each check" with Check & replace on. `checkBody` reads them from `check` or the request; an update without them keeps them.

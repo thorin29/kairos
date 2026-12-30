@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.919.0";
+export const APP_VERSION = "0.919.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -246,6 +246,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.919.1",
+    summary: [
+      "Turning on Check & replace from the app with \u201creplace by 12 months\u201d now saves. The app left the 12 out, so it saved a plain task due today instead.",
+    ],
+  },
+  {
     version: "0.919.0",
     summary: [
       "Check & replace tasks can have reminders, like any task (\u201con the day at 9 am\u201d, \u201c1 week before\u201d). Each check gets them, so you're reminded before every check, not just the first.",
@@ -442,12 +448,6 @@ export const CHANGES: Change[] = [
       "Simple & Sinister: five days of 100 one-arm swings, 10 every 30 seconds switching hands, a minute's rest, then 10 get-ups, one a minute. Start runs it on the clock and ticks each set as it's done; the bell moves up to the next one you own after a session that felt easy.",
       "Armstrong pull-ups: max sets Monday, a pyramid Tuesday, nine training sets with three grips Wednesday, as many training sets as you can Thursday and the hardest day again Friday, with three max sets of push-ups every day. The training number is about a third of your best set.",
       "New library movements: one-arm kettlebell swing, wide-grip pull-up and dumbbell calf raise.",
-    ],
-  },
-  {
-    version: "0.900.0",
-    summary: [
-      "Tactical Barbell Operator's easy day: setup suggests Tuesday for hard conditioning and Thursday for steady cardio. The Cardio day names its session for the program's week: easy 30 minutes in the block's first two weeks, 35 in the next two, 40 in the last two, rowing and running taking turns week by week when you have a rower.",
     ],
   },
 ];

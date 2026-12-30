@@ -6,7 +6,10 @@ export function checkBody(
 ): { checks: number[]; replace: number; lastReplaced: string | null; dueMinute?: number | null; reminders?: number[] } | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
-  const replace = Number(o.replace);
+  // The app (0.673) leaves `replace` out when it's 12, its default, so a
+  // missing one is 12 (0.919.1): without this the whole check was dropped and
+  // the edit saved a plain task due today.
+  const replace = o.replace == null ? 12 : Number(o.replace);
   if (!Number.isFinite(replace) || replace <= 0) return null;
   return {
     checks: Array.isArray(o.checks) ? o.checks.map(Number).filter((n) => Number.isFinite(n)) : [],
