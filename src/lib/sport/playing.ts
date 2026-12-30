@@ -13,8 +13,8 @@ import { dayOfWeek, fromDateColumn, toDateColumn } from "@/lib/dates";
  *   no days set for the person → playing (every game, as before)
  *   else                       → playing on those weekdays only
  *
- * Only for events from a sport feed. An event of a sport type (one made in
- * Kairos) already says who's going.
+ * Any other sport event (one of a sport type, made in Kairos) is played by
+ * whoever it's for, unless they said Not playing (0.922.0), before or after.
  */
 
 export type PlayRules = {
@@ -53,15 +53,15 @@ export async function loadPlayRules(fromISO: string, toISO: string): Promise<Pla
   };
 }
 
-/** Whether the person plays this game. True for anything not from a sport feed. */
+/** Whether the person plays this game. Off a sport feed: unless Not playing (0.922.0). */
 export function playsIn(
   rules: PlayRules,
   e: { id: string; externalCalendarId?: string | null; fromFeed: boolean },
   userId: string,
   iso: string,
 ): boolean {
-  if (!e.fromFeed || !e.externalCalendarId) return true;
   const k = key(e.id, userId, iso);
+  if (!e.fromFeed || !e.externalCalendarId) return !rules.skips.has(k);
   if (rules.plays.has(k)) return true;
   if (rules.skips.has(k)) return false;
   const days = rules.days.get(e.externalCalendarId)?.[userId];
@@ -75,17 +75,27 @@ export function byDays(rules: PlayRules, e: { id: string; externalCalendarId?: s
   return !days?.length || days.includes(dayOfWeek(iso));
 }
 
-/** "I'm playing" / "Not playing" on one game (0.920.0). Setting it back to what
- *  the days already say clears the single-game answer. */
+/** Playing / Not playing on one game (0.920.0), any sport event since 0.922.0,
+ *  before or after it. Setting it back to what the days already say clears the
+ *  single-game answer. */
 export async function setPlaying(eventId: string, userId: string, iso: string, playing: boolean): Promise<{ error: string | null }> {
   const e = await prisma.event.findUnique({
     where: { id: eventId },
-    select: { id: true, externalCalendarId: true, externalCalendar: { select: { sportWorkout: true, playDays: true } } },
+    select: {
+      id: true,
+      externalCalendarId: true,
+      externalCalendar: { select: { sportWorkout: true, playDays: true } },
+      eventType: { select: { sportWorkout: true } },
+      participants: { select: { userId: true } },
+    },
   });
-  if (!e?.externalCalendar?.sportWorkout) return { error: "That isn't a game from a sport calendar." };
+  const feed = !!e?.externalCalendar?.sportWorkout;
+  if (!e || (!feed && !e.eventType?.sportWorkout)) return { error: "That isn't a sport event." };
+  // A feed's own game goes by the person's days; anything else is theirs.
+  const fromFeed = feed && !e.eventType?.sportWorkout && !e.participants.some((p) => p.userId === userId);
   const date = toDateColumn(iso);
   const where = { eventId_userId_date: { eventId, userId, date } };
-  const days = playDaysOf(e.externalCalendar.playDays)[userId];
+  const days = fromFeed ? playDaysOf(e.externalCalendar?.playDays)[userId] : undefined;
   const onDay = !days?.length || days.includes(dayOfWeek(iso));
   if (playing) {
     await prisma.sportSkip.deleteMany({ where: { eventId, userId, date } });

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.921.1";
+export const APP_VERSION = "0.922.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -247,6 +247,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.922.0",
+    summary: [
+      "Say you\u2019re not playing before a game. Every sport event in Workouts and on the calendar has Not playing (and Playing to undo), not just league-calendar games, and a game you\u2019re not playing stops shaping that day\u2019s workouts. After a game it asks \u201cDid you play?\u201d",
+    ],
+  },
+  {
     version: "0.921.1",
     summary: [
       "A late workout\u2019s warm-up now counts toward its progress, the same as on any day. The workout stays late until its lifts are done.",
@@ -433,16 +439,6 @@ export const CHANGES: Change[] = [
     summary: [
       "Game time goes back in time: open a person and step to last week or any week before with the arrows, a swipe on the chart, or the arrow keys. The week shows its total, the daily average, the change from the week before, each day and the top games.",
       "Tap a day to see when they played: a 24-hour bar and each session with its start and end time, game and device. An Ally session shortened to its screen time says so. Needs game collector 5.9.0; earlier days show their games without times.",
-    ],
-  },
-  {
-    version: "0.903.0",
-    summary: [
-      "Arnold split: the six-day split from Arnold's Encyclopedia of Modern Bodybuilding. Chest and back, shoulders and arms, legs, then again, Sunday off. Mostly 5 × 8–12, deadlifts, stiff-legged deadlifts and good mornings at 10, 6, 4, abs every day.",
-      "PHAT: Layne Norton's five days. Upper and lower power days (3 × 3–5), then back and shoulders, legs, and chest and arms for volume, each starting with 6 fast sets of 3 at 65% of the power day's weight. Machines and cables have home-gym stand-ins: front squats, sissy squats, TRX hamstring curls, TRX rows, band pulldowns and pushdowns, incline dumbbell flys.",
-      "In both, every lift moves up on its own: the reps climb to the top of the range, then the weight goes up a step.",
-      "Lift more: once a day's lifting is done, a card offers three more lifts for that muscle group. Untick any you don't want and Add puts them on the day; Back, Arms and the others are a tap away, and Not today puts it away.",
-      "Your plan has Extra lifts, the list Lift more offers for each muscle group. It starts with defaults from your library and stays the same when you change programs.",
     ],
   },
 ];

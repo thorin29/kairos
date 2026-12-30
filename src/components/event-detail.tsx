@@ -561,8 +561,8 @@ function dateLong(iso: string): string {
   });
 }
 
-/** "I'm playing" / "Not playing" on a sport calendar's game (0.920.0): a row
- *  per person on the calendar, from their days unless they said otherwise. */
+/** Playing / Not playing on a sport game (0.920.0; any sport event since
+ *  0.922.0): a row per person, a feed's from their days unless they said. */
 function PlayRows({ event }: { event: GridEvent }) {
   const router = useRouter();
   const [busy, start] = useTransition();
@@ -587,7 +587,7 @@ function PlayRows({ event }: { event: GridEvent }) {
             onClick={() => flip(p.userId, !p.playing)}
             className="shrink-0 rounded-full border border-hairline px-3 py-1 text-xs font-semibold hover:border-accent disabled:opacity-60"
           >
-            {p.playing ? "Not playing" : "I'm playing"}
+            {p.playing ? "Not playing" : "Playing"}
           </button>
         </div>
       ))}

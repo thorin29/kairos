@@ -152,7 +152,7 @@ export function AskDialog({
   );
 }
 
-/** "Did you go?" Yes logs the workout, then asks how hard it was. */
+/** "Did you play?" Yes logs the workout, then asks how hard it was. */
 export function SportAsk({ s, today, onAnswered }: { s: SportItem; today: string; onAnswered: () => void }) {
   const [pending, start] = useTransition();
   const [feel, setFeel] = useState<{ effort: Effort | null; hurt: HurtArea | null } | null>(null);
@@ -180,7 +180,7 @@ export function SportAsk({ s, today, onAnswered }: { s: SportItem; today: string
   return (
     <div className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2">
       <p className="mb-2 text-xs font-medium">
-        Did you do {s.title}?<span className="ml-1 font-normal text-muted">· {whenLabel(s.dateISO, today)}</span>
+        {s.title}: did you play?<span className="ml-1 font-normal text-muted">· {whenLabel(s.dateISO, today)}</span>
       </p>
       <div className="flex gap-2">
         <button

@@ -1,5 +1,9 @@
 # Decisions
 
+## Not playing, before or after, on any sport event (0.922.0)
+
+Only a league feed's games could be marked Not playing ahead of time, and only on the Calendar. Workouts asked only once a game ended, and a "No" on a game made in Kairos didn't stop it shaping the day. Now every sport event has Not playing before it starts, with Playing to undo. It is the same SportSkip as a "No" afterwards, so there's one answer and one rule: a game you aren't playing doesn't count. The wording is Playing / Not playing everywhere, and "Did you play?" after a game.
+
 ## A late workout's warm-up counts toward its progress (0.921.1)
 
 This reverses part of 0.921.0. A normal day counts its warm-up toward progress, so a late day does too, and the same workout reads the same whenever it's done. A day still stops being late only when its lifts are logged or skipped, so a forgotten warm-up doesn't keep a finished workout on today's list.

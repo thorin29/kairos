@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.922.0
+
+- Not playing before a game, on any sport event. `playsIn` treats a `SportSkip` as not playing for events off a sport feed too, so `sportOn` and `sportDaysBetween` drop a game the person isn't playing. `setPlaying` takes any sport event (play days only for a feed's own games), and the calendar's `play` list is on every sport event with people. Web: the Workouts card and the sport page offer Not playing before the game and Playing to undo; after it, "Did you play?" / "Yes, I played"; "I'm playing" is now "Playing"; the home ask and the workout tile say play. Test: test/sport-not-playing-db.test.ts.
+
 ## 0.921.1
 
 - Late workout cards (`lateWorkoutCards`, the week strip's `late`) count the day's Warm-up, Mobility and Stretching in `done`/`total`, done or skipped, as a normal day's progress does. Whether a day is late still depends only on its lifts (`loadOverdueWorkoutDays`). Test: test/late-warmup-db.test.ts.

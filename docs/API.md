@@ -1322,6 +1322,11 @@ only on the weekdays set for them on the feed (`ExternalCalendar.playDays`, web 
 set, with single-game answers on top. Calendar events from such a feed add `play: [{ userId, name, playing }]`;
 a game its owner isn't playing has `didNotAttend` and their attendee mark DECLINED.
 
+0.922.0: `POST /api/v1/sport/playing` takes any sport event (a sport event type too, not just a feed's game),
+before or after it. Not playing on a non-feed event is the same `SportSkip` as "No" to "Did you play?": it stops
+the event counting for that person (planning, the day's sport) and their day's sports show it `state: "skipped"`
+with `ended: false`. Calendar events add `play` for every sport event with people on it.
+
 v0.904: GET `/api/v1/game-time/week?userId=&offset=` (weeks back, 0 = this week) returns `{ week: { userId,
 start, end, label, range, days: [{ date, label, minutes, games: [{ game, minutes, platform }], sessions: [{ game,
 source, platform, start, end, minutes, capped, openEnd, live }] }], total, average, previous, games, older, newer } }`

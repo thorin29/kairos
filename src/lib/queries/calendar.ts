@@ -681,11 +681,13 @@ export async function loadRange(
       reminderUserIds: (e as { reminderUserIds?: string[] }).reminderUserIds ?? [],
       didNotAttend: isSport && e.userId != null && attendanceState(e.id, e.userId, start.iso, feedOf) === "DECLINED",
       attendees,
-      ...(feedOf
+      // Playing / Not playing for each person (0.920.0), on every sport event
+      // since 0.922.0: a feed's own game goes by their days.
+      ...(isSport && memberPairs.length > 0
         ? {
             play: memberPairs
               .filter((m, i, a) => a.findIndex((x) => x.id === m.id) === i)
-              .map((m) => ({ userId: m.id, name: m.name, playing: playsIn(playRules, { id: e.id, externalCalendarId: feedOf, fromFeed: true }, m.id, start.iso) })),
+              .map((m) => ({ userId: m.id, name: m.name, playing: playsIn(playRules, { id: e.id, externalCalendarId: e.externalCalendarId, fromFeed: !!feedOf }, m.id, start.iso) })),
           }
         : {}),
       color,

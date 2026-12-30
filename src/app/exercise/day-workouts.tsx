@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { PRIMARY_BTN, SECONDARY_BTN } from "./buttons";
 import { SportEditModal } from "./sport-edit";
 import { ChevronRightIcon } from "@/components/icons";
-import { confirmSportWorkout, declineSportWorkout } from "@/lib/actions/sport";
+import { confirmSportWorkout, declineSportWorkout, setSportPlaying } from "@/lib/actions/sport";
 import type { DaySport } from "@/lib/sport/day";
 import type { TrackedItem } from "@/lib/workouts/tracked-count";
 import type { LateWorkoutCard } from "@/lib/workouts/late-cards";
@@ -161,11 +161,28 @@ export function DayWorkoutsList({
               </div>
             ) : b.sport.state === "skipped" ? (
               <div className="mt-1.5">
-                <Chip positive={false}>Didn&rsquo;t go</Chip>
+                <Chip positive={false}>{b.sport.ended ? <>Didn&rsquo;t play</> : "Not playing"}</Chip>
               </div>
-            ) : !b.sport.ended ? null : (
+            ) : !b.sport.ended ? (
+              // Not playing, said before the game (0.922.0).
               <div className="mt-2 flex items-center gap-2">
-                <span className="flex-1 text-sm">Did you go?</span>
+                <span className="flex-1 text-sm text-muted">Playing</span>
+                <button
+                  type="button"
+                  className={`${SECONDARY_BTN} h-9`}
+                  onClick={() =>
+                    start(async () => {
+                      await setSportPlaying(b.sport.eventId, userId, dateISO, false);
+                      onChanged();
+                    })
+                  }
+                >
+                  Not playing
+                </button>
+              </div>
+            ) : (
+              <div className="mt-2 flex items-center gap-2">
+                <span className="flex-1 text-sm">Did you play?</span>
                 <button
                   type="button"
                   className={`${SECONDARY_BTN} h-9`}
@@ -199,7 +216,7 @@ export function DayWorkoutsList({
   );
 }
 
-/** A sport's own page (v0.744): did you go, its time, how it felt, and its
+/** A sport's own page (v0.744): playing or did you play, its time, how it felt, and its
  *  own warm-up (passed in, so the day page keeps its warm-up row). */
 export function SportPanel({
   userId,
@@ -220,6 +237,12 @@ export function SportPanel({
   // again; the warm-up goes with the game.
   const [changing, setChanging] = useState(false);
   const declined = sport.state === "skipped" && !changing;
+  const setPlaying = (playing: boolean) =>
+    start(async () => {
+      await setSportPlaying(sport.eventId, userId, dateISO, playing);
+      setChanging(false);
+      onChanged();
+    });
   return (
     <div className="space-y-4">
       <div>
@@ -230,15 +253,30 @@ export function SportPanel({
       </div>
       {declined && (
         <div className="flex items-center gap-3 rounded-xl border border-hairline bg-surface px-4 py-2.5">
-          <span className="flex-1 text-sm text-muted">You didn&rsquo;t go</span>
-          <button type="button" onClick={() => setChanging(true)} className="text-sm font-semibold text-accent hover:underline">
-            Change
+          <span className="flex-1 text-sm text-muted">{sport.ended ? <>You didn&rsquo;t play</> : "Not playing"}</span>
+          {sport.ended ? (
+            <button type="button" onClick={() => setChanging(true)} className="text-sm font-semibold text-accent hover:underline">
+              Change
+            </button>
+          ) : (
+            <button type="button" onClick={() => setPlaying(true)} className="text-sm font-semibold text-accent hover:underline">
+              Playing
+            </button>
+          )}
+        </div>
+      )}
+      {/* Before the game (0.922.0): Not playing, which a "No" afterwards also is. */}
+      {!declined && !sport.ended && sport.state === "open" && (
+        <div className="flex items-center gap-3 rounded-xl border border-hairline bg-surface px-4 py-2.5">
+          <span className="flex-1 text-sm">Playing</span>
+          <button type="button" className={`${SECONDARY_BTN} h-9`} onClick={() => setPlaying(false)}>
+            Not playing
           </button>
         </div>
       )}
       {!declined && (sport.ended || sport.state !== "open") && (
       <section className="space-y-2">
-        <h4 className="text-xs font-semibold uppercase tracking-widest text-muted">Did you go?</h4>
+        <h4 className="text-xs font-semibold uppercase tracking-widest text-muted">Did you play?</h4>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -252,7 +290,7 @@ export function SportPanel({
               })
             }
           >
-            Yes, I went
+            Yes, I played
           </button>
           <button
             type="button"

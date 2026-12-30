@@ -69,7 +69,7 @@ export function WorkoutTile({
               {/* A finished workout reads green (v0.809). */}
               <span
                 className={`truncate text-[15px] font-semibold lg:text-base ${it.skipped ? "text-muted/60" : it.done ? "text-emerald-600" : ""}`}
-                title={it.skipped ? (it.done ? "Skipped" : "Didn't go") : undefined}
+                title={it.skipped ? (it.done ? "Skipped" : "Didn't play") : undefined}
               >
                 {it.name}
               </span>
