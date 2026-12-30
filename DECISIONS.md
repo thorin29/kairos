@@ -1,5 +1,9 @@
 # Decisions
 
+## A late workout's warm-up counts toward its progress (0.921.1)
+
+This reverses part of 0.921.0. A normal day counts its warm-up toward progress, so a late day does too, and the same workout reads the same whenever it's done. A day still stops being late only when its lifts are logged or skipped, so a forgotten warm-up doesn't keep a finished workout on today's list.
+
 ## A late workout brings its warm-up (0.921.0)
 
 Late workouts carried only their lifts, so the app's late page had no warm-up. Each overdue day now carries its own Warm-up, Mobility and Stretching, ticked against that day (completedOn today). They still don't count toward the late card's done/total, which stays the lifts, and that day's cardio still doesn't carry over.

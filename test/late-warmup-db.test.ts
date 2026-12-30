@@ -32,6 +32,10 @@ describe.skipIf(!process.env.DATABASE_URL)("a late workout's warm-up (0.921.0)",
       const req = { nextUrl: new URL("http://localhost/api/v1/workouts?date=2026-12-30") } as never;
       return ((await (await GET(req)).json()) as { overdue: { date: string; warmups: { plannedWorkoutId: string; done: boolean }[] }[] });
     };
+    const { lateWorkoutCards } = await import("@/lib/workouts/late-cards");
+    const card = async () => (await lateWorkoutCards(uid, "2026-12-30")).map((c) => [c.date, c.done, c.total]);
+    // The squat and the warm-up count (0.921.1).
+    expect(await card()).toEqual([["2026-12-28", 0, 2]]);
     let d = await get();
     expect(d.overdue.map((o) => o.date)).toEqual(["2026-12-28"]);
     expect(d.overdue[0].warmups.map((w) => [w.plannedWorkoutId, w.done])).toEqual([[warm.id, false]]);
@@ -40,6 +44,9 @@ describe.skipIf(!process.env.DATABASE_URL)("a late workout's warm-up (0.921.0)",
     await setWarmupDone(uid, "2026-12-28", warm.id, true, "2026-12-30");
     d = await get();
     expect(d.overdue[0].warmups[0].done).toBe(true);
+    expect(await card()).toEqual([["2026-12-28", 1, 2]]);
+    // Still late: the day waits on its lifts, not its warm-up.
+    expect(d.overdue.map((o) => o.date)).toEqual(["2026-12-28"]);
     vi.useRealTimers();
   });
 });

@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.921.1
+
+- Late workout cards (`lateWorkoutCards`, the week strip's `late`) count the day's Warm-up, Mobility and Stretching in `done`/`total`, done or skipped, as a normal day's progress does. Whether a day is late still depends only on its lifts (`loadOverdueWorkoutDays`). Test: test/late-warmup-db.test.ts.
+
 ## 0.921.0
 
 - `GET /api/v1/workouts`: each `overdue` day carries `warmups` — that day's Warm-up, Mobility and Stretching plans (`simplePlansFor` without cardio), with done/skipped for that day — so the app shows a late workout's warm-up when it's opened today (app 0.676.0). The web already opens a late workout as its own day, warm-up included. Test: test/late-warmup-db.test.ts.

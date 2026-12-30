@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.921.0";
+export const APP_VERSION = "0.921.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -247,6 +247,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.921.1",
+    summary: [
+      "A late workout\u2019s warm-up now counts toward its progress, the same as on any day. The workout stays late until its lifts are done.",
+    ],
+  },
+  {
     version: "0.921.0",
     summary: [
       "A late workout opened from today now shows its day\u2019s warm-up first, in the app as on the web. Tick it and it counts for that day.",
@@ -437,12 +443,6 @@ export const CHANGES: Change[] = [
       "In both, every lift moves up on its own: the reps climb to the top of the range, then the weight goes up a step.",
       "Lift more: once a day's lifting is done, a card offers three more lifts for that muscle group. Untick any you don't want and Add puts them on the day; Back, Arms and the others are a tap away, and Not today puts it away.",
       "Your plan has Extra lifts, the list Lift more offers for each muscle group. It starts with defaults from your library and stays the same when you change programs.",
-    ],
-  },
-  {
-    version: "0.902.1",
-    summary: [
-      "Action items' Plan, on Plan what's next, opens the planner instead of just the Workouts page.",
     ],
   },
 ];
