@@ -2031,6 +2031,15 @@ export type OverdueWorkoutDay = {
  * keeps. The database picks them instead of sending the movement's whole
  * history.
  */
+/** A hold's longest time before a day (0.929.0), either side, any weight. */
+async function longestHold(userId: string, movement: string, before: Date): Promise<number | null> {
+  const r = (await prisma.sessionSet.aggregate({
+    where: { poolExerciseId: movement, seconds: { gt: 0 }, session: { userId, isRest: false, date: { lt: before } } },
+    _max: { seconds: true },
+  })) as { _max: { seconds: number | null } };
+  return r._max.seconds ?? null;
+}
+
 export async function bestByReps(
   userId: string,
   movement: string,
@@ -2140,6 +2149,9 @@ export type MovementLog = {
   /** Best weight at each rep count before this day, for the movement being
    *  done (records.ts repRecords); the logger shows a few and marks new bests. */
   records: RepRecord[];
+  /** A hold's longest time before this day, seconds (0.929.0), or null:
+   *  the logger shows it and marks a longer hold a new best. */
+  bestSeconds: number | null;
   /** How it felt and anything that hurt, once answered (v0.610). */
   feedback: { effort: string | null; hurt: string | null } | null;
   /** The sets to aim for, when the planned movement has a set scheme (a
@@ -2448,6 +2460,7 @@ export async function loadMovementLog(
     last,
     skipped: !!skip,
     records,
+    bestSeconds: await longestHold(userId, movement, day),
     feedback: fb ? { effort: fb.effort, hurt: fb.hurt } : null,
     target,
     // A max test (v0.868): how it runs, and safety first, until it's read.

@@ -1,5 +1,9 @@
 # Decisions
 
+## Holds have a best time (0.929.0)
+
+Only weighted lifts showed bests, so a hold never said when it was your longest. The best is the longest hold before today, either side and at any weight: one number per hold, as the hold is the measure. "New best" follows the lifts' rule (0.926.0): only the hold that sets it, and one that beats that.
+
 ## A missed single is its own record (0.928.0)
 
 A failed Max test attempt had nowhere to go: unticked, the workout looked unfinished; logged as 0 reps, it would sit in history as a set, feed charts by its weight, and make estimated-max maths read the weight as lifted. Missed singles live in their own table and only the logger shows them. Missing one counts as done and ends that lift's test (NSCA: the max is the last single made). The ✕ shows only on Max test singles, beside the existing check, with no words. During the test week the card shows the estimated max next to the training max: an unlabeled training max read as a max, and made 100% look 10% too heavy.

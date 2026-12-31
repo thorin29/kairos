@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.929.0
+
+- A hold's best time. `MovementLog.bestSeconds` (`longestHold`) is the longest hold before the day, either side, any weight. Web logger: a "Best 0:52" chip, green and updated once beaten today, plus "New best" on the hold that beats history and the day's earlier holds. Test: test/hold-best-db.test.ts.
+
 ## 0.928.0
 
 - Missed Max test singles. Migration 224_missed_set adds the `MissedSet` table (userId, date, slot, poolExerciseId, position, weight, unit). `logMovementSets` keeps sets sent with `missed: true` there, replaced on each save, and made sets keep their place (`setNumber` = position). `loadMovementLog` puts missed singles back in place (`withMissed`, `MovementSetRow.missed`). Missed singles never reach SessionSet, so they're never a lift, a best, a max result or a chart point. `maxTestSets` marks the 92/100/103% singles `attempt`. Web logger: an ✕ circle beside each attempt's check. Missing a single drops the unticked rows after it, and a reloaded test with a miss adds nothing back.

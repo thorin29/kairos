@@ -2617,6 +2617,16 @@ function MovementLogger({
   const savedRows = rows.filter((x) => x.saved && !x.missed);
   const bestFlags = newBestFlags(savedRows.map((x) => valueOf(x)), records);
   const newBestKeys = new Set(savedRows.filter((_, i) => bestFlags[i]).map((x) => x.key));
+  // A hold's best time (0.929.0): the longest before today; a new best only
+  // where a hold beats it and today's earlier holds.
+  const holdBest = metric === "DURATION" ? (log?.bestSeconds ?? null) : null;
+  const holdBestKeys = new Set<number>();
+  let holdTop = holdBest ?? 0;
+  for (const x of savedRows) {
+    const sec = valueOf(x).seconds;
+    if (holdBest != null && sec != null && sec > holdTop) holdBestKeys.add(x.key);
+    if (sec != null && sec > holdTop) holdTop = sec;
+  }
 
   const anyEntered = rows.some((r) => r.saved || typed(r));
   const canLog = rows.some((r) => r.saved || (typed(r) && complete(r)));
@@ -2769,6 +2779,9 @@ function MovementLogger({
             </p>
           ) : null;
         })()}
+        {r.saved && metric === "DURATION" && holdBestKeys.has(r.key) && (
+          <p className="mt-1 pl-10 text-xs font-semibold text-emerald-700">New best</p>
+        )}
         {r.saved && metric === "WEIGHT" && newBestKeys.has(r.key) && (
           <p className="mt-1 pl-10 text-xs font-semibold text-emerald-700">
             {/* A carry's reps are a distance (0.927.0): "for 40 yd". */}
@@ -2862,6 +2875,18 @@ function MovementLogger({
         </p>
       )}
 
+      {holdBest != null && (
+        <div className="flex flex-wrap gap-1.5" aria-label="Best time">
+          <span
+            className={`tabular inline-flex items-baseline gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
+              holdTop > holdBest ? "border-emerald-200 bg-emerald-50" : "border-hairline bg-surface"
+            }`}
+          >
+            <span className="text-muted">Best</span>
+            <span className={`font-bold ${holdTop > holdBest ? "text-emerald-700" : "text-ink"}`}>{fmtSeconds(holdTop)}</span>
+          </span>
+        </div>
+      )}
       {chips.length > 0 && (
         <div className="flex flex-wrap gap-1.5" aria-label="Best weight by reps">
           {chips.map((c) => {
