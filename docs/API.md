@@ -1327,6 +1327,12 @@ before or after it. Not playing on a non-feed event is the same `SportSkip` as "
 the event counting for that person (planning, the day's sport) and their day's sports show it `state: "skipped"`
 with `ended: false`. Calendar events add `play` for every sport event with people on it.
 
+0.923.0: `GET /api/v1/workouts` for today adds `lateDone: [{ date, workouts:[TodayPlanned], warmups:[SimplePlan],
+liftMore: LiftMore|null }]` — late workouts finished today (sets logged today for an earlier day in the overdue window,
+`completedOn`), which `overdue` no longer lists. `workouts` includes the day's extras, so Lift more's lifts show.
+`liftMore` on a past day is offered only when that day was logged late today; `POST /api/v1/workouts/lift-more`
+with that day's `date` adds to it. Today's own `liftMore` is unchanged.
+
 v0.904: GET `/api/v1/game-time/week?userId=&offset=` (weeks back, 0 = this week) returns `{ week: { userId,
 start, end, label, range, days: [{ date, label, minutes, games: [{ game, minutes, platform }], sessions: [{ game,
 source, platform, start, end, minutes, capped, openEnd, live }] }], total, average, previous, games, older, newer } }`

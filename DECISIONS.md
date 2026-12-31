@@ -1,5 +1,9 @@
 # Decisions
 
+## Lift more on a late workout (0.923.0)
+
+Lift more was today-only (0.903), so a late workout never offered it. It now shows in the late workout once that workout's lifts are done: its own muscle group, added to its own day, never to today's workout. "Doing it late" is told by the sets: a past day with a session logged today (`completedOn`). Browsing that day tomorrow, or a day done on time, doesn't offer it. A finished late workout is no longer late, so it would drop off today's list the moment the card should appear. Today's response lists it under `lateDone` (not `overdue`, which still drives the late count and Rest all) until the day ends.
+
 ## Not playing, before or after, on any sport event (0.922.0)
 
 Only a league feed's games could be marked Not playing ahead of time, and only on the Calendar. Workouts asked only once a game ended, and a "No" on a game made in Kairos didn't stop it shaping the day. Now every sport event has Not playing before it starts, with Playing to undo. It is the same SportSkip as a "No" afterwards, so there's one answer and one rule: a game you aren't playing doesn't count. The wording is Playing / Not playing everywhere, and "Did you play?" after a game.

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.922.0";
+export const APP_VERSION = "0.923.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -247,6 +247,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.923.0",
+    summary: [
+      "Finish a late workout and it offers Lift more for that workout\u2019s muscle group, right in the late workout. The extra lifts go on that day, not today.",
+    ],
+  },
+  {
     version: "0.922.0",
     summary: [
       "Say you\u2019re not playing before a game. Every sport event in Workouts and on the calendar has Not playing (and Playing to undo), not just league-calendar games, and a game you\u2019re not playing stops shaping that day\u2019s workouts. After a game it asks \u201cDid you play?\u201d",
@@ -432,13 +438,6 @@ export const CHANGES: Change[] = [
     summary: [
       "Arms · Preacher and dips is four rounds of both: the preacher curl has 4 sets, like the dips it alternates with. It takes effect the next time the workout comes round.",
       "Ice time: a section's session count no longer breaks across lines; a long name wraps instead.",
-    ],
-  },
-  {
-    version: "0.904.0",
-    summary: [
-      "Game time goes back in time: open a person and step to last week or any week before with the arrows, a swipe on the chart, or the arrow keys. The week shows its total, the daily average, the change from the week before, each day and the top games.",
-      "Tap a day to see when they played: a 24-hour bar and each session with its start and end time, game and device. An Ally session shortened to its screen time says so. Needs game collector 5.9.0; earlier days show their games without times.",
     ],
   },
 ];

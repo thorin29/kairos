@@ -29,6 +29,7 @@ import { sportsForDay } from "@/lib/sport/day";
 import { workoutTimeFor } from "@/lib/workouts/workout-time";
 import { extraSimplePlans } from "@/lib/workouts/day-extras-run";
 import { liftMoreFor } from "@/lib/workouts/extra-lifts-run";
+import { finishedLateToday } from "@/lib/workouts/late-cards";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,14 +56,26 @@ export async function GET(req: NextRequest) {
   const kept = <T extends { plannedWorkoutId: string }>(list: T[]) => list.filter((x) => !gone.has(x.plannedWorkoutId));
   const order = await orderForDay(userId, await planDow(userId, date));
   const overdue = date === today ? await loadOverdueWorkoutDays(userId, date) : [];
+  // A late workout finished today (0.923.0): no longer late, but its page
+  // stays open today with everything on it, Lift more's lifts included.
+  const lateDoneDates =
+    date === today ? (await finishedLateToday(userId, today)).filter((d) => !overdue.some((o) => o.date === d)) : [];
+  const lateDone = await Promise.all(
+    lateDoneDates.map(async (d) => ({
+      date: d,
+      workouts: (await loadTodayPlannedWorkouts(userId, d, { withExtras: true })).filter((w) => w.exercises.length > 0),
+    })),
+  );
 
   // Every-set logging (v0.608): each movement carries its day's sets in a few
   // words and its last time, and the day its title and week strip. All
   // additive, so an older app reads exactly what it did before.
   let dayState: Awaited<ReturnType<typeof loadDayLogState>> | null = null;
+  const lateStates = new Map<string, Awaited<ReturnType<typeof loadDayLogState>>>();
   const withSets = async (dayISO: string, list: NonNullable<TodayPlanned>[]) => {
     const st = await loadDayLogState(userId, dayISO, list);
     if (dayISO === date) dayState = st;
+    else lateStates.set(dayISO, st);
     return list.map((w) => ({
       ...w,
       exercises: w.exercises.map((e) => {
@@ -75,7 +88,8 @@ export async function GET(req: NextRequest) {
       }),
     }));
   };
-  const [dayWorkouts, overdueDays, strip] = await Promise.all([
+  const lateWarmups = async (d: string) => (await simplePlansFor(userId, d)).filter((p) => p.category !== "CARDIO");
+  const [dayWorkouts, overdueDays, strip, lateDoneDays] = await Promise.all([
     withSets(date, workouts),
     // A late workout opened today brings its day's warm-up along (0.921.0):
     // that day's Warm-up, Mobility and Stretching, ticked for that day.
@@ -83,11 +97,19 @@ export async function GET(req: NextRequest) {
       overdue.map(async (o) => ({
         ...o,
         workouts: await withSets(o.date, o.workouts),
-        warmups: (await simplePlansFor(userId, o.date)).filter((p) => p.category !== "CARDIO"),
+        warmups: await lateWarmups(o.date),
       })),
     ),
     loadWeekStrip(userId, today),
+    Promise.all(lateDone.map(async (o) => ({ ...o, workouts: await withSets(o.date, o.workouts), warmups: await lateWarmups(o.date) }))),
   ]);
+  // Lift more on each (0.923.0): that day's lifts decide; it adds to that day.
+  const lateDoneOut = await Promise.all(
+    lateDoneDays.map(async (o) => {
+      const st = lateStates.get(o.date);
+      return { ...o, liftMore: st ? await liftMoreFor(userId, o.date, st) : null };
+    }),
+  );
   const program = await dayProgramInfo(userId, date);
   // Two programs that day (v0.749): each its own workout.
   const programBlocks = await dayProgramBlocks(userId, date);
@@ -98,6 +120,9 @@ export async function GET(req: NextRequest) {
     workouts: dayWorkouts,
     // Past days whose workout is still pending, each with its own plan.
     overdue: overdueDays,
+    // Late workouts finished today (0.923.0), each as an overdue day plus
+    // `liftMore` (LiftMore or null). Older apps ignore it.
+    lateDone: lateDoneOut,
     // On a program day the program and its main lift, as on the home card
     // (v0.626), or on a past day what was logged in it ("5/3/1 · Legs",
     // v0.627); else the kinds of work (v0.625); else what was logged.

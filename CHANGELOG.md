@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.923.0
+
+- Lift more on a late workout. `liftMoreFor` offers it on a past day when that day was logged late today (`loggedLateToday`: a session with `completedOn` today), as well as on today. The web's late workout is that day's page, so the card shows there and adds to that day. `GET /api/v1/workouts` adds `lateDone` (`finishedLateToday`): late workouts finished today, with their extras, warm-ups and `liftMore`, so the app's late page stays open after the last lift. Test: test/late-lift-more-db.test.ts.
+
 ## 0.922.0
 
 - Not playing before a game, on any sport event. `playsIn` treats a `SportSkip` as not playing for events off a sport feed too, so `sportOn` and `sportDaysBetween` drop a game the person isn't playing. `setPlaying` takes any sport event (play days only for a feed's own games), and the calendar's `play` list is on every sport event with people. Web: the Workouts card and the sport page offer Not playing before the game and Playing to undo; after it, "Did you play?" / "Yes, I played"; "I'm playing" is now "Playing"; the home ask and the workout tile say play. Test: test/sport-not-playing-db.test.ts.

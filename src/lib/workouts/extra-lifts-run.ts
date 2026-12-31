@@ -1,4 +1,5 @@
 import "server-only";
+import { loggedLateToday } from "@/lib/workouts/late-cards";
 import { prisma } from "@/lib/prisma";
 import { toDateColumn, todayISO } from "@/lib/dates";
 import { DAY_NOTE, getDayNote, setDayNote } from "@/lib/workouts/day-notes";
@@ -97,7 +98,10 @@ export type LiftMore = { group: ExtraGroup; groups: { group: ExtraGroup; label: 
  * person's list, less anything already on the day.
  */
 export async function liftMoreFor(userId: string, dateISO: string, day: { planIds: string[]; doneWorkouts: string[] }): Promise<LiftMore | null> {
-  if (dateISO !== todayISO()) return null;
+  // Today's workout, or a late one finished today (0.923.0): its own day's
+  // lifts decide, and what's added goes on that day.
+  const today = todayISO();
+  if (dateISO !== today && !(await loggedLateToday(userId, dateISO, today))) return null;
   const ids = day.planIds.filter((id) => !isExtraId(id));
   if (ids.length === 0) return null;
   const plans = (await prisma.plannedWorkout.findMany({

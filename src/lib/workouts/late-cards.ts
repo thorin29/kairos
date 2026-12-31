@@ -1,4 +1,6 @@
 import "server-only";
+import { prisma } from "@/lib/prisma";
+import { addDays, fromDateColumn, toDateColumn } from "@/lib/dates";
 import { loadOverdueWorkoutDays, programDayTitle } from "@/lib/queries/workout-log";
 import { dayProgramInfo } from "@/lib/workouts/program-run";
 import { daySections, dayHeadline, dayTitle } from "@/lib/workouts/blocks";
@@ -37,4 +39,31 @@ export async function lateWorkoutCards(userId: string, todayISO: string): Promis
     out.push({ date: d.date, title, parts: sections.filter((s) => s.items.length > 0).map((s) => s.title), done, total });
   }
   return out;
+}
+
+/**
+ * Past days whose workout was finished late today (0.923.0): logged today
+ * (`completedOn`) for an earlier day in the overdue window. Such a day is no
+ * longer late, but its late page stays open today, for Lift more after it.
+ */
+export async function finishedLateToday(userId: string, todayISO: string): Promise<string[]> {
+  const rows = (await prisma.workoutSession.findMany({
+    where: {
+      userId,
+      isRest: false,
+      completedOn: toDateColumn(todayISO),
+      date: { lt: toDateColumn(todayISO), gte: toDateColumn(addDays(todayISO, -6)) },
+    },
+    select: { date: true },
+  })) as { date: Date }[];
+  return [...new Set(rows.map((r) => fromDateColumn(r.date)))].sort();
+}
+
+/** Whether a past day's workout was logged late today (0.923.0). */
+export async function loggedLateToday(userId: string, dateISO: string, todayISO: string): Promise<boolean> {
+  if (dateISO >= todayISO) return false;
+  const n = await prisma.workoutSession.count({
+    where: { userId, isRest: false, date: toDateColumn(dateISO), completedOn: toDateColumn(todayISO) },
+  });
+  return n > 0;
 }
