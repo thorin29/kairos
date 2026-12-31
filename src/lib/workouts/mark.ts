@@ -866,6 +866,8 @@ export type MovementSetIn = {
   weight?: number | null;
   reps?: number | null;
   seconds?: number | null;
+  /** A Max test single tried and not made (0.928.0). */
+  missed?: boolean | null;
 };
 
 /**
@@ -897,6 +899,8 @@ export function setRowsFor(metric: string, sets: MovementSetIn[]): SetData[] {
     const weight = num(s.weight);
     const reps = num(s.reps);
     const seconds = num(s.seconds);
+    // A missed single (0.928.0) is kept apart (MissedSet), not a set.
+    if (s.missed === true) continue;
     if (metric === "WEIGHT" && weight != null) {
       rows.push({ weight, reps: reps != null ? Math.round(reps) : null });
     } else if (metric === "REPS" && reps != null) {
@@ -943,6 +947,15 @@ export async function logMovementSets(
   }
 
   const rows = setRowsFor(input.metric, input.sets);
+  // Each made set keeps its place among the day's sets (0.928.0), so a missed
+  // single shows where it was tried.
+  const positions: number[] = [];
+  const missed: { position: number; weight: number }[] = [];
+  input.sets.forEach((s, i) => {
+    if (s.missed === true) {
+      if (typeof s.weight === "number" && Number.isFinite(s.weight) && s.weight > 0) missed.push({ position: i + 1, weight: s.weight });
+    } else if (setRowsFor(input.metric, [s]).length > 0) positions.push(i + 1);
+  });
 
   const date = toDateColumn(dateISO);
   const completedOn =
@@ -985,8 +998,8 @@ export async function logMovementSets(
       },
     });
     let setNumber = 0;
-    for (const r of rows) {
-      setNumber++;
+    for (const [ri, r] of rows.entries()) {
+      setNumber = positions[ri] ?? setNumber + 1;
       await prisma.sessionSet.create({
         data: {
           sessionId: session.id,
@@ -1003,6 +1016,14 @@ export async function logMovementSets(
       const left = await prisma.sessionSet.count({ where: { sessionId: session.id } });
       if (left === 0) await prisma.workoutSession.delete({ where: { id: session.id } });
     }
+  }
+
+  // Missed singles (0.928.0): replaced with each save, like the sets.
+  await prisma.missedSet.deleteMany({ where: { userId, date, slot: slotId } });
+  if (missed.length > 0) {
+    await prisma.missedSet.createMany({
+      data: missed.map((m) => ({ userId, date, slot: slotId, poolExerciseId: loggedId, position: m.position, weight: m.weight, unit: input.unit || null })),
+    });
   }
 
   if (rows.length > 0) {

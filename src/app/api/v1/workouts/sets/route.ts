@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
   const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
   const sets: MovementSetIn[] = setsIn
     .filter((s): s is Record<string, unknown> => !!s && typeof s === "object")
-    .map((s) => ({ weight: n(s.weight), reps: n(s.reps), seconds: n(s.seconds) }));
+    .map((s) => ({ weight: n(s.weight), reps: n(s.reps), seconds: n(s.seconds), missed: s.missed === true }));
   const completedOn =
     typeof raw?.completedOn === "string" && ISO.test(raw.completedOn) ? raw.completedOn : null;
 

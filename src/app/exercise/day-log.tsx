@@ -1797,6 +1797,10 @@ type Row = {
   warmup?: boolean;
   /** A supplemental set after the main sets (BBB, FSL; v0.623). */
   supplemental?: boolean;
+  /** A Max test single (0.928.0): made (ticked) or missed. */
+  attempt?: boolean;
+  /** Tried and not made (0.928.0): saved, never a lift or a best. */
+  missed?: boolean;
 };
 
 const num = (v: string): number | null => {
@@ -1843,10 +1847,13 @@ function rowsFrom(log: MovementLog, metric?: Metric): Row[] {
       plus: target[i]?.plus,
       warmup: target[i]?.warmup,
       supplemental: target[i]?.supplemental,
+      attempt: target[i]?.attempt,
+      missed: s.missed,
     }));
     // The sets still to do stay after the ones logged (v0.631): leaving early
-    // (or an accidental Log) never takes the rest of the workout with it.
-    const rest = target.slice(done.length).map((t, j) => {
+    // (or an accidental Log) never takes the rest of the workout with it. A
+    // missed single ended the test (0.928.0): nothing heavier comes back.
+    const rest = (done.some((d) => d.missed) ? [] : target.slice(done.length)).map((t, j) => {
       const i = done.length + j;
       return {
         key: k++,
@@ -1863,6 +1870,7 @@ function rowsFrom(log: MovementLog, metric?: Metric): Row[] {
         plus: t.plus,
         warmup: t.warmup,
         supplemental: t.supplemental,
+        attempt: t.attempt,
       };
     });
     return [...done, ...rest];
@@ -1883,6 +1891,7 @@ function rowsFrom(log: MovementLog, metric?: Metric): Row[] {
       plus: t.plus,
       warmup: t.warmup,
       supplemental: t.supplemental,
+      attempt: t.attempt,
     }));
   }
   if (last.length > 0) {
@@ -2311,6 +2320,7 @@ function MovementLogger({
     weight: showW ? (num(r.w) ?? hintW(r)) : null,
     reps: metric === "WEIGHT" || metric === "REPS" ? (num(r.r) ?? r.hintR) : null,
     seconds: metric === "DURATION" ? (num(r.s) ?? r.hintS) : null,
+    ...(r.missed ? { missed: true } : {}),
   });
   const complete = (r: Row) => {
     const v = valueOf(r);
@@ -2347,8 +2357,33 @@ function MovementLogger({
   const update = (key: number, patch: Partial<Row>) =>
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
+  // Missed (0.928.0): a Max test single tried and not made. It counts as
+  // done and ends the test, so the heavier singles left go; again undoes it.
+  const miss = (r: Row) => {
+    let next: Row[];
+    if (r.missed) {
+      next = rows.map((x) => (x.key === r.key ? { ...x, missed: false, saved: false } : x));
+    } else {
+      const v = valueOf(r);
+      if (v.weight == null) return;
+      const at = rows.findIndex((x) => x.key === r.key);
+      next = rows
+        .filter((x, i) => i <= at || x.saved)
+        .map((x) => (x.key === r.key ? { ...x, missed: true, saved: true, w: fmtNumber(v.weight!) } : x));
+    }
+    setRows(next);
+    void persist(next);
+  };
+
   const tick = (r: Row) => {
     let next: Row[];
+    if (r.missed) {
+      // Made after all.
+      next = rows.map((x) => (x.key === r.key ? { ...x, missed: false } : x));
+      setRows(next);
+      void persist(next);
+      return;
+    }
     if (r.saved) {
       next = rows.map((x) => (x.key === r.key ? { ...x, saved: false } : x));
     } else {
@@ -2579,7 +2614,7 @@ function MovementLogger({
   const chips = metric === "WEIGHT" && !repsUnit ? recordChips(records) : [];
   // New best only where a set beats history and today's earlier sets
   // (0.926.0), not on every set of a 5 × 10.
-  const savedRows = rows.filter((x) => x.saved);
+  const savedRows = rows.filter((x) => x.saved && !x.missed);
   const bestFlags = newBestFlags(savedRows.map((x) => valueOf(x)), records);
   const newBestKeys = new Set(savedRows.filter((_, i) => bestFlags[i]).map((x) => x.key));
 
@@ -2600,8 +2635,13 @@ function MovementLogger({
   // "5 × 10" (Boring But Big) or "5 × 5" (First Set Last).
   const suppRows = rows.filter((r) => r.supplemental);
   const suppLabel = suppRows.length ? `${suppRows.length} × ${suppRows[0].hintR ?? ""}` : "";
-  const cols =
-    showW
+  // A Max test (0.928.0): a missed circle beside each single's check.
+  const attempts = rows.some((r) => r.attempt);
+  const cols = attempts
+    ? showW
+      ? "grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem_2.75rem_2.75rem] sm:grid-cols-[2rem_5.5rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem_2.75rem_2.75rem]"
+      : "grid-cols-[2rem_minmax(0,1fr)_2.75rem_2.75rem_2.75rem] sm:grid-cols-[2rem_5.5rem_minmax(0,1fr)_2.75rem_2.75rem_2.75rem]"
+    : showW
       ? "grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem_2.75rem] sm:grid-cols-[2rem_5.5rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem_2.75rem]"
       : "grid-cols-[2rem_minmax(0,1fr)_2.75rem_2.75rem] sm:grid-cols-[2rem_5.5rem_minmax(0,1fr)_2.75rem_2.75rem]";
 
@@ -2661,13 +2701,29 @@ function MovementLogger({
               className={`tabular h-11 w-full max-w-[4.5rem] rounded-lg border bg-surface px-3 text-base outline-none placeholder:text-muted/80 focus:border-accent ${r.r ? "border-accent/60" : "border-hairline bg-surface"}`}
             />
           )}
+          {attempts &&
+            (r.attempt ? (
+              <button
+                type="button"
+                onClick={() => miss(r)}
+                aria-label={r.missed ? `Undo missed: set ${i + 1}` : `Missed: set ${i + 1}`}
+                aria-pressed={!!r.missed}
+                className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
+                  r.missed ? "border-red-700 bg-red-700 text-white" : "border-hairline text-muted hover:border-red-700 hover:text-red-700"
+                }`}
+              >
+                <XIcon className="h-4 w-4" />
+              </button>
+            ) : (
+              <span />
+            ))}
           <button
             type="button"
             onClick={() => tick(r)}
-            aria-label={r.saved ? `Undo set ${i + 1}` : `Done: set ${i + 1}`}
-            aria-pressed={r.saved}
+            aria-label={r.saved && !r.missed ? `Undo set ${i + 1}` : `Done: set ${i + 1}`}
+            aria-pressed={r.saved && !r.missed}
             className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
-              r.saved
+              r.saved && !r.missed
                 ? "border-accent bg-accent text-on-accent"
                 : "border-accent/40 text-accent hover:border-accent"
             }`}
@@ -2846,6 +2902,7 @@ function MovementLogger({
               <span className="hidden sm:block">Last time</span>
               {showW && <span>Weight ({holdUnit ?? unit})</span>}
               <span>{metric === "DURATION" ? "Time" : repsUnit === "lengths" ? "Lengths" : repsUnit ? `Distance (${repsUnit})` : "Reps"}</span>
+              {attempts && <span />}
               <span className="text-center">Done</span>
               <span />
             </div>

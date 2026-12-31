@@ -2288,10 +2288,21 @@ export function ProgramSection({ userId, onChanged }: { userId: string; onChange
           </div>
           {a.maxes.length > 0 && (
             <div className="divide-y divide-hairline">
+              {/* The Max test week (0.928.0): the training max beside the
+                  estimated max its singles work from. */}
+              {a.maxes.some((m) => m.est != null) && (
+                <div className="flex justify-end py-1 text-xs text-muted">Training max · Est. max</div>
+              )}
               {a.maxes.map((m) => (
                 <div key={m.poolExerciseId} className="flex items-center gap-3 py-1.5">
                   <span className="min-w-0 flex-1 truncate text-sm">{m.name}</span>
-                  <span className="tabular text-sm font-semibold">{m.weight}</span>
+                  {m.est != null ? (
+                    <span className="tabular text-sm">
+                      {m.weight} · <span className="font-semibold">{m.est}</span>
+                    </span>
+                  ) : (
+                    <span className="tabular text-sm font-semibold">{m.weight}</span>
+                  )}
                 </div>
               ))}
               {/* A 5 × 10 with another lift (0.915.0). */}

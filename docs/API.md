@@ -1347,6 +1347,11 @@ workout row's `isOverdue` all come from the same late list.
 muscle group or name, cardio, warm-up, mobility, stretching, conditioning) is planned again on a later day through
 today, or a program starts or begins a new cycle after it, it leaves `overdue`: it's missed, its task still open.
 
+0.928.0: `POST /api/v1/workouts/sets` takes `missed: true` on a set (a Max test single tried and not made). It's kept
+apart from the logged sets, never a lift or a best; the movement's log returns it in place with `missed: true`. Target
+sets of a Max test carry `attempt: true` on the singles that can be missed. In the Max test week, program `maxes`
+carry `est`, the estimated max (training max ÷ 0.9).
+
 v0.904: GET `/api/v1/game-time/week?userId=&offset=` (weeks back, 0 = this week) returns `{ week: { userId,
 start, end, label, range, days: [{ date, label, minutes, games: [{ game, minutes, platform }], sessions: [{ game,
 source, platform, start, end, minutes, capped, openEnd, live }] }], total, average, previous, games, older, newer } }`

@@ -2125,6 +2125,8 @@ export type MovementSetRow = {
   weight: number | null;
   reps: number | null;
   seconds: number | null;
+  /** A Max test single tried and not made (0.928.0); only when true. */
+  missed?: boolean;
 };
 
 export type MovementLog = {
@@ -2151,7 +2153,7 @@ export type MovementLog = {
     /** "Work up to a top set", "3 × 8–12". */
     scheme: string;
     /** `pct`: a 5/3/1 set's share of the training max (v0.619). */
-    sets: { weight: number | null; reps: number; seconds?: number; top?: boolean; pct?: number; plus?: boolean; warmup?: boolean; supplemental?: boolean }[];
+    sets: { weight: number | null; reps: number; seconds?: number; top?: boolean; pct?: number; plus?: boolean; warmup?: boolean; supplemental?: boolean; attempt?: boolean }[];
   } | null;
   /** One suggestion card for this movement, or null (v0.612). */
   suggestion: Suggestion | null;
@@ -2212,10 +2214,30 @@ export function barOf(equipment: string | null | undefined, name?: string | null
   return null;
 }
 
-const setRow = (s: { weight: number | null; reps: number | null; seconds: number | null }): MovementSetRow => ({
+/** The day's sets with its missed singles (0.928.0) back in their places. */
+async function withMissed(
+  userId: string,
+  day: Date,
+  slotId: string,
+  sets: { weight: number | null; reps: number | null; seconds: number | null; setNumber: number }[],
+): Promise<MovementSetRow[]> {
+  const missed = (await prisma.missedSet.findMany({
+    where: { userId, date: day, slot: slotId },
+    select: { position: true, weight: true },
+  })) as { position: number; weight: number }[];
+  if (missed.length === 0) return sets.map(setRow);
+  const all = [
+    ...sets.map((s, i) => ({ at: s.setNumber || i + 1, row: setRow(s) })),
+    ...missed.map((m) => ({ at: m.position, row: { weight: m.weight, reps: null, seconds: null, missed: true } as MovementSetRow })),
+  ];
+  return all.sort((a, b) => a.at - b.at).map((x) => x.row);
+}
+
+const setRow = (s: { weight: number | null; reps: number | null; seconds: number | null; missed?: boolean }): MovementSetRow => ({
   weight: s.weight,
   reps: s.reps,
   seconds: s.seconds,
+  ...(s.missed ? { missed: true } : {}),
 });
 
 /**
@@ -2244,6 +2266,7 @@ export async function loadMovementLog(
         weight: true,
         reps: true,
         seconds: true,
+        setNumber: true,
         poolExercise: { select: { name: true } },
       },
     }),
@@ -2257,6 +2280,7 @@ export async function loadMovementLog(
       weight: number | null;
       reps: number | null;
       seconds: number | null;
+      setNumber: number;
       poolExercise: { name: string } | null;
     }[],
     { slot: string } | null,
@@ -2419,7 +2443,7 @@ export async function loadMovementLog(
   const { suggestion, recentTop } = await movementSuggestionFor({ userId, dateISO, slot: slotId, movement });
   return {
     bar: barOf(poolRow?.equipment, poolRow?.name),
-    sets: daySets.map(setRow),
+    sets: await withMissed(userId, day, slotId, daySets),
     loggedAs,
     last,
     skipped: !!skip,

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.927.0";
+export const APP_VERSION = "0.928.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -236,6 +236,7 @@ export const MIGRATIONS = [
   "221_check_task",
   "222_check_task_reminders",
   "223_sport_play_days",
+  "224_missed_set",
 ] as const;
 
 export type Change = { version: string; summary: string[] };
@@ -246,6 +247,13 @@ export type Change = { version: string; summary: string[] };
  *  top here and in CHANGELOG.md; drop the oldest here past about 30. */
 
 export const CHANGES: Change[] = [
+  {
+    version: "0.928.0",
+    summary: [
+      "Max test singles can be marked missed with the \u2715 beside the check. A missed single counts as done, ends that lift\u2019s test, and never counts as a lift or a best.",
+      "During the Max test week, the program card shows each training max beside the estimated max the singles work from.",
+    ],
+  },
   {
     version: "0.927.0",
     summary: [
@@ -432,13 +440,6 @@ export const CHANGES: Change[] = [
     summary: [
       "Switching program after a 5/3/1 cycle ends now starts from the raised training maxes, the same ones Continue suggests. Before, the raise was lost unless you typed it in. A switch planned in the last week gets the raise too.",
       "The end-of-cycle button reads Switch program.",
-    ],
-  },
-  {
-    version: "0.905.0",
-    summary: [
-      "A program's other days can hold more than one add: Core plus Isometric on Wednesday, Arms plus Mobility on Saturday. Tap + Add another in setup, up to four a day.",
-      "Mobility rotates like the others. Pick several routines in setup, numbered in order, and the day moves to the next one each week after you do it.",
     ],
   },
 ];

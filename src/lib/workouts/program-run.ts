@@ -296,7 +296,7 @@ export type ProgramInfo = {
   blockDone: boolean;
   /** Main lifts and their training maxes, for the program card; `step` is
    *  the end-of-cycle raise it starts at (10 lb lower body, 5 upper). */
-  maxes: { poolExerciseId: string; name: string; weight: number; step: number }[];
+  maxes: { poolExerciseId: string; name: string; weight: number; step: number; est?: number }[];
   /** 0.915.0: a 5 × 10 done with another lift, its training max, and the
    *  main lift it follows. Not raised on its own: it moves with that lift. */
   supplemental: { poolExerciseId: string; name: string; weight: number; of: string }[];
@@ -393,6 +393,9 @@ async function infoOf(userId: string, p: ActiveProgram, dateISO: string): Promis
       name: names.find((n) => n.id === id)?.name ?? "",
       weight: p.trainingMaxes[id],
       step: steps[id] ?? 5,
+      // The Max test week (0.928.0): the estimated max its singles work from
+      // (training max ÷ 0.9, as maxTestSets rounds it), beside the training max.
+      ...(p.program.maxTest && p.trainingMaxes[id] ? { est: Math.max(5, Math.round(p.trainingMaxes[id] / 0.9 / 5) * 5) } : {}),
     })),
     supplemental: suppIds.map((id) => ({
       poolExerciseId: id,

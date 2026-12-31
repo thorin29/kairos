@@ -2,6 +2,13 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.928.0
+
+- Missed Max test singles. Migration 224_missed_set adds the `MissedSet` table (userId, date, slot, poolExerciseId, position, weight, unit). `logMovementSets` keeps sets sent with `missed: true` there, replaced on each save, and made sets keep their place (`setNumber` = position). `loadMovementLog` puts missed singles back in place (`withMissed`, `MovementSetRow.missed`). Missed singles never reach SessionSet, so they're never a lift, a best, a max result or a chart point. `maxTestSets` marks the 92/100/103% singles `attempt`. Web logger: an ✕ circle beside each attempt's check. Missing a single drops the unticked rows after it, and a reloaded test with a miss adds nothing back.
+- `ProgramInfo.maxes[].est` in the Max test week (training max ÷ 0.9, to 5). The Your plan card shows "Training max · Est. max".
+- `POST /api/v1/workouts/sets` takes `missed` per set.
+- Test: test/missed-set-db.test.ts.
+
 ## 0.927.0
 
 - Lift more's DEADLIFT group, "Posterior chain" (extra-lifts.ts): `liftMoreGroup("DEADLIFT")` is its own group, no longer legs. Defaults are Romanian deadlift, hip thrust, back extension, good morning and kettlebell swing; it picks from deadlift-group lifts plus posterior-chain names (`POSTERIOR`). It shows in Your plan's Extra lists and the program setup's Lift more step.

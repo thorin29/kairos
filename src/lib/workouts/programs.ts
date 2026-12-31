@@ -1483,6 +1483,8 @@ export type TargetSet = {
   supplemental?: boolean;
   /** A timed hold's target, seconds (v0.637); reps is 0 then. */
   seconds?: number;
+  /** A Max test single (0.928.0): made, or marked missed. */
+  attempt?: boolean;
 };
 export type LastSet = { weight: number | null; reps: number | null; seconds?: number | null };
 

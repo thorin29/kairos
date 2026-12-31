@@ -114,6 +114,8 @@ export function maxTestSets(est: number, lower: boolean, unit: string): {
   pct: number;
   warmup?: boolean;
   top?: boolean;
+  /** A single to make or miss (0.928.0): it can be marked missed. */
+  attempt?: boolean;
 }[] {
   const step = unit === "kg" ? 2.5 : 5;
   const round = (w: number, by = step) => Math.max(by, Math.round(w / by) * by);
@@ -123,9 +125,9 @@ export function maxTestSets(est: number, lower: boolean, unit: string): {
     { weight: round(est * 0.45), reps: 8, pct: 0.45, warmup: true },
     { weight: round(est * 0.65), reps: 4, pct: 0.65, warmup: true },
     { weight: round(est * 0.85), reps: 2, pct: 0.85, warmup: true },
-    { weight: round(est * 0.92), reps: 1, pct: 0.92, top: true },
-    { weight: round(est), reps: 1, pct: 1, top: true },
-    { weight: round(est * past, fine), reps: 1, pct: past, top: true },
+    { weight: round(est * 0.92), reps: 1, pct: 0.92, top: true, attempt: true },
+    { weight: round(est), reps: 1, pct: 1, top: true, attempt: true },
+    { weight: round(est * past, fine), reps: 1, pct: past, top: true, attempt: true },
   ];
 }
 
