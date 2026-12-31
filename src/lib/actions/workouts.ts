@@ -2,7 +2,7 @@
 
 import { hittDay, hittSession, saveHitt, type HittDayEntry, type HittSession } from "@/lib/workouts/hitt-run";
 import { swapOptions, swapToday, type SwapOption } from "@/lib/workouts/day-swap-options";
-import { lateWorkoutCards, type LateWorkoutCard } from "@/lib/workouts/late-cards";
+import { doneLateCards, lateWorkoutCards, loggedLateOn, type LateWorkoutCard } from "@/lib/workouts/late-cards";
 import { previewProgramStart, type StartDay, type StartPreviewInput } from "@/lib/workouts/program-start";
 import { answerMaxTest } from "@/lib/workouts/program-run";
 import { answerPlateau, plateauFor, type Plateau } from "@/lib/workouts/plateau-run";
@@ -1374,6 +1374,10 @@ export async function loadDayLog(
   hitt: HittDayEntry[];
   /** Lift more (v0.903): once the day's lifting is done, extra lifts to add. */
   liftMore: LiftMore | null;
+  /** Late workouts done on this day (0.924.0). */
+  doneLate: LateWorkoutCard[];
+  /** Days this day's own workout was logged late on (0.924.0). */
+  loggedLateOn: string[];
 }> {
   await requireInteractive();
   await requireCanActFor(userId);
@@ -1401,7 +1405,16 @@ export async function loadDayLog(
     hittDay(userId, dateISO),
   ]);
   const liftMore = await liftMoreFor(userId, dateISO, state);
+  // Late workouts done on this day, and when this day's own was done late
+  // (0.924.0): kept for the record on both days.
+  const today = todayISO();
+  const [doneLate, lateOn] = await Promise.all([
+    doneLateCards(userId, dateISO, today),
+    dateISO < today ? loggedLateOn(userId, dateISO) : Promise.resolve([] as string[]),
+  ]);
   return {
+    doneLate,
+    loggedLateOn: lateOn,
     liftMore,
     hitt,
     programBlocks,

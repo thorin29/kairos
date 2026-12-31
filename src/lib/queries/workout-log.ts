@@ -11,6 +11,7 @@ import { splitsRow } from "@/lib/workouts/other-days";
 import { planDow, swapsFor } from "@/lib/workouts/day-swap-run";
 import { swapName } from "@/lib/workouts/day-swap";
 import { prisma } from "@/lib/prisma";
+import { cardioCover } from "@/lib/workouts/cardio-cover";
 import { dayNumbers, isFixedWeight } from "@/lib/workouts/lift-stats";
 import { bodyweightSeries } from "@/lib/queries/bodyweight";
 import { slotForDate } from "@/lib/workouts/rotation";
@@ -558,8 +559,11 @@ export async function loadDayPlanProgress(
       (!adj || adjustKeep(adj, [{ category: p.category, exercises: [] }])[0].stays),
   );
   // A Cardio plan (or an older Rowing / Running / Rucking one) is done by any
-  // cardio that day: a Concept2 row, a run, jump rope.
-  const anyCardio = sessionRows.some((r) => r.category != null && CARDIO_CATEGORIES.includes(r.category));
+  // cardio that day: a Concept2 row, a run, jump rope. One cardio covers every
+  // workout trained that day (0.924.0), late ones included (cardioCover).
+  const anyCardio = soloPlans.some((p) => p.category != null && CARDIO_CATEGORIES.includes(p.category))
+    ? (await cardioCover(userId, dayISO)).done
+    : false;
   // A Conditioning plan with no workout chosen ahead (v0.617) is done by any
   // conditioning that day.
   const anyHiit = sessionRows.some((r) => r.category === "HIIT");
@@ -1992,6 +1996,19 @@ export async function bestByReps(
   return rows.map((r) => ({ weight: Number(r.weight), reps: Number(r.reps), session: { date: r.date } }));
 }
 
+/** A rest day or a plain "I worked out" (a bare session): the day is closed
+ *  whatever its plan says (settleWorkoutTask's rule). */
+async function closedDay(userId: string, iso: string): Promise<boolean> {
+  const n = await prisma.workoutSession.count({
+    where: {
+      userId,
+      date: toDateColumn(iso),
+      OR: [{ isRest: true }, { isRest: false, name: null, category: null, sourceEventId: null }],
+    },
+  });
+  return n > 0;
+}
+
 export async function loadOverdueWorkoutDays(
   userId: string,
   beforeISO: string,
@@ -2025,12 +2042,15 @@ export async function loadOverdueWorkoutDays(
     if (daysBetween(iso, beforeISO) > stale.workoutOverdueDays) continue;
     if (seen.has(iso)) continue;
     seen.add(iso);
-    const workouts = await loadTodayPlannedWorkouts(userId, iso);
-    // A scheduled workout stays due until every movement in it is logged or
-    // skipped (v0.665; it used to drop out once any one was logged, taking the
-    // rest of a half-done day with it).
-    const unlogged = workouts.filter((w) => w.exercises.length > 0 && !planDone(w));
-    if (unlogged.length > 0) out.push({ date: iso, workouts: unlogged });
+    // One rule for a day, on time or late (0.924.0), the one that settles its
+    // workout task: late until everything planned (lifts, warm-up, cardio) is
+    // done or skipped. A rest day, or a plain "I worked out", closes it.
+    if (await closedDay(userId, iso)) continue;
+    const progress = await loadDayPlanProgress(userId, iso);
+    if (progress.planCount === 0 || progress.done) continue;
+    // Every lifting entry, logged ones too, and Lift more's: its page shows the whole day.
+    const workouts = (await loadTodayPlannedWorkouts(userId, iso, { withExtras: true })).filter((w) => w.exercises.length > 0);
+    out.push({ date: iso, workouts });
   }
   return out;
 }
@@ -2755,8 +2775,11 @@ export type DayLogState = {
   skippedPlans: string[];
   /** Names of the day's sessions, for plans that log with no movement. */
   sessionNames: string[];
-  /** Any cardio logged that day: what makes a Cardio plan done (v0.615). */
+  /** Any cardio logged that day: what makes a Cardio plan done (v0.615).
+   *  Since 0.924.0 also cardio that covered it (cardioCover). */
   cardioLogged: boolean;
+  /** The cardio from another day that covered this day's (0.924.0). */
+  cardioCoveredBy: { name: string; date: string } | null;
   /** Any conditioning logged that day: what makes a "pick on the day"
    *  Conditioning plan done (v0.617). */
   hiitLogged: boolean;
@@ -3085,7 +3108,10 @@ export async function loadDayLogState(
     doneWorkouts: planned.filter((p) => planDone(p)).map((p) => p.plannedWorkoutId),
     skippedPlans: [...skipped].filter((s) => s.startsWith("plan:")),
     sessionNames: sessions.filter((s) => !s.isRest && s.name).map((s) => s.name as string),
-    cardioLogged: sessions.some((s) => !s.isRest && s.category != null && CARDIO_CATEGORIES.includes(s.category)),
+    ...(await (async () => {
+      const c = await cardioCover(userId, dateISO);
+      return { cardioLogged: c.done, cardioCoveredBy: c.by };
+    })()),
     hiitLogged: sessions.some((s) => !s.isRest && s.category === "HIIT"),
     rested: sessions.some((s) => s.isRest),
     restPlanned,

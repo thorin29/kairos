@@ -8,6 +8,7 @@ import {
   PAUSABLE_CATEGORIES,
 } from "@/lib/queries/pauses";
 import { rollPausedPlans } from "@/lib/school/plan-pause";
+import { loadOverdueWorkoutDates } from "@/lib/queries/workout-log";
 
 export type CategorySummary = {
   category: Category;
@@ -72,9 +73,14 @@ export async function loadDay(dayISO: string): Promise<PersonSummary[]> {
         lateAfter: true,
         choreId: true,
         isOpen: true,
+        generatedFrom: true,
       },
     }),
   ]);
+  // A missed workout counts as late only while its day is (0.924.0), the same
+  // list Workouts shows; a past prompt whose day closed drops out.
+  const lateWorkouts = new Map<string, Set<string>>();
+  for (const p of people) lateWorkouts.set(p.id, new Set(await loadOverdueWorkoutDates(p.id, dayISO)));
 
   // Expired chores are no longer actionable, so they drop out of today's
   // numbers entirely rather than dragging the percentage down forever. The
@@ -82,7 +88,15 @@ export async function loadDay(dayISO: string): Promise<PersonSummary[]> {
   // Released chores belong to nobody right now, so they sit out of everyone's
   // score until someone claims them.
   const tasks = allTasks.filter(
-    (t) => !t.isOpen && !isStale(t, dayISO, stale),
+    (t) =>
+      !t.isOpen &&
+      !isStale(t, dayISO, stale) &&
+      !(
+        t.category === Category.EXERCISE &&
+        (t.generatedFrom ?? "").startsWith("workout:") &&
+        t.dueDate < day &&
+        !lateWorkouts.get(t.userId)?.has(fromDateColumn(t.dueDate))
+      ),
   );
 
   // While a household pause is on, scheduled work (chores, reading, workouts)

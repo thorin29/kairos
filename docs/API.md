@@ -1333,6 +1333,16 @@ liftMore: LiftMore|null }]` — late workouts finished today (sets logged today 
 `liftMore` on a past day is offered only when that day was logged late today; `POST /api/v1/workouts/lift-more`
 with that day's `date` adds to it. Today's own `liftMore` is unchanged.
 
+0.924.0: one rule for a day, on time or late. `overdue` lists a day until everything on its plan (lifts, warm-up,
+cardio) is done or skipped, the rule that settles its workout task; a rest day or a plain "I worked out" closes it.
+Its `workouts` are every lifting entry (logged ones too, and Lift more's), and it may have none left, only warm-up or
+cardio. Each `overdue`/`lateDone` day adds `cardio: [SimplePlan]`, and `overdue` days carry `liftMore` too. One
+cardio covers every workout trained that day: a Cardio plan is done by cardio logged for the day, logged on the day
+for another day, or on a day the day's workout was logged late. `SimplePlan.coveredBy: { name, date } | null` names
+covering cardio logged for another day. `lateDone` is on any date (late workouts finished on it), and the response
+adds `loggedLateOn: [date]` for a past day logged late. Home's `workoutOverdue`, the EXERCISE bar's `overdue` and a
+workout row's `isOverdue` all come from the same late list.
+
 v0.904: GET `/api/v1/game-time/week?userId=&offset=` (weeks back, 0 = this week) returns `{ week: { userId,
 start, end, label, range, days: [{ date, label, minutes, games: [{ game, minutes, platform }], sessions: [{ game,
 source, platform, start, end, minutes, capped, openEnd, live }] }], total, average, previous, games, older, newer } }`

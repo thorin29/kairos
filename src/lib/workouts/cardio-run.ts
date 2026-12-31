@@ -4,9 +4,10 @@ import type { WarmupRoutine } from "@/lib/workouts/warmup-library";
 import { isExtraId } from "@/lib/workouts/day-extras";
 import { extraPlanFor } from "@/lib/workouts/day-extras-run";
 import { prisma } from "@/lib/prisma";
-import { toDateColumn, dayEndsAt } from "@/lib/dates";
+import { toDateColumn } from "@/lib/dates";
 import { loadWorkoutUnitSystem } from "@/lib/queries/workouts";
-import { historyResult } from "@/lib/queries/workout-log";
+import { dayPlanWhereFor, historyResult } from "@/lib/queries/workout-log";
+import { cardioCover } from "@/lib/workouts/cardio-cover";
 import { logPlannedWorkout, settleWorkoutTask } from "@/lib/workouts/mark";
 import { CARDIO_CATEGORIES } from "@/lib/workouts/blocks";
 import { cardioActivity, cardioSlot } from "@/lib/workouts/cardio";
@@ -236,6 +237,8 @@ export type SimplePlan = {
   routine?: WarmupRoutine | null;
   /** Added to this day only from "+ Additional" (v0.667). */
   extra?: boolean;
+  /** Cardio done by cardio logged for another day (0.924.0): what and when. */
+  coveredBy?: { name: string; date: string } | null;
 };
 
 /**
@@ -247,13 +250,12 @@ export async function simplePlansFor(userId: string, dateISO: string): Promise<S
   const date = toDateColumn(dateISO);
   const [plans, sessions, skips] = (await Promise.all([
     prisma.plannedWorkout.findMany({
+      // The same plans the day's progress reads (0.924.0): its swapped
+      // weekday and this week's half of an alternating one, not the raw weekday.
       where: {
-        userId,
-        dayOfWeek: new Date(`${dateISO}T00:00:00Z`).getUTCDay(),
-        isRest: false,
+        ...(await dayPlanWhereFor(userId, dateISO)),
         hiitWorkoutId: null,
         category: { in: ["WARMUP", "MOBILITY", "STRETCHING", ...CARDIO_CATEGORIES] as never },
-        createdAt: { lt: dayEndsAt(dateISO) },
       },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true, category: true, warmup: true, _count: { select: { exercises: true } } },
@@ -280,7 +282,10 @@ export async function simplePlansFor(userId: string, dateISO: string): Promise<S
     plans.filter((p) => p.category === "MOBILITY" || p.category === "STRETCHING").map((p) => p.warmup),
   );
   const swaps = await daySwaps(userId, dateISO, plans);
-  const anyCardio = sessions.some((row) => row.category != null && CARDIO_CATEGORIES.includes(row.category));
+  // One cardio covers every workout trained that day (0.924.0).
+  const cover = plans.some((p) => p.category != null && CARDIO_CATEGORIES.includes(p.category))
+    ? await cardioCover(userId, dateISO)
+    : { done: false, by: null };
   const skipped = new Set(skips.map((k) => k.slot));
   return plans
     .filter((p) => p._count.exercises === 0)
@@ -293,8 +298,9 @@ export async function simplePlansFor(userId: string, dateISO: string): Promise<S
         category,
         done: tap
           ? sessions.some((row) => row.category === category && (row.name ?? "").slice(0, 40) === p.name.slice(0, 40))
-          : anyCardio,
+          : cover.done,
         skipped: skipped.has(`plan:${p.id}`),
+        ...(tap ? {} : { coveredBy: cover.by }),
         ...(tap
           ? {
               routine: swaps.has(p.id)

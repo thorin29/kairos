@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.923.0";
+export const APP_VERSION = "0.924.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -247,6 +247,13 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.924.0",
+    summary: [
+      "One rule for a workout day, on time or late: it\u2019s done when everything on it is done or skipped, and home, Workouts and the week strip now agree. A late workout brings its cardio, and one cardio a day covers every workout you train that day.",
+      "A late workout stays on the day you did it, in red with Logged, and its own day says when it was logged.",
+    ],
+  },
+  {
     version: "0.923.0",
     summary: [
       "Finish a late workout and it offers Lift more for that workout\u2019s muscle group, right in the late workout. The extra lifts go on that day, not today.",
@@ -431,13 +438,6 @@ export const CHANGES: Change[] = [
     version: "0.904.2",
     summary: [
       "Carry and hold ladder is three even rounds: the farmer carry has 3 sets, like the wall sit and dead hang it goes round with. Every workout done in pairs or rounds now has matching sets, and a test keeps it that way.",
-    ],
-  },
-  {
-    version: "0.904.1",
-    summary: [
-      "Arms · Preacher and dips is four rounds of both: the preacher curl has 4 sets, like the dips it alternates with. It takes effect the next time the workout comes round.",
-      "Ice time: a section's session count no longer breaks across lines; a long name wraps instead.",
     ],
   },
 ];

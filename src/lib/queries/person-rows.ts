@@ -32,6 +32,9 @@ export function personRows(
   workoutTitle?: (dueISO: string) => string | undefined,
   /** Check-and-replace tasks' lines (0.918.0, `checkInfo`). */
   checks?: ReadonlyMap<string, { line: string; last: boolean }>,
+  /** Late workout days (0.924.0, loadOverdueWorkoutDates): a workout prompt
+   *  is late only when its day is. Without it, the task's status decides. */
+  lateWorkoutDays?: readonly string[],
 ): PersonRow[] {
   return tasks.map((t) => {
     const dueISO = fromDateColumn(t.dueDate);
@@ -60,7 +63,10 @@ export function personRows(
       status: t.status as string,
       dueDateISO: dueISO,
       subtitle,
-      isOverdue: (t.lateAfter ? today > fromDateColumn(t.lateAfter) : dueISO < today) && t.status === "PENDING" && !t.stale,
+      isOverdue:
+        isWorkout && lateWorkoutDays
+          ? lateWorkoutDays.includes(dueISO) && !t.stale
+          : (t.lateAfter ? today > fromDateColumn(t.lateAfter) : dueISO < today) && t.status === "PENDING" && !t.stale,
       stale: t.stale,
       originalDueISO: originalISO,
       locked: Boolean(t.choreId),

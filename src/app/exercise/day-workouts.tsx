@@ -378,7 +378,9 @@ export function LateWorkoutCards({
           className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900/60 dark:bg-red-950/40"
           style={{ borderLeft: "5px solid rgb(185 28 28)" }}
         >
-          <p className="text-xs font-semibold text-red-700 dark:text-red-400">{lateDayLabel(c.date)} · logging late</p>
+          <p className="text-xs font-semibold text-red-700 dark:text-red-400">
+            {lateDayLabel(c.date)} · {c.finished ? "logged late" : "logging late"}
+          </p>
           <button type="button" onClick={() => onOpen(c.date)} className="mt-0.5 flex w-full items-center gap-3 text-left">
             <span className="min-w-0 flex-1">
               <span className="block font-display text-lg font-semibold">{c.title}</span>
@@ -386,6 +388,12 @@ export function LateWorkoutCards({
             </span>
             <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted" />
           </button>
+          {/* Done late (0.924.0): kept on the day it was done, red with Logged. */}
+          {c.finished ? (
+            <div className="mt-1.5">
+              <Chip>Logged</Chip>
+            </div>
+          ) : (
           <div className="mt-2 flex items-center gap-3">
             {c.total > 0 && (
               <>
@@ -405,6 +413,7 @@ export function LateWorkoutCards({
               Skip
             </button>
           </div>
+          )}
         </div>
       ))}
     </div>

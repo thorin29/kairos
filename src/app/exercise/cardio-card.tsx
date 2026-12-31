@@ -32,7 +32,10 @@ export function CardioCard({
   onUndoC2,
   skip,
   name = "Cardio",
+  coveredBy = null,
 }: {
+  /** Cardio logged for another day that covers this one (0.924.0). */
+  coveredBy?: { name: string; date: string } | null;
   /** The card's title: the Cardio plan's name. */
   name?: string;
   /** A Cardio plan on the day: it can be skipped while nothing is logged. */
@@ -71,9 +74,17 @@ export function CardioCard({
   return (
     <div className="rounded-xl border border-hairline bg-surface">
       <div className="flex min-h-[3.5rem] flex-wrap items-center gap-2 px-4 py-2.5">
-        <span className="min-w-0 flex-1 text-sm font-semibold">{entries.length === 0 ? name : entries.length === 1 ? entries[0].name : name}</span>
+        <span className="min-w-0 flex-1 text-sm font-semibold">
+          {entries.length === 0 ? name : entries.length === 1 ? entries[0].name : name}
+          {/* One cardio a day covers every workout trained that day (0.924.0). */}
+          {entries.length === 0 && coveredBy && (
+            <span className="block text-xs font-normal text-muted">
+              Covered by {coveredBy.name} · {coveredLabel(coveredBy.date)}
+            </span>
+          )}
+        </span>
         {sync}
-        {entries.length > 0 ? (
+        {entries.length > 0 || coveredBy ? (
           <button
             type="button"
             aria-label="Add cardio"
@@ -291,4 +302,9 @@ export function AddCardioPage({
       </div>
     </Modal>
   );
+}
+
+/** "Wed Dec 30" (0.924.0). */
+function coveredLabel(iso: string): string {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace(",", "");
 }

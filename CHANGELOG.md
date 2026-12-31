@@ -2,6 +2,14 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.924.0
+
+- One late-day rule. `loadOverdueWorkoutDays` lists a day until `loadDayPlanProgress` says it's done (lifts, warm-up, cardio), closed by a rest day or a bare "I worked out" — the same rule as `settleWorkoutTask`. Its workouts are every lifting entry with extras. Home's EXERCISE bar, `workoutOverdue`, dashboard and person-page rows (`personRows(..., lateWorkoutDays)`) and the household board read late workouts from that list, not the task's status.
+- One cardio covers every workout trained that day (`lib/workouts/cardio-cover.ts`, `cardioCover`): used by `loadDayPlanProgress`, `simplePlansFor` (`coveredBy`) and `loadDayLogState` (`cardioCoveredBy`). `settleWorkoutTask` also settles the days linked by late logging. `resettleLateDaysOnce` closes, once, window days already finished under the rule (never reopens one).
+- `simplePlansFor` reads the day's plans with `dayPlanWhereFor` (swapped weekday, alternating half) like the day's progress, instead of the raw weekday.
+- Late cards count cardio (`cardFor`). `doneLateCards` and `loggedLateOn` keep a late workout on the day it was done ("logged late", Logged) and say on its own day when it was done. Web: the late cards, the day header, and the cardio card's "Covered by". Back from a late workout returns to the day it was opened from. API: `cardio`, `coveredBy`, `lateDone` on any date, `loggedLateOn`, `liftMore` on overdue days.
+- Tests: test/late-day-rule-db.test.ts.
+
 ## 0.923.0
 
 - Lift more on a late workout. `liftMoreFor` offers it on a past day when that day was logged late today (`loggedLateToday`: a session with `completedOn` today), as well as on today. The web's late workout is that day's page, so the card shows there and adds to that day. `GET /api/v1/workouts` adds `lateDone` (`finishedLateToday`): late workouts finished today, with their extras, warm-ups and `liftMore`, so the app's late page stays open after the last lift. Test: test/late-lift-more-db.test.ts.

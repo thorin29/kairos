@@ -274,6 +274,9 @@ export async function loadApiDashboard(
 
   // Check-and-replace tasks' lines (0.918.0).
   const checks = await checkInfo(tasks);
+  // A workout prompt is late only when its day is (0.924.0): the same list
+  // Workouts shows, so the chip, the rows and the log screen agree.
+  const lateWorkoutDays = new Set(await loadOverdueWorkoutDates(userId, today));
   const rows: ApiTask[] = tasks.map((t) => {
     const dueISO = fromDateColumn(t.dueDate);
     const isWorkout =
@@ -309,10 +312,11 @@ export async function loadApiDashboard(
             .join(" · ")
         : null;
 
-    const isOverdue =
-      (t.lateAfter ? today > fromDateColumn(t.lateAfter) : dueISO < today) &&
-      t.status === TaskStatus.PENDING &&
-      !t.stale;
+    const isOverdue = isWorkout
+      ? lateWorkoutDays.has(dueISO) && !t.stale
+      : (t.lateAfter ? today > fromDateColumn(t.lateAfter) : dueISO < today) &&
+        t.status === TaskStatus.PENDING &&
+        !t.stale;
 
     return {
       id: t.id,
@@ -465,8 +469,7 @@ export async function loadApiDashboard(
   const [reading, readingBooks] = await Promise.all([loadReadingProgress(userId, dayISO), loadOpenBooks(userId)]);
   // "Overdue" is measured against the real today by definition, so asking for a
   // future day must not invent a number for it.
-  const workoutOverdue =
-    dayISO === today ? (await loadOverdueWorkoutDates(userId, today)).length : 0;
+  const workoutOverdue = dayISO === today ? lateWorkoutDays.size : 0;
   const restDay = await workoutRestFor(userId, dayISO);
   let workoutRemaining: string[] | null = null;
   if (dayISO === today && !restDay.rest) {

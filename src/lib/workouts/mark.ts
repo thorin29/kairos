@@ -117,7 +117,45 @@ export async function settleWorkoutTask(
      *  as SKIPPED. A log never reopens a SKIPPED day: that could be a missed
      *  workout someone closed on purpose. */
     fromSkip?: boolean;
+    /** Internal: a linked day being settled (no further links). */
+    linked?: boolean;
   },
+): Promise<void> {
+  await settleOne(userId, dateISO, opts);
+  // One cardio covers every workout trained that day (0.924.0), so a day and
+  // the days it's linked to by late logging settle together: a late day done
+  // today, and the day a late day was done on.
+  if (!opts?.linked) {
+    for (const d of await linkedDays(userId, dateISO)) await settleOne(userId, d);
+  }
+}
+
+/** Days tied to this one by late logging (0.924.0): earlier days logged on it,
+ *  and the days it was logged on. */
+async function linkedDays(userId: string, dateISO: string): Promise<string[]> {
+  const day = toDateColumn(dateISO);
+  const rows = (await prisma.workoutSession.findMany({
+    where: {
+      userId,
+      isRest: false,
+      OR: [{ completedOn: day, date: { lt: day } }, { date: day, completedOn: { not: null } }],
+    },
+    select: { date: true, completedOn: true },
+  })) as { date: Date; completedOn: Date | null }[];
+  const out = new Set<string>();
+  for (const r of rows) {
+    const d = fromDateColumn(r.date);
+    const c = r.completedOn ? fromDateColumn(r.completedOn) : null;
+    if (d !== dateISO) out.add(d);
+    if (c && c !== dateISO) out.add(c);
+  }
+  return [...out];
+}
+
+async function settleOne(
+  userId: string,
+  dateISO: string,
+  opts?: { fallbackComplete?: boolean; fromSkip?: boolean },
 ): Promise<void> {
   const target = await workoutTaskTarget(userId, dateISO, !!opts?.fallbackComplete);
   if (target === "LEAVE") return;
@@ -250,6 +288,41 @@ export async function resettleTodayOnce(todayISO: string): Promise<void> {
     where: { key: RESETTLE_TODAY_KEY },
     update: { value: new Date().toISOString() },
     create: { key: RESETTLE_TODAY_KEY, value: new Date().toISOString() },
+  });
+}
+
+// 0.924.0: one rule for a day, on time or late, and one cardio covering every
+// workout trained that day. Days in the overdue window re-judged once so a
+// late day already finished (its cardio covered by the day it was done on)
+// closes. Only ever closes a day: nothing open is reopened after the fact.
+const RESETTLE_LATE_KEY = "workout.settledLateV1";
+
+export async function resettleLateDaysOnce(todayISO: string): Promise<void> {
+  const done = await prisma.appSetting.findUnique({ where: { key: RESETTLE_LATE_KEY } });
+  if (done) return;
+  const from = new Date(`${todayISO}T00:00:00Z`);
+  from.setUTCDate(from.getUTCDate() - 6);
+  const tasks = (await prisma.task.findMany({
+    where: {
+      category: "EXERCISE",
+      status: "PENDING",
+      generatedFrom: { startsWith: "workout:" },
+      dueDate: { gte: from, lt: toDateColumn(todayISO) },
+    },
+    select: { id: true, userId: true, dueDate: true },
+  })) as { id: string; userId: string; dueDate: Date }[];
+  for (const t of tasks) {
+    const target = await workoutTaskTarget(t.userId, fromDateColumn(t.dueDate), false);
+    if (target !== "COMPLETE" && target !== "SKIPPED") continue;
+    await prisma.task.update({
+      where: { id: t.id },
+      data: { status: target, completedAt: target === "COMPLETE" ? new Date() : null },
+    });
+  }
+  await prisma.appSetting.upsert({
+    where: { key: RESETTLE_LATE_KEY },
+    update: { value: new Date().toISOString() },
+    create: { key: RESETTLE_LATE_KEY, value: new Date().toISOString() },
   });
 }
 

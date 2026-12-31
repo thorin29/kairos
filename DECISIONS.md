@@ -1,5 +1,13 @@
 # Decisions
 
+## One rule for a workout day, on time or late (0.924.0)
+
+A day was judged three ways. Workouts' late list waited on its lifts. Its task (home chip, rows, week strip, scores) waited on the whole plan, cardio included. The late card counted lifts and warm-up. So a day could be neither late nor complete, and home said "1 overdue" while Workouts showed nothing. Now there is one rule, the task's: a day is done when everything on its plan is done or skipped, whether on its day or late. A late workout brings its cardio, and everything that shows a late workout reads the same list.
+
+Cardio is where late and on-time meet, so one cardio a day covers every workout trained that day. Cardio logged for a day covers it. Cardio logged on a day covers that day and any late workout worked on it, and the other way round. Doing yesterday's and today's workouts together takes one cardio, logged from either page. Warm-ups stay per day.
+
+A late workout done on a day stays listed on that day (red, Logged) and its own day says when it was done. Training charts already count it for its own day.
+
 ## Lift more on a late workout (0.923.0)
 
 Lift more was today-only (0.903), so a late workout never offered it. It now shows in the late workout once that workout's lifts are done: its own muscle group, added to its own day, never to today's workout. "Doing it late" is told by the sets: a past day with a session logged today (`completedOn`). Browsing that day tomorrow, or a day done on time, doesn't offer it. A finished late workout is no longer late, so it would drop off today's list the moment the card should appear. Today's response lists it under `lateDone` (not `overdue`, which still drives the late count and Rest all) until the day ends.

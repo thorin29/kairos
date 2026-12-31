@@ -112,6 +112,12 @@ function dayLabel(iso: string): string {
   return `${WEEKDAY_LONG[dayOfWeek(iso)]}, ${MONTH[m - 1]} ${d}`;
 }
 
+/** "Wed Dec 30" (0.924.0). */
+function shortDay(iso: string): string {
+  const [, m, d] = iso.split("-").map(Number);
+  return `${WEEKDAY_LONG[dayOfWeek(iso)].slice(0, 3)} ${MONTH[m - 1].slice(0, 3)} ${d}`;
+}
+
 /** What a Core day's screen can ask of one movement's section (v0.640). */
 /** Typed-but-unlogged set values per day and movement, kept while the page is
  *  open (v0.665): Back leaves them here instead of logging them. */
@@ -214,6 +220,8 @@ export function DayLog({
     programBlocks?: DayProgramBlock[];
     /** Lift more (v0.903): once the day's lifting is done. */
     liftMore?: import("@/lib/workouts/extra-lifts-run").LiftMore | null;
+    doneLate?: LateWorkoutCard[];
+    loggedLateOn?: string[];
   } | null>(null);
   // Which of the day's workouts is open (v0.744): null lets the day decide,
   // "list" is Today's workouts, "plan" the planned workout, else a sport event.
@@ -223,7 +231,8 @@ export function DayLog({
   const [fwodPage, setFwodPage] = useState(false);
   const [week, setWeek] = useState<{ days: WeekStripDay[]; overdue: string[]; today: string; late?: LateWorkoutCard[] } | null>(null);
   // A missed workout opened from today's list (0.882.0): Back returns to today.
-  const [fromLate, setFromLate] = useState(false);
+  // The day a late workout was opened from (0.924.0; today before): Back returns there.
+  const [fromLate, setFromLate] = useState<string | null>(null);
   // Swap day (0.883.0): today's options, and whether the picker is open.
   const [swapOpts, setSwapOpts] = useState<SwapOption[]>([]);
   const [swapping, setSwapping] = useState(false);
@@ -505,8 +514,13 @@ export function DayLog({
   // Missed workouts, each its own entry among today's (0.882.0; was a banner
   // per day). Opened, each is its own day's page, warm-up included (0.921.0).
   const lateCards = date === todayISO ? (week?.late ?? []) : [];
+  // Late workouts done on this day (0.924.0), kept for the record, red with
+  // Logged; and, on a day of its own, when it was done late.
+  const doneLate = data?.doneLate ?? [];
+  const allLate = [...lateCards, ...doneLate];
+  const lateOn = data?.loggedLateOn ?? [];
   const openLate = (d: string) => {
-    setFromLate(true);
+    setFromLate(date);
     setDate(d);
   };
   // Logging late only while the day is still open for it (v0.751).
@@ -550,20 +564,20 @@ export function DayLog({
   // Back goes back to the day's list, one screen, and this page is only that
   // workout (no week strip, no other day).
   const openedFromList = blocks.length > 0 && view !== "list";
-  const backToToday = fromLate && date !== todayISO;
+  const backToToday = fromLate != null && date !== fromLate;
   useEffect(() => {
     if (!openedFromList && !backToToday) return;
     const back = (e: Event) => {
       e.preventDefault();
       if (openedFromList) setPick("list");
       else {
-        setFromLate(false);
-        setDate(todayISO);
+        setDate(fromLate ?? todayISO);
+        setFromLate(null);
       }
     };
     window.addEventListener(STEP_BACK_EVENT, back);
     return () => window.removeEventListener(STEP_BACK_EVENT, back);
-  }, [openedFromList, backToToday, todayISO]);
+  }, [openedFromList, backToToday, todayISO, fromLate]);
 
   // A movement or a core day opened takes the page. These returns sit after
   // every hook (v0.859.1): above the Back listener they changed the hook
@@ -730,18 +744,19 @@ export function DayLog({
               {date === todayISO ? "Today" : dayLabel(date)}
               {future && " · planned"}
               {lateDay && " · logging late"}
+              {!lateDay && lateOn.length > 0 && ` · logged late ${lateOn.map(shortDay).join(", ")}`}
             </p>
             <h3 className="mt-1 font-display text-xl font-semibold">
               {/* An event you didn't go to stays listed (to change the
                   answer) but isn't counted as a workout (v0.808). */}
               {(() => {
-                const n = blocks.filter((b) => !(b.kind === "sport" && b.sport?.state === "skipped")).length + lateCards.length;
+                const n = blocks.filter((b) => !(b.kind === "sport" && b.sport?.state === "skipped")).length + allLate.length;
                 return `${n} ${n === 1 ? "workout" : "workouts"}`;
               })()}
             </h3>
           </div>
           <LateWorkoutCards
-            cards={lateCards}
+            cards={allLate}
             onOpen={openLate}
             onSkip={(d) =>
               startTransition(async () => {
@@ -793,7 +808,7 @@ export function DayLog({
       {/* No workout of today's to list them beside (0.882.0). */}
       {blocks.length === 0 && (
         <LateWorkoutCards
-          cards={lateCards}
+          cards={allLate}
           onOpen={openLate}
           onSkip={(d) =>
             startTransition(async () => {
@@ -832,6 +847,7 @@ export function DayLog({
           {date === todayISO ? "Today" : dayLabel(date)}
           {future && " · planned"}
           {lateDay && " · logging late"}
+          {!lateDay && lateOn.length > 0 && ` · logged late ${lateOn.map(shortDay).join(", ")}`}
           {state?.program && ` · ${state.program.label}`}
         </p>
         <h3 className="mt-1 font-display text-xl font-semibold">
@@ -1072,6 +1088,7 @@ export function DayLog({
                       onCheckC2={() => checkC2(true)}
                       onUndoC2={undoC2}
                       name={workouts.find((w) => w.category === "CARDIO")?.name ?? "Cardio"}
+                      coveredBy={state?.cardioCoveredBy ?? null}
                       skip={(() => {
                         const plan = workouts.find((w) => w.category === "CARDIO");
                         if (!plan) return undefined;

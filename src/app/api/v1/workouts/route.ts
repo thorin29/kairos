@@ -29,7 +29,7 @@ import { sportsForDay } from "@/lib/sport/day";
 import { workoutTimeFor } from "@/lib/workouts/workout-time";
 import { extraSimplePlans } from "@/lib/workouts/day-extras-run";
 import { liftMoreFor } from "@/lib/workouts/extra-lifts-run";
-import { finishedLateToday } from "@/lib/workouts/late-cards";
+import { finishedLateOn, loggedLateOn } from "@/lib/workouts/late-cards";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,10 +56,12 @@ export async function GET(req: NextRequest) {
   const kept = <T extends { plannedWorkoutId: string }>(list: T[]) => list.filter((x) => !gone.has(x.plannedWorkoutId));
   const order = await orderForDay(userId, await planDow(userId, date));
   const overdue = date === today ? await loadOverdueWorkoutDays(userId, date) : [];
-  // A late workout finished today (0.923.0): no longer late, but its page
-  // stays open today with everything on it, Lift more's lifts included.
-  const lateDoneDates =
-    date === today ? (await finishedLateToday(userId, today)).filter((d) => !overdue.some((o) => o.date === d)) : [];
+  // A late workout finished on this day (0.923.0 today; any day since
+  // 0.924.0): no longer late, but listed on the day it was done, its page
+  // with everything on it, Lift more's lifts included.
+  const lateDoneDates = (await finishedLateOn(userId, date)).filter((d) => !overdue.some((o) => o.date === d));
+  // This day's own workout, logged late on these days (0.924.0).
+  const lateOn = date < today ? await loggedLateOn(userId, date) : [];
   const lateDone = await Promise.all(
     lateDoneDates.map(async (d) => ({
       date: d,
@@ -89,6 +91,8 @@ export async function GET(req: NextRequest) {
     }));
   };
   const lateWarmups = async (d: string) => (await simplePlansFor(userId, d)).filter((p) => p.category !== "CARDIO");
+  // Its day's cardio (0.924.0), done when any cardio covered it.
+  const lateCardio = async (d: string) => (await simplePlansFor(userId, d)).filter((p) => p.category === "CARDIO");
   const [dayWorkouts, overdueDays, strip, lateDoneDays] = await Promise.all([
     withSets(date, workouts),
     // A late workout opened today brings its day's warm-up along (0.921.0):
@@ -98,18 +102,24 @@ export async function GET(req: NextRequest) {
         ...o,
         workouts: await withSets(o.date, o.workouts),
         warmups: await lateWarmups(o.date),
+        cardio: await lateCardio(o.date),
       })),
     ),
     loadWeekStrip(userId, today),
-    Promise.all(lateDone.map(async (o) => ({ ...o, workouts: await withSets(o.date, o.workouts), warmups: await lateWarmups(o.date) }))),
+    Promise.all(lateDone.map(async (o) => ({ ...o, workouts: await withSets(o.date, o.workouts), warmups: await lateWarmups(o.date), cardio: await lateCardio(o.date) }))),
   ]);
   // Lift more on each (0.923.0): that day's lifts decide; it adds to that day.
-  const lateDoneOut = await Promise.all(
-    lateDoneDays.map(async (o) => {
-      const st = lateStates.get(o.date);
-      return { ...o, liftMore: st ? await liftMoreFor(userId, o.date, st) : null };
-    }),
-  );
+  const withLiftMore = <T extends { date: string }>(list: T[]) =>
+    Promise.all(
+      list.map(async (o) => {
+        const st = lateStates.get(o.date);
+        return { ...o, liftMore: st ? await liftMoreFor(userId, o.date, st) : null };
+      }),
+    );
+  const lateDoneOut = await withLiftMore(lateDoneDays);
+  // A late day with its lifts done but cardio still open is still late: Lift
+  // more shows on it too (0.924.0), the same as on the web.
+  const overdueOut = await withLiftMore(overdueDays);
   const program = await dayProgramInfo(userId, date);
   // Two programs that day (v0.749): each its own workout.
   const programBlocks = await dayProgramBlocks(userId, date);
@@ -119,7 +129,9 @@ export async function GET(req: NextRequest) {
     // All of the day's planned workouts (Core, Arms, ...).
     workouts: dayWorkouts,
     // Past days whose workout is still pending, each with its own plan.
-    overdue: overdueDays,
+    overdue: overdueOut,
+    // Days this day's own workout was logged late on (0.924.0).
+    loggedLateOn: lateOn,
     // Late workouts finished today (0.923.0), each as an overdue day plus
     // `liftMore` (LiftMore or null). Older apps ignore it.
     lateDone: lateDoneOut,
