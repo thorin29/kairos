@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.925.0
+
+- Wide-grip bench press: a library movement (CHEST, PUSH, barbell) and part of the bench slot's matches (`BENCH`), so BBB's bench day 5 × 10 offers it in `suppOptions`, added from the library if the pool doesn't have it. Test: test/bbb-wide-grip-db.test.ts.
+
 ## 0.924.1
 
 - Late until it comes back up. `loadDayPlanProgress` adds `openKeys` (`workoutKey`). `loadOverdueWorkoutDays` drops a day once every open key is planned on a later day through today, or a PersonProgram started or began a block after it (`nowMissed`). The overdue window still caps it. Tests: test/late-until-back-db.test.ts; test/late-day-rule-db.test.ts moves its next cardio to Thursday.

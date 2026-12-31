@@ -314,7 +314,8 @@ export type Program = {
 };
 
 const SQUAT = ["back squat", "squat", "front squat", "goblet squat"];
-const BENCH = ["bench press", "bench", "dumbbell bench press", "incline bench press"];
+// "wide-grip bench press" (0.925.0): a BBB 5 × 10 variation, like the front squat.
+const BENCH = ["bench press", "bench", "dumbbell bench press", "incline bench press", "wide-grip bench press"];
 const DEAD = ["deadlift", "trap bar deadlift", "sumo deadlift"];
 const PRESS = ["overhead press", "shoulder press", "military press", "press", "dumbbell shoulder press"];
 const ROW = ["bent over row", "barbell row", "dumbbell row", "row", "seated row"];

@@ -185,6 +185,7 @@ const STRENGTH: Short[] = [
   ["Side-lying hip adduction", "LEGS", "CORE", "", "R", "Lie on your side, top foot planted in front. Lift the bottom leg straight up and lower slowly. One side per set, switching each set."],
   ["Hip thrust", "LEGS", "HINGE", "barbell", "W", "Upper back on a bench, bar across the hips. Drive the hips up until level with the shoulders, squeeze, lower."],
   ["Bench press", "CHEST", "PUSH", "barbell", "W", "Lie on the bench, feet planted. Lower the bar to mid-chest, then press it back up over the shoulders."],
+  ["Wide-grip bench press", "CHEST", "PUSH", "barbell", "W", "Bench press with hands well outside the shoulders, inside the 81 cm rings. Shorter press, more chest and shoulder. Lower to mid-chest."],
   ["Incline bench press", "CHEST", "PUSH", "barbell", "W", "Bench press on a bench tilted up. Lower to the upper chest, press back up."],
   ["Decline bench press", "CHEST", "PUSH", "barbell", "W", "Bench press on a bench tilted down. Lower to the lower chest, press back up."],
   ["Close-grip bench press", "ARMS", "PUSH", "barbell", "W", "Bench press with hands shoulder-width, elbows close to the body. Works the triceps."],

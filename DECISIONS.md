@@ -1,5 +1,9 @@
 # Decisions
 
+## Wide-grip bench for BBB's 5 × 10 (0.925.0)
+
+Bench day's 5 × 10 done wide-grip, set up the way the front squat is. Like the front squat, it's a lifter's variation, not Wendler's own prescription. It goes through the same supplemental setting (its own training max, starting from 85% of the bench's unless there's a logged best). Because it's in the bench matches, other programs' bench slots can offer it too.
+
 ## Late only until it comes back up (0.924.1)
 
 A late workout is something you can still catch up on. Once the same workout is due again, it's missed, not late. Tuesday's chest is late until Friday's chest; a leftover cardio is late until the next day with cardio. The same goes for a new program or a new cycle of one. Each open part is matched by what it is (lifting by muscle group, else name; cardio; warm-up; mobility; stretching; conditioning). The day leaves the late list once all of its open parts have come back. A missed day's task stays open, so it still counts as missed. The fixed overdue window is only a cap now.

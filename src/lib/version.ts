@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.924.1";
+export const APP_VERSION = "0.925.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -247,6 +247,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.925.0",
+    summary: [
+      "Boring But Big can do its bench day 5 \u00d7 10 as wide-grip bench, the way squat day can use front squats. Pick it in the program\u2019s setup.",
+    ],
+  },
+  {
     version: "0.924.1",
     summary: [
       "A late workout is late only until it comes back up. Once the same workout is due again, or a new program or cycle starts, the old one is just missed.",
@@ -432,12 +438,6 @@ export const CHANGES: Change[] = [
     version: "0.904.4",
     summary: [
       "Game time: an Ally session cut to its screen time no longer shows made-up times. It shows when the game was open (\"12:00 – 8:22 am\") and the time counted (\"open, 2h 53m counted\"), striped on the day's bar. Needs game collector 5.9.1; run its --backfill to fix earlier days.",
-    ],
-  },
-  {
-    version: "0.904.3",
-    summary: [
-      "EZ bar and barbell lifts get the plates button on every set, also a movement you added yourself with no equipment set (\"ez bar skull crusher\"): Kairos goes by the library movement of the same name, then the name. The calculator opens on the EZ bar for an EZ bar lift.",
     ],
   },
 ];
