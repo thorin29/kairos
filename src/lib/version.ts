@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.926.0";
+export const APP_VERSION = "0.927.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -247,6 +247,13 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.927.0",
+    summary: [
+      "Deadlift days offer their own Lift more list: the posterior chain (Romanian deadlift, hip thrust, back extension and the like), editable in Your plan.",
+      "A carry\u2019s new best reads in yards, not reps. On the web, a late workout opens as that workout, and Back returns to the day you came from.",
+    ],
+  },
+  {
     version: "0.926.0",
     summary: [
       "\u201cNew best\u201d shows only on the set that set the record, and on any later set that beats it, not on every set of a 5 \u00d7 10.",
@@ -432,12 +439,6 @@ export const CHANGES: Change[] = [
     summary: [
       "A program's other days can hold more than one add: Core plus Isometric on Wednesday, Arms plus Mobility on Saturday. Tap + Add another in setup, up to four a day.",
       "Mobility rotates like the others. Pick several routines in setup, numbered in order, and the day moves to the next one each week after you do it.",
-    ],
-  },
-  {
-    version: "0.904.5",
-    summary: [
-      "The Chores tile turns green when you finish a chore on a day with none assigned to you, such as grabbing and doing an up-for-grabs one. Before, a free day stayed plain whatever you did.",
     ],
   },
 ];

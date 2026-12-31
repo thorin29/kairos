@@ -2,6 +2,13 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.927.0
+
+- Lift more's DEADLIFT group, "Posterior chain" (extra-lifts.ts): `liftMoreGroup("DEADLIFT")` is its own group, no longer legs. Defaults are Romanian deadlift, hip thrust, back extension, good morning and kettlebell swing; it picks from deadlift-group lifts plus posterior-chain names (`POSTERIOR`). It shows in Your plan's Extra lists and the program setup's Lift more step.
+- "New best for 40 yd" on a carry (`repsUnit`), not "reps".
+- Web: a late workout (or a done-late card) opens as that workout once its day loads (`lateOpen`, `dataFor`), not its day's list. Back goes straight back to the day it was opened from.
+- Tests: test/arnold-phat.test.ts.
+
 ## 0.926.0
 
 - "New best for N reps" counts today's earlier sets (`newBestFlags` in records.ts): a set is flagged only if it beats history and every earlier ticked set that day. Before, each set was checked against history alone, so every set of a 5 × 10 over an old best said it. Test: test/workout-day.test.ts.

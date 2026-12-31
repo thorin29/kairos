@@ -93,7 +93,14 @@ describe("Lift more (v0.903)", () => {
     expect(parseLiftsRef("CORE|b2bbbbbbbb")).toBeNull();
     expect(extraScheme("Dumbbell fly")).toBe("range:3x12-15");
     expect(extraScheme("Incline dumbbell press")).toBe("range:3x8-12");
-    expect(liftMoreGroup("DEADLIFT")).toBe("LEGS");
+    // A deadlift day's own posterior-chain list (0.927.0; legs before).
+    expect(liftMoreGroup("DEADLIFT")).toBe("DEADLIFT");
+    const pool = [
+      { id: "a", name: "Romanian deadlift", muscleGroup: "DEADLIFT" },
+      { id: "b", name: "Hip thrust", muscleGroup: "LEGS" },
+      { id: "c", name: "Dumbbell lunge", muscleGroup: "LEGS" },
+    ];
+    expect(resolveList("DEADLIFT", null, pool).map((p) => p.name)).toEqual(["Romanian deadlift", "Hip thrust"]);
     expect(liftMoreGroup("CORE")).toBeNull();
   });
 });

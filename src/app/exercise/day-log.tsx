@@ -299,13 +299,19 @@ export function DayLog({
     });
 
   useEffect(() => setPick(null), [date]);
+  // Which day `data` is for (0.927.0): a late workout waits for its own day.
+  const [dataFor, setDataFor] = useState<string | null>(null);
   // Reload when the date changes, after a movement closes, and whenever the
   // page's own data refreshes (a card logged or skipped through its action).
   useEffect(() => {
     let live = true;
     setFailed(false);
     loadDayLog(userId, date)
-      .then((d) => live && setData(d))
+      .then((d) => {
+        if (!live) return;
+        setData(d);
+        setDataFor(date);
+      })
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
@@ -519,8 +525,12 @@ export function DayLog({
   const doneLate = data?.doneLate ?? [];
   const allLate = [...lateCards, ...doneLate];
   const lateOn = data?.loggedLateOn ?? [];
+  // A late workout opens as that workout (0.927.0, as the app), not its
+  // day's list: once its day loads, its planned workout is picked.
+  const [lateOpen, setLateOpen] = useState(false);
   const openLate = (d: string) => {
     setFromLate(date);
+    setLateOpen(true);
     setDate(d);
   };
   // Logging late only while the day is still open for it (v0.751).
@@ -565,15 +575,22 @@ export function DayLog({
   // workout (no week strip, no other day).
   const openedFromList = blocks.length > 0 && view !== "list";
   const backToToday = fromLate != null && date !== fromLate;
+  const planKey = blocks.find((b) => b.kind === "plan")?.key ?? null;
+  useEffect(() => {
+    if (!lateOpen || pick != null || dataFor !== date) return;
+    if (planKey) setPick(planKey);
+    setLateOpen(false);
+  }, [lateOpen, planKey, pick, dataFor, date]);
   useEffect(() => {
     if (!openedFromList && !backToToday) return;
     const back = (e: Event) => {
       e.preventDefault();
-      if (openedFromList) setPick("list");
-      else {
+      // From a late workout, Back goes straight back to the day it was opened
+      // from (0.927.0), not through the late day's list.
+      if (backToToday) {
         setDate(fromLate ?? todayISO);
         setFromLate(null);
-      }
+      } else if (openedFromList) setPick("list");
     };
     window.addEventListener(STEP_BACK_EVENT, back);
     return () => window.removeEventListener(STEP_BACK_EVENT, back);
@@ -2698,7 +2715,8 @@ function MovementLogger({
         })()}
         {r.saved && metric === "WEIGHT" && newBestKeys.has(r.key) && (
           <p className="mt-1 pl-10 text-xs font-semibold text-emerald-700">
-            New best for {valueOf(r).reps} {valueOf(r).reps === 1 ? "rep" : "reps"}
+            {/* A carry's reps are a distance (0.927.0): "for 40 yd". */}
+            New best for {valueOf(r).reps} {repsUnit ?? (valueOf(r).reps === 1 ? "rep" : "reps")}
           </p>
         )}
         {confirmKey === r.key && (

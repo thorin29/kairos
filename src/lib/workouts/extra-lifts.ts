@@ -6,7 +6,8 @@
  */
 import { nameKey } from "@/lib/workouts/library";
 
-export const EXTRA_GROUPS = ["CHEST", "BACK", "SHOULDERS", "LEGS", "ARMS"] as const;
+// DEADLIFT (0.927.0): a deadlift day's own list, the posterior chain.
+export const EXTRA_GROUPS = ["CHEST", "BACK", "SHOULDERS", "LEGS", "DEADLIFT", "ARMS"] as const;
 export type ExtraGroup = (typeof EXTRA_GROUPS)[number];
 export const extraGroupOf = (v: unknown): ExtraGroup | null =>
   typeof v === "string" && (EXTRA_GROUPS as readonly string[]).includes(v) ? (v as ExtraGroup) : null;
@@ -16,12 +17,13 @@ export const EXTRA_GROUP_LABEL: Record<ExtraGroup, string> = {
   BACK: "Back",
   SHOULDERS: "Shoulders",
   LEGS: "Legs",
+  DEADLIFT: "Posterior chain",
   ARMS: "Arms",
 };
 
-/** The day's muscle group as a Lift more group: a deadlift day offers legs. */
+/** The day's muscle group as a Lift more group. A deadlift day offers its
+ *  own posterior-chain list (0.927.0; legs before). */
 export function liftMoreGroup(muscleGroup: string | null | undefined): ExtraGroup | null {
-  if (muscleGroup === "DEADLIFT") return "LEGS";
   return extraGroupOf(muscleGroup);
 }
 
@@ -37,6 +39,7 @@ export const DEFAULT_EXTRA_LIFTS: Record<ExtraGroup, string[]> = {
   BACK: ["Pull-up", "One-arm dumbbell row", "Rear delt fly", "TRX row"],
   SHOULDERS: ["Lateral raise", "Upright row", "Face pull", "Arnold press"],
   LEGS: ["Dumbbell lunge", "TRX hamstring curl", "Dumbbell calf raise", "Bulgarian split squat"],
+  DEADLIFT: ["Romanian deadlift", "Hip thrust", "Back extension", "Good morning", "Kettlebell swing"],
   ARMS: ["Hammer curl", "EZ bar skull crusher", "Concentration curl", "Triceps kickback"],
 };
 

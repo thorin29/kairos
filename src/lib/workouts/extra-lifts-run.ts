@@ -33,8 +33,14 @@ async function poolLifts(userId: string): Promise<PoolLift[]> {
   return [...rows.filter((r) => !BIG.test(r.name)), ...rows.filter((r) => BIG.test(r.name))];
 }
 
-/** A group's movements: a legs list may hold deadlift-group lifts too. */
-const inGroup = (group: ExtraGroup) => (p: PoolLift) => p.muscleGroup === group || (group === "LEGS" && p.muscleGroup === "DEADLIFT");
+/** A group's movements: a legs list may hold deadlift-group lifts too, and the
+ *  posterior chain (0.927.0) the hinges plus hip thrusts, back extensions,
+ *  swings and hamstring work. */
+const POSTERIOR = /hip thrust|glute bridge|back extension|hyperextension|good morning|swing|glute-ham|nordic|hamstring curl|reverse hyper/i;
+const inGroup = (group: ExtraGroup) => (p: PoolLift) =>
+  p.muscleGroup === group ||
+  (group === "LEGS" && p.muscleGroup === "DEADLIFT") ||
+  (group === "DEADLIFT" && POSTERIOR.test(p.name));
 
 async function savedLists(userId: string): Promise<Map<ExtraGroup, string[]>> {
   const rows = (await prisma.extraLiftList.findMany({ where: { userId }, select: { muscleGroup: true, items: true } })) as {

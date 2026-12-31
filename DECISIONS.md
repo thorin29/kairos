@@ -1,5 +1,9 @@
 # Decisions
 
+## Deadlift days get a posterior-chain Lift more list (0.927.0)
+
+A deadlift day offered the Legs list (lunges, split squats), which follows a deadlift poorly. It has its own list now, the posterior chain: hamstrings, glutes and lower back. Lunges stay on the Legs list for squat days.
+
 ## A new best is one set (0.926.0)
 
 Each set was compared with history only, so every set of a 5 × 10 at a weight never lifted for 10 said "New best for 10 reps". A record is set once: the first set that beats history, and again only by a set that beats that. Later sets at the same weight say nothing.
