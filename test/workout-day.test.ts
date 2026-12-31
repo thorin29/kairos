@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { topSet, setsSummary, fmtSet } from "@/lib/workouts/sets";
 import { platesFor, PLATE_BY_ID } from "@/lib/workouts/plates";
 import { isHoldName, poolMetricFor } from "@/lib/workouts/catalog";
-import { repRecords, recordChips, isNewBest, bandPoints, REP_BANDS, weeksInARow } from "@/lib/workouts/records";
+import { repRecords, recordChips, isNewBest, newBestFlags, bandPoints, REP_BANDS, weeksInARow } from "@/lib/workouts/records";
 import { PROGRAMS, programByKey, parseScheme, schemeKey, programWeek, blocksDone, targetsFor, weekLabel, raisedMaxes, defaultMovement, withSeventh } from "@/lib/workouts/programs";
 import { daySuggestion, movementSuggestion, bigJump, recentHurt, lightFactor } from "@/lib/workouts/suggest";
 import { cleanOrder, withCardio, isSimpleCategory, blockKind } from "@/lib/workouts/blocks";
@@ -249,6 +249,9 @@ describe("records by rep count (v0.610)", () => {
     expect(isNewBest({ weight: 180, reps: 2 }, recs)).toBe(true);
     expect(isNewBest({ weight: 100, reps: 12 }, recs)).toBe(true); // never 12 reps
     expect(isNewBest({ weight: 200, reps: 1 }, [])).toBe(false); // first session ever
+    // A 5 × 10 over the old best: only the first set, then a heavier one (0.926.0).
+    expect(newBestFlags([10, 10, 10, 10, 10].map((reps) => ({ weight: 100, reps })), [{ reps: 10, weight: 90, date: "" }])).toEqual([true, false, false, false, false]);
+    expect(newBestFlags([{ weight: 100, reps: 10 }, { weight: 105, reps: 10 }, { weight: 100, reps: 10 }], [{ reps: 10, weight: 90, date: "" }])).toEqual([true, true, false]);
   });
   it("rep-range lines take the heaviest set in range per day", () => {
     const band = REP_BANDS.find((b) => b.key === "4-6")!;

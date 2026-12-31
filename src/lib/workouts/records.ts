@@ -50,6 +50,20 @@ export function isNewBest(set: SetLike, records: readonly RepRecord[]): boolean 
   return w > ceiling;
 }
 
+/**
+ * "New best" on each of a day's sets, in order (0.926.0): a set is a new best
+ * only if it beats history and every earlier set that day. Ten sets of 10 at
+ * one weight are one new best, on the first; a heavier set later is another.
+ */
+export function newBestFlags(sets: readonly SetLike[], records: readonly RepRecord[]): boolean[] {
+  const seen: RepRecord[] = [...records];
+  return sets.map((s) => {
+    const best = isNewBest(s, seen);
+    if (s.weight != null && s.weight > 0 && s.reps != null && s.reps > 0) seen.push({ reps: s.reps, weight: s.weight, date: "" });
+    return best;
+  });
+}
+
 export type RepBand = { key: string; label: string; min: number; max: number };
 export const REP_BANDS: readonly RepBand[] = [
   { key: "1-3", label: "1–3 reps", min: 1, max: 3 },

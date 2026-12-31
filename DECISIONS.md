@@ -1,5 +1,9 @@
 # Decisions
 
+## A new best is one set (0.926.0)
+
+Each set was compared with history only, so every set of a 5 × 10 at a weight never lifted for 10 said "New best for 10 reps". A record is set once: the first set that beats history, and again only by a set that beats that. Later sets at the same weight say nothing.
+
 ## Wide-grip bench for BBB's 5 × 10 (0.925.0)
 
 Bench day's 5 × 10 done wide-grip, set up the way the front squat is. Like the front squat, it's a lifter's variation, not Wendler's own prescription. It goes through the same supplemental setting (its own training max, starting from 85% of the bench's unless there's a logged best). Because it's in the bench matches, other programs' bench slots can offer it too.

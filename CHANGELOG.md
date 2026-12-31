@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.926.0
+
+- "New best for N reps" counts today's earlier sets (`newBestFlags` in records.ts): a set is flagged only if it beats history and every earlier ticked set that day. Before, each set was checked against history alone, so every set of a 5 × 10 over an old best said it. Test: test/workout-day.test.ts.
+
 ## 0.925.0
 
 - Wide-grip bench press: a library movement (CHEST, PUSH, barbell) and part of the bench slot's matches (`BENCH`), so BBB's bench day 5 × 10 offers it in `suppOptions`, added from the library if the pool doesn't have it. Test: test/bbb-wide-grip-db.test.ts.

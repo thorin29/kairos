@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.925.0";
+export const APP_VERSION = "0.926.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -247,6 +247,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.926.0",
+    summary: [
+      "\u201cNew best\u201d shows only on the set that set the record, and on any later set that beats it, not on every set of a 5 \u00d7 10.",
+    ],
+  },
+  {
     version: "0.925.0",
     summary: [
       "Boring But Big can do its bench day 5 \u00d7 10 as wide-grip bench, the way squat day can use front squats. Pick it in the program\u2019s setup.",
@@ -432,12 +438,6 @@ export const CHANGES: Change[] = [
     version: "0.904.5",
     summary: [
       "The Chores tile turns green when you finish a chore on a day with none assigned to you, such as grabbing and doing an up-for-grabs one. Before, a free day stayed plain whatever you did.",
-    ],
-  },
-  {
-    version: "0.904.4",
-    summary: [
-      "Game time: an Ally session cut to its screen time no longer shows made-up times. It shows when the game was open (\"12:00 – 8:22 am\") and the time counted (\"open, 2h 53m counted\"), striped on the day's bar. Needs game collector 5.9.1; run its --backfill to fix earlier days.",
     ],
   },
 ];

@@ -84,7 +84,7 @@ import {
 } from "@/lib/workouts/blocks";
 import { fmtNumber, fmtSeconds } from "@/lib/workouts/sets";
 import { EFFORT_LABEL, type Effort, type HurtArea, type Metric, type UnitSystem } from "@/lib/workouts/catalog";
-import { isNewBest, recordChips } from "@/lib/workouts/records";
+import { newBestFlags, recordChips } from "@/lib/workouts/records";
 import { bigJump, type Suggestion } from "@/lib/workouts/suggest";
 import { addDays, dayOfWeek } from "@/lib/dates";
 import {
@@ -2560,6 +2560,11 @@ function MovementLogger({
   // A carry's reps are a distance (v0.640): no best-at-reps chips.
   const repsUnit = log?.repsUnit ?? null;
   const chips = metric === "WEIGHT" && !repsUnit ? recordChips(records) : [];
+  // New best only where a set beats history and today's earlier sets
+  // (0.926.0), not on every set of a 5 × 10.
+  const savedRows = rows.filter((x) => x.saved);
+  const bestFlags = newBestFlags(savedRows.map((x) => valueOf(x)), records);
+  const newBestKeys = new Set(savedRows.filter((_, i) => bestFlags[i]).map((x) => x.key));
 
   const anyEntered = rows.some((r) => r.saved || typed(r));
   const canLog = rows.some((r) => r.saved || (typed(r) && complete(r)));
@@ -2691,7 +2696,7 @@ function MovementLogger({
             </p>
           ) : null;
         })()}
-        {r.saved && metric === "WEIGHT" && isNewBest(valueOf(r), records) && (
+        {r.saved && metric === "WEIGHT" && newBestKeys.has(r.key) && (
           <p className="mt-1 pl-10 text-xs font-semibold text-emerald-700">
             New best for {valueOf(r).reps} {valueOf(r).reps === 1 ? "rep" : "reps"}
           </p>
