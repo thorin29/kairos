@@ -20,12 +20,13 @@ describe.skipIf(!process.env.DATABASE_URL)("one late-day rule (0.924.0)", () => 
     uid = (await prisma.user.create({ data: { name: `R ${n}` } })).id;
     const bench = (await prisma.poolExercise.create({ data: { name: `Bench ${n}`, category: "WEIGHTS", muscleGroup: "CHEST" as never, ownerId: uid } })).id;
     const old = new Date("2026-12-01T12:00:00Z");
-    // Tuesday: chest and cardio. Wednesday: cardio.
+    // Tuesday: chest and cardio. Thursday: cardio (Wednesday has none, so
+    // Tuesday's cardio hasn't come back up yet: 0.924.1).
     const chest = await prisma.plannedWorkout.create({
       data: { userId: uid, dayOfWeek: 2, name: "Chest", category: "WEIGHTS" as never, muscleGroup: "CHEST" as never, createdAt: old, exercises: { create: [{ poolExerciseId: bench }] } },
     });
     const tueCardio = await prisma.plannedWorkout.create({ data: { userId: uid, dayOfWeek: 2, name: "Cardio", category: "CARDIO" as never, sortOrder: 1, createdAt: old } });
-    await prisma.plannedWorkout.create({ data: { userId: uid, dayOfWeek: 3, name: "Cardio", category: "CARDIO" as never, createdAt: old } });
+    await prisma.plannedWorkout.create({ data: { userId: uid, dayOfWeek: 4, name: "Cardio", category: "CARDIO" as never, createdAt: old } });
     await prisma.task.create({
       data: { userId: uid, title: "Workout", category: "EXERCISE" as never, generatedFrom: `workout:${uid}`, dueDate: new Date("2026-12-29T00:00:00Z") },
     });

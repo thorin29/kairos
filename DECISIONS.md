@@ -1,5 +1,9 @@
 # Decisions
 
+## Late only until it comes back up (0.924.1)
+
+A late workout is something you can still catch up on. Once the same workout is due again, it's missed, not late. Tuesday's chest is late until Friday's chest; a leftover cardio is late until the next day with cardio. The same goes for a new program or a new cycle of one. Each open part is matched by what it is (lifting by muscle group, else name; cardio; warm-up; mobility; stretching; conditioning). The day leaves the late list once all of its open parts have come back. A missed day's task stays open, so it still counts as missed. The fixed overdue window is only a cap now.
+
 ## One rule for a workout day, on time or late (0.924.0)
 
 A day was judged three ways. Workouts' late list waited on its lifts. Its task (home chip, rows, week strip, scores) waited on the whole plan, cardio included. The late card counted lifts and warm-up. So a day could be neither late nor complete, and home said "1 overdue" while Workouts showed nothing. Now there is one rule, the task's: a day is done when everything on its plan is done or skipped, whether on its day or late. A late workout brings its cardio, and everything that shows a late workout reads the same list.

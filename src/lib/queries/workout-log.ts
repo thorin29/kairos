@@ -508,6 +508,9 @@ export async function loadDayPlanProgress(
   /** What's left (v0.716): open movements by name (or the plan's name when
    *  none of it is done), then warm-ups, cardio and the like. */
   remaining: string[];
+  /** What's left as workouts (0.924.1, workoutKey): to tell when each comes
+   *  back up on a later day. */
+  openKeys: string[];
 }> {
   const day = toDateColumn(dayISO);
   const [movementPlans, allPlans, skipRows, sessionRows] = (await Promise.all([
@@ -592,6 +595,10 @@ export async function loadDayPlanProgress(
   soloPlans.forEach((p, i) => {
     if (!soloDone[i]) remaining.push(p.name);
   });
+  const openKeys = [
+    ...movementPlans.filter((p) => !planDone(p)).map((p) => workoutKey(p)),
+    ...soloPlans.filter((_, i) => !soloDone[i]).map((p) => workoutKey(p)),
+  ];
   return {
     done: movementPlans.every(planDone) && soloDone.every(Boolean),
     logged: movementPlans.some(planHasLog) || soloLogged.some(Boolean),
@@ -599,7 +606,49 @@ export async function loadDayPlanProgress(
     planCount: movementPlans.length + soloPlans.length,
     pickConditioning: soloPlans.some(isPick),
     remaining: [...new Set(remaining)],
+    openKeys: [...new Set(openKeys)],
   };
+}
+
+/**
+ * Which workout a plan entry is (0.924.1), to tell when it comes back up:
+ * lifting by its muscle group (else its name), cardio as cardio, anything
+ * else by its kind. Chest on Tuesday and Chest on Friday are one workout.
+ */
+export function workoutKey(p: { category?: string | null; muscleGroup?: string | null; name: string }): string {
+  const c = p.category ?? "";
+  if (CARDIO_CATEGORIES.includes(c)) return "CARDIO";
+  if (c === "WARMUP" || c === "MOBILITY" || c === "STRETCHING" || c === "HIIT") return c;
+  return `${c}:${p.muscleGroup ?? p.name.slice(0, 40).toLowerCase()}`;
+}
+
+/**
+ * Whether a late day's workout is now just missed (0.924.1): everything still
+ * open on it has come back up on a later day, through today (Tuesday's chest
+ * once Friday's chest is due, its cardio once another day's cardio is), or a
+ * new program or cycle started after it.
+ */
+async function nowMissed(userId: string, iso: string, openKeys: string[], todayISO: string): Promise<boolean> {
+  const restarted = await prisma.personProgram.count({
+    where: {
+      userId,
+      OR: [
+        { startedOn: { gt: toDateColumn(iso), lte: toDateColumn(todayISO) } },
+        { blockStartedOn: { gt: toDateColumn(iso), lte: toDateColumn(todayISO) } },
+      ],
+    },
+  });
+  if (restarted > 0) return true;
+  if (openKeys.length === 0) return false;
+  const left = new Set(openKeys);
+  for (let d = addDays(iso, 1); d <= todayISO && left.size > 0; d = addDays(d, 1)) {
+    const plans = (await prisma.plannedWorkout.findMany({
+      where: await dayPlanWhereFor(userId, d),
+      select: { name: true, category: true, muscleGroup: true },
+    })) as { name: string; category: string | null; muscleGroup: string | null }[];
+    for (const p of plans) left.delete(workoutKey(p));
+  }
+  return left.size === 0;
 }
 
 /** All of a person's planned workouts for the day (a day can have several, e.g.
@@ -2048,6 +2097,9 @@ export async function loadOverdueWorkoutDays(
     if (await closedDay(userId, iso)) continue;
     const progress = await loadDayPlanProgress(userId, iso);
     if (progress.planCount === 0 || progress.done) continue;
+    // Late only until it comes back up (0.924.1): then it's missed, as after
+    // a new program or cycle.
+    if (await nowMissed(userId, iso, progress.openKeys, beforeISO)) continue;
     // Every lifting entry, logged ones too, and Lift more's: its page shows the whole day.
     const workouts = (await loadTodayPlannedWorkouts(userId, iso, { withExtras: true })).filter((w) => w.exercises.length > 0);
     out.push({ date: iso, workouts });

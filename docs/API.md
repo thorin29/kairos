@@ -1343,6 +1343,10 @@ covering cardio logged for another day. `lateDone` is on any date (late workouts
 adds `loggedLateOn: [date]` for a past day logged late. Home's `workoutOverdue`, the EXERCISE bar's `overdue` and a
 workout row's `isOverdue` all come from the same late list.
 
+0.924.1: a day is late only until it comes back up. Once everything still open on it (by `workoutKey`: lifting by
+muscle group or name, cardio, warm-up, mobility, stretching, conditioning) is planned again on a later day through
+today, or a program starts or begins a new cycle after it, it leaves `overdue`: it's missed, its task still open.
+
 v0.904: GET `/api/v1/game-time/week?userId=&offset=` (weeks back, 0 = this week) returns `{ week: { userId,
 start, end, label, range, days: [{ date, label, minutes, games: [{ game, minutes, platform }], sessions: [{ game,
 source, platform, start, end, minutes, capped, openEnd, live }] }], total, average, previous, games, older, newer } }`

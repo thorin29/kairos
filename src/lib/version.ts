@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.924.0";
+export const APP_VERSION = "0.924.1";
 
 export const MIGRATIONS = [
   "0_init",
@@ -247,6 +247,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.924.1",
+    summary: [
+      "A late workout is late only until it comes back up. Once the same workout is due again, or a new program or cycle starts, the old one is just missed.",
+    ],
+  },
+  {
     version: "0.924.0",
     summary: [
       "One rule for a workout day, on time or late: it\u2019s done when everything on it is done or skipped, and home, Workouts and the week strip now agree. A late workout brings its cardio, and one cardio a day covers every workout you train that day.",
@@ -432,12 +438,6 @@ export const CHANGES: Change[] = [
     version: "0.904.3",
     summary: [
       "EZ bar and barbell lifts get the plates button on every set, also a movement you added yourself with no equipment set (\"ez bar skull crusher\"): Kairos goes by the library movement of the same name, then the name. The calculator opens on the EZ bar for an EZ bar lift.",
-    ],
-  },
-  {
-    version: "0.904.2",
-    summary: [
-      "Carry and hold ladder is three even rounds: the farmer carry has 3 sets, like the wall sit and dead hang it goes round with. Every workout done in pairs or rounds now has matching sets, and a test keeps it that way.",
     ],
   },
 ];

@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.924.1
+
+- Late until it comes back up. `loadDayPlanProgress` adds `openKeys` (`workoutKey`). `loadOverdueWorkoutDays` drops a day once every open key is planned on a later day through today, or a PersonProgram started or began a block after it (`nowMissed`). The overdue window still caps it. Tests: test/late-until-back-db.test.ts; test/late-day-rule-db.test.ts moves its next cardio to Thursday.
+
 ## 0.924.0
 
 - One late-day rule. `loadOverdueWorkoutDays` lists a day until `loadDayPlanProgress` says it's done (lifts, warm-up, cardio), closed by a rest day or a bare "I worked out" — the same rule as `settleWorkoutTask`. Its workouts are every lifting entry with extras. Home's EXERCISE bar, `workoutOverdue`, dashboard and person-page rows (`personRows(..., lateWorkoutDays)`) and the household board read late workouts from that list, not the task's status.
