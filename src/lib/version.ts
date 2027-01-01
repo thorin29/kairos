@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.930.0";
+export const APP_VERSION = "0.931.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -248,6 +248,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.931.0",
+    summary: [
+      "Tapping a check task opens its dates instead of ticking it. Before it\u2019s due, Still good changes nothing; once due, it moves on to the next check. Replaced it starts over from today.",
+    ],
+  },
+  {
     version: "0.930.0",
     summary: [
       "In Weekly training\u2019s This week, a day whose workout was done on a later day has a red outline. It still counts for its own day.",
@@ -431,13 +437,6 @@ export const CHANGES: Change[] = [
       "Program setup's warm-up can match the day: each day's warm-up follows its muscle group.",
       "Lists of every exercise are grouped by muscle group, A to Z inside each.",
       "Overhead press and Shoulder press are one exercise now, with all their history together.",
-    ],
-  },
-  {
-    version: "0.907.0",
-    summary: [
-      "Pages and pop-ups across the site now share one look: the same top bar with Back on pages, the same title bar and close on pop-ups.",
-      "Pop-ups that slid up from the bottom on phones (grocery store and shopper, place type, filters, action items, something hurt) open in the middle or as pages.",
     ],
   },
 ];

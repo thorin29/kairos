@@ -31,7 +31,7 @@ export function personRows(
   today: string,
   workoutTitle?: (dueISO: string) => string | undefined,
   /** Check-and-replace tasks' lines (0.918.0, `checkInfo`). */
-  checks?: ReadonlyMap<string, { line: string; last: boolean }>,
+  checks?: ReadonlyMap<string, import("@/lib/tasks/check-tasks").CheckRowInfo>,
   /** Late workout days (0.924.0, loadOverdueWorkoutDates): a workout prompt
    *  is late only when its day is. Without it, the task's status decides. */
   lateWorkoutDays?: readonly string[],

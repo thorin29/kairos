@@ -1,5 +1,9 @@
 # Decisions
 
+## Tapping a check task asks, it doesn't tick (0.931.0)
+
+A check task read like the job itself ("Change HVAC filter"), so a tap to see what it was answered April's check in January. A tap now opens the dates and the two answers. Before it's due, still good changes nothing, since there's nothing to record; only Replaced counts early. The server refuses an early plain tick too, so every path agrees.
+
 ## This week shows a late day, without moving it (0.930.0)
 
 A workout done late still counts for its own day, so This week showed Tuesday as trained when the work happened on Wednesday. The day keeps its credit and gets a red outline instead: no label, and only in This week. The workout days grid stays as it is.

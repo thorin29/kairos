@@ -34,7 +34,13 @@ describe.skipIf(!process.env.DATABASE_URL)("check-and-replace tasks (0.918.0)", 
     let o = await open(id);
     expect(o.map((x) => x.due)).toEqual(["2027-06-29"]);
     const info = await ck.checkInfo(await prisma.task.findMany({ where: { id: o[0].id } }));
-    expect(info.get(o[0].id)).toEqual({ line: "Check 1 of 3 · replaced Dec 29", last: false });
+    expect(info.get(o[0].id)).toEqual({
+      line: "Check 1 of 3 · replaced Dec 29",
+      last: false,
+      lastReplaced: "2026-12-29",
+      replaceBy: "2027-12-29",
+      early: true,
+    });
 
     // Still good at 6 → the 9-month check.
     at("2027-06-29");
@@ -100,6 +106,29 @@ describe.skipIf(!process.env.DATABASE_URL)("check-and-replace tasks (0.918.0)", 
     expect(await prisma.checkTask.findUnique({ where: { id } })).toBeNull();
     vi.useRealTimers();
   });
+  it("a tap before it's due isn't a check; Replaced still is (0.931.0)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    at("2027-01-01");
+    const uid = await user();
+    const r = await ck.createCheckTask({ userId: uid, title: "Check HVAC filter", checks: [3, 6, 9], replace: 12, lastReplaced: "2026-10-14" });
+    const id = r.id!;
+    let o = await open(id);
+    expect(o.map((x) => x.due)).toEqual(["2027-01-14"]);
+    // Ticked early (an older app, a widget): taken back, nothing moves.
+    await tick(o[0].id);
+    expect((await prisma.task.findUnique({ where: { id: o[0].id } }))!.status).toBe("PENDING");
+    expect((await open(id)).map((x) => x.due)).toEqual(["2027-01-14"]);
+    expect((await prisma.checkTask.findUnique({ where: { id } }))!.step).toBe(0);
+    // Replaced early starts over from today.
+    expect((await ck.markReplaced(o[0].id)).error).toBeNull();
+    o = await open(id);
+    expect(o.map((x) => x.due)).toEqual(["2027-04-01"]);
+    // Once due, a tap is Still good.
+    at("2027-04-01");
+    await tick(o[0].id);
+    expect((await open(id)).map((x) => x.due)).toEqual(["2027-07-01"]);
+    vi.useRealTimers();
+  });
 });
 
 describe("monthsAfter", () => {
@@ -108,4 +137,5 @@ describe("monthsAfter", () => {
     expect(monthsAfter("2026-08-31", 6)).toBe("2027-02-28");
     expect(monthsAfter("2026-12-29", 12)).toBe("2027-12-29");
   });
+
 });

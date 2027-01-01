@@ -82,7 +82,7 @@ export type ApiTask = {
   /** Due time, minutes after midnight (v0.839); null = any time that day. */
   dueMinute: number | null;
   /** A check-and-replace task (0.918.0): `last` has only Replaced. */
-  check?: { last: boolean };
+  check?: { last: boolean; lastReplaced?: string; replaceBy?: string; early: boolean };
 };
 
 export type ApiCategoryBar = {
@@ -332,7 +332,10 @@ export async function loadApiDashboard(
       isWorkout,
       completable: !isWorkout && !t.stale,
       dueMinute: t.dueMinute ?? null,
-      ...(ck && t.status !== TaskStatus.COMPLETE ? { check: { last: ck.last } } : {}),
+      // Tapping a check task opens its dates (0.931.0), it doesn't tick it.
+      ...(ck && t.status !== TaskStatus.COMPLETE
+        ? { check: { last: ck.last, lastReplaced: ck.lastReplaced, replaceBy: ck.replaceBy, early: ck.early ?? false } }
+        : {}),
       test:
         t.category === Category.SCHOOL && sw?.type === "TEST"
           ? { score: sw.score ?? null, scoreMax: sw.scoreMax ?? 100 }

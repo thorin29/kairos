@@ -279,7 +279,7 @@ export function TaskFormPopup({
       <div className="space-y-4">
         <div>
           <label className={LABEL} htmlFor="fab-title">Task</label>
-          <input id="fab-title" autoFocus value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="What needs doing?" className={FIELD} />
+          <input id="fab-title" autoFocus value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={checkOn ? "Check HVAC filter" : "What needs doing?"} className={FIELD} />
         </div>
         {people.length > 1 && (
           <div>
@@ -345,6 +345,8 @@ export function TaskFormPopup({
             onChange={(e) => {
               setCheckOn(e.target.checked);
               if (e.target.checked) setRepeat(false);
+              // It's a check, not the job itself (0.931.0).
+              if (e.target.checked && !title.trim()) setTitle("Check ");
             }}
             className="h-5 w-5 accent-[var(--color-accent)]"
           />

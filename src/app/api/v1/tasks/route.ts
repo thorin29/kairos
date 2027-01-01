@@ -96,7 +96,7 @@ export async function GET(req: NextRequest) {
           const dueISO = fromDateColumn(t.dueDate);
           const ck = checks.get(t.id);
           return ck
-            ? { id: t.id, title: t.title, dueISO, overdue: dueISO < today, recurring: true, repeat: ck.line, check: { last: ck.last } }
+            ? { id: t.id, title: t.title, dueISO, overdue: dueISO < today, recurring: true, repeat: ck.line, check: { last: ck.last, lastReplaced: ck.lastReplaced, replaceBy: ck.replaceBy, early: ck.early ?? false } }
             : { id: t.id, title: t.title, dueISO, overdue: dueISO < today, recurring: false, repeat: "" };
         });
       const open = [...recurring, ...oneOffOpen];

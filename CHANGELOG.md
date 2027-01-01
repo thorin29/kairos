@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.931.0
+
+- A check task's tap opens its dates. `checkInfo` adds `lastReplaced`, `replaceBy` and `early` (its check not due yet); the dashboard and tasks APIs carry them on `check`. Web Tasks page: tapping a check task opens a window with Last replaced, Next check and Replace by, and Still good (Checked, still good before it's due, which changes nothing) or Replaced it. The Replaced button beside the row is gone. `afterCheckTask` takes back a plain tick before the check is due, so an older app or the widget can't answer a check early; Replaced still works early. Turning on Check & replace starts an empty name as "Check ". Test: test/check-task-db.test.ts.
+
 ## 0.930.0
 
 - This week marks late days. `TrainingDay.late` is set when any of the day's work (not the warm-up) was logged on a later day (`completedOn` after its date). Weekly training's This week draws a red ring just outside that day's tile. The workout days grid, the counts and the streak don't change.

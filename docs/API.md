@@ -1311,6 +1311,8 @@ check it's a replacement. `POST /api/v1/tasks/:id/replaced` marks it replaced, a
 today; `/uncomplete` puts back the latest answer. Dashboard tasks and `GET /api/v1/tasks` open rows add
 `check: { last }` and the line ("Check 1 of 3 · replaced Jun 3") as `subtitle` / `repeat`; `edit-data` adds
 `check: { checks, replace, lastReplaced }`.
+0.931.0: open rows' `check` adds `lastReplaced`, `replaceBy` (YYYY-MM-DD) and `early` (its check isn't due yet).
+`/complete` before the check is due is taken back (the task stays open, nothing moves); `/replaced` works any time.
 0.919.0: `check` also takes `dueMinute` and `reminders` (same meaning as a task's; the request's own
 `dueMinute`/`reminders` count too), put on every check. `edit-data` returns them at the top level and in `check`.
 An update with no `reminders` keeps them.

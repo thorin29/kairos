@@ -132,7 +132,7 @@ export async function createCheckTask(input: {
 
 /** The check task a task belongs to, if any. */
 export async function checkOfTask(taskId: string) {
-  const t = await prisma.task.findUnique({ where: { id: taskId }, select: { id: true, status: true, generatedFrom: true, userId: true } });
+  const t = await prisma.task.findUnique({ where: { id: taskId }, select: { id: true, status: true, generatedFrom: true, userId: true, dueDate: true } });
   if (!t?.generatedFrom?.startsWith(CHECK_PREFIX)) return null;
   const c = await prisma.checkTask.findUnique({ where: { id: t.generatedFrom.slice(CHECK_PREFIX.length) } });
   return c ? { task: t, check: c } : null;
@@ -155,6 +155,13 @@ export async function afterCheckTask(taskId: string, kind: CheckKind = "good"): 
   const answered = history.find((h) => h.taskId === taskId);
   if (task.status === TaskStatus.COMPLETE) {
     if (answered || !c.active) return;
+    // Ticked before it's due (0.931.0): a tap isn't a check. Only Replaced
+    // counts early; anything else is taken back, so an older app or a widget
+    // can't answer April's check in January.
+    if (kind === "good" && fromDateColumn(task.dueDate) > todayISO()) {
+      await prisma.task.update({ where: { id: taskId }, data: { status: TaskStatus.PENDING, completedAt: null } });
+      return;
+    }
     const last = c.step >= pointsOf(c).length - 1;
     const replaced = kind === "replaced" || last;
     const replacedOn = replaced ? todayISO() : fromDateColumn(c.lastReplacedOn);
@@ -188,10 +195,21 @@ export async function markReplaced(taskId: string): Promise<{ error: string | nu
   return { error: null };
 }
 
+/** A check task row's facts (0.918.0; dates and `early` since 0.931.0): tapping
+ *  it opens these instead of ticking it. */
+export type CheckRowInfo = {
+  line: string;
+  last: boolean;
+  lastReplaced?: string;
+  replaceBy?: string;
+  /** Its check isn't due yet: "still good" changes nothing. */
+  early?: boolean;
+};
+
 /** For task rows: each open check task's line and whether it's the last check. */
 export async function checkInfo(tasks: readonly { id: string; generatedFrom: string | null; dueDate: Date; status: string }[]) {
   const ids = [...new Set(tasks.filter((t) => t.generatedFrom?.startsWith(CHECK_PREFIX)).map((t) => t.generatedFrom!.slice(CHECK_PREFIX.length)))];
-  const out = new Map<string, { line: string; last: boolean }>();
+  const out = new Map<string, CheckRowInfo>();
   if (!ids.length) return out;
   const checks = await prisma.checkTask.findMany({ where: { id: { in: ids } } });
   const byId = new Map(checks.map((c) => [c.id, c]));
@@ -204,7 +222,15 @@ export async function checkInfo(tasks: readonly { id: string; generatedFrom: str
       out.set(t.id, { line: h?.kind === "replaced" ? "Replaced" : "Still good", last: false });
       continue;
     }
-    out.set(t.id, { line: checkLine(c, fromDateColumn(t.dueDate)), last: c.step >= pointsOf(c).length - 1 });
+    const last = fromDateColumn(c.lastReplacedOn);
+    const due = fromDateColumn(t.dueDate);
+    out.set(t.id, {
+      line: checkLine(c, due),
+      last: c.step >= pointsOf(c).length - 1,
+      lastReplaced: last,
+      replaceBy: monthsAfter(last, c.replaceMonths),
+      early: due > todayISO(),
+    });
   }
   return out;
 }
