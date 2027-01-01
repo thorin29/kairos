@@ -3435,6 +3435,8 @@ export type TrainingDay = {
   /** A few words: "Legs, Back", "Row", "Hockey", "Planned", "Missed". */
   label: string;
   status: "done" | "planned" | "missed" | "rest" | null;
+  /** Done on a later day (0.930.0): This week draws a red outline. Only when true. */
+  late?: boolean;
 };
 
 type DayKind = TrainingDay["kinds"][number];
@@ -3557,6 +3559,7 @@ export async function loadWeeklyTraining(
         category: true,
         durationMin: true,
         sourceEventId: true,
+        completedOn: true,
         sets: { select: { seconds: true, poolExercise: { select: { name: true, muscleGroup: true, category: true } } } },
       },
     }),
@@ -3568,9 +3571,16 @@ export async function loadWeeklyTraining(
       category: string | null;
       durationMin: number | null;
       sourceEventId: string | null;
+      completedOn: Date | null;
       sets: { seconds: number | null; poolExercise: { name: string; muscleGroup: string | null; category: string | null } | null }[];
     }[],
   ];
+  // Days whose workout was done on a later day (0.930.0): This week outlines them.
+  const doneLate = new Set(
+    sessions
+      .filter((s) => s.category !== "WARMUP" && s.completedOn && s.completedOn.getTime() > s.date.getTime())
+      .map((s) => fromDateColumn(s.date)),
+  );
   const sportName = await sportNamer(userId, sessions.filter((s) => s.category === "SPORT"));
   // What each day held (v0.744): each kind of work once a day, each sport
   // event on its own; a set's movement decides lifting, core or holds.
@@ -3707,7 +3717,7 @@ export async function loadWeeklyTraining(
                   ? "Paused"
                   : "Rest"
                 : "";
-      dayList.push({ date, kinds: ks, label, status });
+      dayList.push({ date, kinds: ks, label, status, ...(ks.length > 0 && doneLate.has(date) ? { late: true } : {}) });
     }
     out.push({
       start,

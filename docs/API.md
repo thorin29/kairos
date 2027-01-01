@@ -1352,6 +1352,8 @@ apart from the logged sets, never a lift or a best; the movement's log returns i
 sets of a Max test carry `attempt: true` on the singles that can be missed. In the Max test week, program `maxes`
 carry `est`, the estimated max (training max ÷ 0.9).
 
+0.930.0: Weekly training's `dayList` entries carry `late: true` when the day's work was logged on a later day.
+
 0.929.0: a movement's log adds `bestSeconds`, a hold's longest time before the day (either side, any weight), or null.
 
 v0.904: GET `/api/v1/game-time/week?userId=&offset=` (weeks back, 0 = this week) returns `{ week: { userId,

@@ -4,7 +4,7 @@
  * quickest tell for a partial upload: a missing file usually shows up as a
  * missing migration.
  */
-export const APP_VERSION = "0.929.0";
+export const APP_VERSION = "0.930.0";
 
 export const MIGRATIONS = [
   "0_init",
@@ -248,6 +248,12 @@ export type Change = { version: string; summary: string[] };
 
 export const CHANGES: Change[] = [
   {
+    version: "0.930.0",
+    summary: [
+      "In Weekly training\u2019s This week, a day whose workout was done on a later day has a red outline. It still counts for its own day.",
+    ],
+  },
+  {
     version: "0.929.0",
     summary: [
       "Holds show your best time, and \u201cNew best\u201d on a hold longer than it (only the one that sets it).",
@@ -432,13 +438,6 @@ export const CHANGES: Change[] = [
     summary: [
       "Pages and pop-ups across the site now share one look: the same top bar with Back on pages, the same title bar and close on pop-ups.",
       "Pop-ups that slid up from the bottom on phones (grocery store and shopper, place type, filters, action items, something hurt) open in the middle or as pages.",
-    ],
-  },
-  {
-    version: "0.906.0",
-    summary: [
-      "Build my plan, Goalie splits, a part's setup, Add reminder, Timer settings, Not done lately, Done once and the day log open as full pages, the way the app shows them.",
-      "Swap today with is a small pop-up again.",
     ],
   },
 ];

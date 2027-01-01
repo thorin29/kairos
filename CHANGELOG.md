@@ -2,6 +2,10 @@
 
 Every web release, newest first. The About page shows the latest few (src/lib/version.ts `CHANGES`); the rest live here (0.884.0).
 
+## 0.930.0
+
+- This week marks late days. `TrainingDay.late` is set when any of the day's work (not the warm-up) was logged on a later day (`completedOn` after its date). Weekly training's This week draws a red ring just outside that day's tile. The workout days grid, the counts and the streak don't change.
+
 ## 0.929.0
 
 - A hold's best time. `MovementLog.bestSeconds` (`longestHold`) is the longest hold before the day, either side, any weight. Web logger: a "Best 0:52" chip, green and updated once beaten today, plus "New best" on the hold that beats history and the day's earlier holds. Test: test/hold-best-db.test.ts.

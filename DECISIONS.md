@@ -1,5 +1,9 @@
 # Decisions
 
+## This week shows a late day, without moving it (0.930.0)
+
+A workout done late still counts for its own day, so This week showed Tuesday as trained when the work happened on Wednesday. The day keeps its credit and gets a red outline instead: no label, and only in This week. The workout days grid stays as it is.
+
 ## Holds have a best time (0.929.0)
 
 Only weighted lifts showed bests, so a hold never said when it was your longest. The best is the longest hold before today, either side and at any weight: one number per hold, as the hold is the measure. "New best" follows the lifts' rule (0.926.0): only the hold that sets it, and one that beats that.

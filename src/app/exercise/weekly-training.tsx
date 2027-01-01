@@ -139,7 +139,10 @@ export function WeeklyTraining({ userId }: { userId: string }) {
                     <RestSquare title={d.label} className="h-7 w-full max-w-[34px] rounded-md" />
                   ) : (
                   <span
+                    // Done on a later day (0.930.0): a red outline just outside the tile.
                     className={`block h-7 w-full max-w-[34px] rounded-md border ${
+                      d.late ? "ring-2 ring-red-600 ring-offset-2 ring-offset-surface " : ""
+                    }${
                       k
                         ? "border-transparent"
                         : d.status === "missed"

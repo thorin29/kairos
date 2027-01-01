@@ -41,6 +41,10 @@ describe.skipIf(!process.env.DATABASE_URL)("one late-day rule (0.924.0)", () => 
     await logMovementSets(uid, "2026-12-29", chest.id, bench, { loggedId: bench, metric: "WEIGHT", unit: "lb", sets: [{ weight: 150, reps: 10 }] as never }, { completedOnISO: "2026-12-30" });
     expect(await late()).toEqual(["2026-12-29"]);
     expect(await status()).toBe("PENDING");
+    // This week outlines Tuesday as done late (0.930.0); Wednesday isn't.
+    const { loadWeeklyTraining } = await import("@/lib/queries/workout-log");
+    const wk = (await loadWeeklyTraining(uid, "2026-12-30", 1)).weeks.at(-1)!;
+    expect(wk.dayList.filter((d) => d.late).map((d) => d.date)).toEqual(["2026-12-29"]);
     const { lateWorkoutCards } = await import("@/lib/workouts/late-cards");
     expect((await lateWorkoutCards(uid, "2026-12-30")).map((c) => [c.done, c.total, c.parts.includes("Cardio")])).toEqual([[1, 2, true]]);
 
